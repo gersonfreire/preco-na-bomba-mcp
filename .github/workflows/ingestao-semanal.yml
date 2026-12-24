@@ -1,0 +1,75 @@
+name: Ingestão semanal da ANP
+
+# Toda sexta, depois da publicação do levantamento da ANP, roda a ingestão
+# real: descoberta na página oficial, validação, normalização e publicação
+# atômica da base. Se falhar, abre (ou atualiza) uma única issue de alerta.
+#
+# A base gerada NÃO é publicada como artefato: a licença de redistribuição
+# da base derivada ainda está por confirmar (docs/validacao-fonte-anp.md).
+# O que fica registrado é o relatório da carga (contagens e descartes).
+on:
+  schedule:
+    - cron: "30 21 * * 5"   # sexta, 18:30 em Brasília
+    - cron: "30 15 * * 6"   # sábado, 12:30 em Brasília (segunda chance)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  ingerir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Ingerir os arquivos da ANP
+        id: ingestao
+        run: |
+          set +e
+          mkdir -p dados
+          preco-na-bomba-atualizar \
+            --destino dados/precos.db \
+            --relatorio dados/relatorio-ingestao.json \
+            > dados/saida.txt 2> dados/erro.txt
+          codigo=$?
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Ingestão semanal da ANP"
+            if [ "$codigo" -eq 0 ]; then
+              echo '```json'
+              cat dados/relatorio-ingestao.json
+              echo '```'
+            else
+              echo "Falhou; a base vigente não foi tocada. Erro:"
+              echo '```'
+              cat dados/erro.txt
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Alertar em falha (issue única)
+        if: steps.ingestao.outputs.codigo != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: "Ingestão semanal da ANP falhou"
+        run: |
+          {
+            echo "A ingestão semanal falhou em $(date -u +%FT%TZ). A base vigente foi mantida."
+            echo
+            echo '```'
+            cat dados/erro.txt
+            echo '```'
+            echo
+            echo "Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > alerta.md
+          numero=$(gh issue list --state open --search "\"$TITULO\" in:title" --json number --jq '.[0].number')
+          if [ -n "$numero" ]; then
+            gh issue comment "$numero" --body-file alerta.md
+          else
+            gh issue create --title "$TITULO" --body-file alerta.md
+          fi
+          exit 1
