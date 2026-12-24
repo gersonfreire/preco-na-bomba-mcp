@@ -25,11 +25,11 @@ other people find it.
 
 ## Project status and validation
 
-**Version 0.2.0 (2026-12-24)**: weekly pipeline, eleven tools over stdio —
-including history with monthly aggregates, combined tools and the
-government-versus-pump comparison — and a `fonte` (source) block in every
-answer. Dedicated comparisons and rankings (roadmap item 6) are implemented
-in the current, still unreleased code.
+**Version 0.3.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
+including history with monthly aggregates, combined tools, the
+government-versus-pump comparison and dedicated comparisons and rankings —
+and a `fonte` (source) block in every answer. Markdown/CSV export (roadmap
+item 8) is implemented in the current, still unreleased code.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -106,15 +106,20 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: fifteen in the current code — the six MVP tools, history and
-combined tools (`historico_preco`, `variacao_semana`, `dossie_posto`,
-`raio_x_cidade`, `preco_governo_vs_bomba`, published in 0.2.0) and the
-comparison tools (`comparar_cidades`, `ranking_ufs_capitais`,
-`dispersao_local`, `bandeira_vs_branca`, still unreleased) — plus three
-ready-made prompts. See the [Portuguese README](README.md) for the full
-table. In comparison rankings, a slice with fewer prices than the declared
-minimum sample (5 by default) stays out of the ranking, flagged and without
-a position. Run
+Tools: fifteen — the six MVP tools, history and combined tools
+(`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
+`preco_governo_vs_bomba`, published in 0.2.0) and the comparison tools
+(`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
+`bandeira_vs_branca`, published in 0.3.0) — plus three ready-made prompts.
+See the [Portuguese README](README.md) for the full table. In comparison
+rankings, a slice with fewer prices than the declared minimum sample (5 by
+default) stays out of the ranking, flagged and without a position. Every
+tool also accepts `formato="markdown"` (a report with title, parameters,
+source, partiality warning and section tables, ready to paste into a
+document) or `formato="csv"` (raw numbers, comma separator, decimal point,
+source and warning in `#` header lines and a `secao` column on combined
+answers); partial exports are flagged in the `parcial` field and inside the
+content itself. Run
 `preco-na-bomba-atualizar --historico-meses 24` once to load the official
 monthly files: recent weeks stay as station-level detail, older months as
 monthly aggregates.

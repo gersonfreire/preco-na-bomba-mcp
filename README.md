@@ -27,12 +27,12 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão publicada 0.3.0 (24/12/2026)**: pipeline semanal, onze ferramentas
-via stdio — incluindo histórico com agregados mensais, combinadas e a
-comparação governo × bomba — e bloco `fonte` em toda resposta. No código
-atual, ainda não lançado, entraram as comparações e rankings dedicados
-(item 6 do [ROADMAP.md](ROADMAP.md)), com testes sem internet sobre base
-sintética gerada pelo próprio pipeline.
+**Versão 0.3.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
+stdio — incluindo histórico com agregados mensais, combinadas, a comparação
+governo × bomba e as comparações e rankings dedicados — e bloco `fonte` em
+toda resposta. No código atual, ainda não lançado, entrou a exportação
+Markdown/CSV (item 8 do [ROADMAP.md](ROADMAP.md)), com testes sem internet
+sobre base sintética gerada pelo próprio pipeline.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -103,8 +103,19 @@ dado. Amostra pequena vem sinalizada em `alertas`.
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
 declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
-sem posição — amostra pequena não vira manchete. Exportação segue no
-[ROADMAP.md](ROADMAP.md).
+sem posição — amostra pequena não vira manchete.
+
+**Exportação:** toda ferramenta aceita `formato="markdown"` ou
+`formato="csv"` (o padrão é `json`, a resposta de sempre). O Markdown é um
+relatório pronto para colar num documento — título, parâmetros, fonte com
+semana de coleta e limitações, aviso de parcialidade e tabelas por seção; o
+raio-X exportado, por exemplo, cola direto com fonte e semana. O CSV é uma
+planilha só, com números crus (vírgula separadora, ponto decimal), fonte e
+aviso nas linhas `#` do topo e a coluna `secao` identificando a parte de
+cada registro nas combinadas. Exportação parcial — falha parcial, cidade
+sem dado, recorte excluído do ranking, lista cortada pelo limite pedido ou
+série mais curta que a pedida — vem sinalizada no campo `parcial` e dentro
+do próprio conteúdo, no mesmo padrão do projeto irmão.
 
 ## Limites honestos
 

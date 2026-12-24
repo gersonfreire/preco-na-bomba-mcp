@@ -8,16 +8,18 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
-- Comparações e rankings dedicados (ROADMAP, item 6): `comparar_cidades`
-  (2 a 10 cidades na mesma semana, diferença para a menor média, falha
-  parcial declarada e posto mais barato com `cruzamento_sugerido`),
-  `ranking_ufs_capitais` (capitais, UFs ou ambos, extremos e posição da
-  cidade pedida), `dispersao_local` (extremos com CNPJ, quartis e economia
-  potencial por tanque e por mês, com premissas declaradas) e
-  `bandeira_vs_branca` (branca contra bandeiradas e preço por bandeira, na
-  cidade, na UF ou no Brasil). Nos rankings, recorte com amostra menor que
-  a mínima declarada (5 preços, por padrão) fica fora do ranking, listado
-  e sinalizado, sem posição. Total: 15 ferramentas e 3 roteiros.
+- Exportação Markdown/CSV (ROADMAP, item 8), no padrão do projeto irmão:
+  toda ferramenta aceita `formato="markdown"` (relatório com título,
+  parâmetros, fonte com semana de coleta e limitações, aviso de
+  parcialidade e tabelas por seção — o raio-X exportado cola direto num
+  documento) ou `formato="csv"` (planilha de números crus, vírgula
+  separadora e ponto decimal, fonte e aviso nas linhas `#` do topo e
+  coluna `secao` nas combinadas). Exportação parcial — falha parcial,
+  cidade sem dado, recorte excluído do ranking, lista cortada pelo limite
+  pedido ou série mais curta que a pedida — vem sinalizada no campo
+  `parcial` e dentro do próprio conteúdo; a recusa do
+  `preco_governo_vs_bomba` exporta os critérios sem número de diferença, e
+  erro de consulta exporta a explicação com a fonte.
 
 ## [0.3.0] - 2026-12-24
 
@@ -111,7 +113,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.3.0
 [0.2.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.2.0
 [0.1.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.1
 [0.1.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.0

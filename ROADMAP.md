@@ -21,14 +21,14 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
-| 2 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
-| 3 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 1 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
+| 2 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
 
 Em resumo: fonte provada, fundação e MVP publicados com a citação mútua;
 histórico, combinadas e a comparação governo × bomba publicados na 0.2.0;
-comparações e rankings dedicados implementados no código atual, ainda não
-lançados. Restam exportação, Docker e a validação em clientes de verdade.
+comparações e rankings dedicados publicados na 0.3.0; exportação
+Markdown/CSV implementada no código atual, ainda não lançada. Restam Docker
+e a validação em clientes de verdade.
 
 ## Itens, em ordem
 
@@ -75,7 +75,7 @@ lançados. Restam exportação, Docker e a validação em clientes de verdade.
 6. **Comparações e rankings** — valor 4, complexidade 2, recurso. As quatro
    ferramentas de comparação sobre a mesma base. Pronto quando: amostras
    pequenas são sinalizadas em vez de ranqueadas como se fossem censo.
-   *(Implementado em 24/12/2026, ainda não lançado: `comparar_cidades`,
+   *(Concluído na 0.3.0, 24/12/2026: `comparar_cidades`,
    `ranking_ufs_capitais`, `dispersao_local` e `bandeira_vs_branca` na mesma
    semana, com amostra mínima declarada para entrar em ranking, recortes
    pequenos listados sem posição, falha parcial declarada e testes sem
@@ -90,7 +90,11 @@ lançados. Restam exportação, Docker e a validação em clientes de verdade.
    instalados ainda não foi testado em cliente de verdade, item 12.)*
 8. **Exportação Markdown/CSV** — valor 3, complexidade 2, recurso. No padrão
    do irmão, com fonte dentro do conteúdo. Pronto quando: o raio-X exportado
-   cola direto num documento com fonte e semana.
+   cola direto num documento com fonte e semana. *(Implementado em
+   24/12/2026, ainda não lançado: `formato="markdown"`/`"csv"` nas quinze
+   ferramentas, relatório por seções com fonte, semana e aviso de
+   parcialidade dentro do conteúdo, CSV de números crus com coluna `secao`
+   nas combinadas e testes sem internet, incluindo o raio-X exportado.)*
 9. **Imagem Docker no GHCR** — valor 3, complexidade 2, adoção. amd64 e arm64
    a cada release, base de preços embutida ou baixada na subida. Pronto
    quando: o comando do README sobe o servidor respondendo em `/health`.
@@ -129,5 +133,7 @@ lançados. Restam exportação, Docker e a validação em clientes de verdade.
   mútua com o irmão — itens 4 e 11 concluídos.
 - **0.2.0 (24/12/2026)**: histórico agregado, combinadas, roteiros e
   `preco_governo_vs_bomba` publicados — itens 5, 7 e 10 concluídos.
-- Comparações e rankings dedicados implementados em 24/12/2026, ainda não
-  lançados — item 6.
+- **0.3.0 (24/12/2026)**: comparações e rankings dedicados publicados —
+  item 6 concluído.
+- Exportação Markdown/CSV implementada em 24/12/2026, ainda não lançada —
+  item 8.

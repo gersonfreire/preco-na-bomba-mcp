@@ -9,6 +9,8 @@ inventa preço: sem base gerada, cada ferramenta diz isso e como gerar.
 from __future__ import annotations
 
 import argparse
+import functools
+import inspect
 import sys
 from pathlib import Path
 from typing import Any
@@ -17,7 +19,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas
+from . import consultas, exportacao
+from .fonte import montar_fonte
 from .config import Config
 
 INSTRUCOES = """\
@@ -44,6 +47,12 @@ Como usar:
   o irmão: em preco_governo_vs_bomba, o preço unitário do contrato vem de
   quem consulta e, sem produto, unidade, data e preço comparáveis, a
   ferramenta recusa em vez de forçar um número.
+- Exportação: nas ferramentas, formato="markdown" devolve relatório com
+  título, parâmetros, fonte e tabelas por seção, pronto para colar num
+  documento; formato="csv" devolve planilha de números crus (vírgula
+  separadora, ponto decimal, coluna "secao" nas combinadas). Exportação
+  parcial (falha parcial, recorte excluído, lista cortada pelo limite)
+  vem sinalizada no campo "parcial" e dentro do próprio conteúdo.
 - Histórico: semanas recentes no detalhe e meses antigos agregados. Se a
   série pedida for maior que a guardada, a resposta diz quantos períodos há
   e como alongar com preco-na-bomba-atualizar --historico-meses.
@@ -68,6 +77,51 @@ mcp = MCPServer(
 def _caminho_base() -> Path | None:
     return Config.do_ambiente().caminho_base
 
+def _com_formato(ferramenta: str):
+    """Acrescenta o parâmetro ``formato`` à ferramenta, no padrão do irmão.
+
+    ``json`` (padrão) devolve a resposta como sempre; ``markdown`` e ``csv``
+    devolvem o envelope exportável de `exportacao.exportar`, com a fonte e o
+    aviso de parcialidade dentro do conteúdo. Formato desconhecido é erro
+    claro, sem consultar a base.
+    """
+
+    def decorador(func):
+        @functools.wraps(func)
+        def envolvida(*args, formato: str = "json", **kwargs):
+            try:
+                formato_ok = exportacao.normalizar_formato(formato)
+            except ValueError as erro:
+                return {"erro": str(erro), "fonte": montar_fonte()}
+            resposta = func(*args, **kwargs)
+            if formato_ok == "json":
+                return resposta
+            parametros = dict(
+                inspect.signature(func).bind_partial(*args, **kwargs).arguments
+            )
+            return exportacao.exportar(ferramenta, parametros, resposta, formato_ok)
+
+        assinatura = inspect.signature(func)
+        envolvida.__signature__ = assinatura.replace(
+            parameters=[
+                *assinatura.parameters.values(),
+                inspect.Parameter(
+                    "formato",
+                    inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                    default="json",
+                    annotation=str,
+                ),
+            ]
+        )
+        envolvida.__annotations__ = {
+            **func.__annotations__,
+            "formato": str,
+            "return": dict[str, Any],
+        }
+        return envolvida
+
+    return decorador
+
 
 @mcp.tool(
     name="preco_atual",
@@ -76,10 +130,11 @@ def _caminho_base() -> Path | None:
         "diesel_s500, gnv, glp_p13) na cidade, na UF ou no Brasil: média, mediana, mínimo, "
         "máximo e tamanho da amostra da semana. Use para 'quanto está X em Y?'. Não use "
         "para ranking de postos (postos_mais_baratos). Exemplo: 'Quanto está a gasolina "
-        "em Vitória esta semana?'"
+        "em Vitória esta semana?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("preco_atual")
 def preco_atual(
     produto: str,
     cidade: str | None = None,
@@ -98,10 +153,11 @@ def preco_atual(
         "endereço, CNPJ, preço e data de coleta; declara quantos postos a amostra tem. "
         "Use para 'onde abastecer mais barato em Y?'. Não promete o mais barato da cidade "
         "inteira, só entre os pesquisados. Exemplo: 'Quais os postos de diesel S10 mais "
-        "baratos em Curitiba?'"
+        "baratos em Curitiba?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("postos_mais_baratos")
 def postos_mais_baratos(
     produto: str,
     cidade: str,
@@ -122,10 +178,11 @@ def postos_mais_baratos(
         "dos 70% explicada como referência e a economia estimada por tanque. Use para "
         "'etanol ou gasolina em Y?'. Não decide por um posto específico; para preços posto "
         "a posto use postos_mais_baratos. Exemplo: 'Etanol ou gasolina em Belo Horizonte "
-        "esta semana?'"
+        "esta semana?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("etanol_ou_gasolina")
 def etanol_ou_gasolina(
     cidade: str,
     uf: str | None = None,
@@ -144,10 +201,11 @@ def etanol_ou_gasolina(
         "Preço do botijão de GLP P13 na cidade ou na UF: média, mediana, mínimo, revendas "
         "mais baratas com CNPJ e variação contra a semana anterior e o ano anterior, "
         "quando a base guarda. Use para 'quanto está o botijão em Y? Subiu?'. Não use "
-        "para combustível de veículo. Exemplo: 'Quanto está o botijão de gás em Fortaleza?'"
+        "para combustível de veículo. Exemplo: 'Quanto está o botijão de gás em Fortaleza?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("botijao_glp")
 def botijao_glp(
     cidade: str | None = None,
     uf: str | None = None,
@@ -166,10 +224,11 @@ def botijao_glp(
         "Ficha de um posto ou revenda pelo CNPJ: nome, bandeira, endereço, preços atuais "
         "por produto, posição entre os pesquisados da cidade e histórico recente na base. "
         "Use quando a pessoa der o CNPJ. Não use para achar posto por nome ou bairro. "
-        "Exemplo: 'O posto de CNPJ tal cobra quanto, e está caro para a cidade?'"
+        "Exemplo: 'O posto de CNPJ tal cobra quanto, e está caro para a cidade?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("consultar_posto_cnpj")
 def consultar_posto_cnpj(cnpj: str) -> dict[str, Any]:
     return consultas.consultar_posto_cnpj(cnpj, caminho_base=_caminho_base())
 
@@ -181,10 +240,11 @@ def consultar_posto_cnpj(cnpj: str) -> dict[str, Any]:
         "revendas a amostra cobre por produto e como média e mediana são calculadas. Use "
         "quando perguntarem se os preços são de hoje ou de todos os postos, ou antes de "
         "afirmar um número. Não use para consultar preço. Exemplo: 'Esses preços são de "
-        "quando? São todos os postos?'"
+        "quando? São todos os postos?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("cobertura_e_metodologia")
 def cobertura_e_metodologia(
     produto: str | None = None,
     uf: str | None = None,
@@ -202,10 +262,11 @@ def cobertura_e_metodologia(
         "Brasil: semanas recentes no detalhe ou meses agregados de anos anteriores, com "
         "variação período a período. Use para 'como o diesel evoluiu em Curitiba no último "
         "ano?'. Não use para o preço de hoje (preco_atual). Exemplo: 'A gasolina subiu em "
-        "Vitória nos últimos 12 meses?'"
+        "Vitória nos últimos 12 meses?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("historico_preco")
 def historico_preco(
     produto: str,
     cidade: str | None = None,
@@ -229,10 +290,11 @@ def historico_preco(
         "Maiores altas e quedas da semana de um produto por cidades, UFs ou capitais, com "
         "variação em R$ e %, amostras das duas semanas e comparação pareada das revendas "
         "presentes nas duas. Use para 'onde a gasolina mais subiu esta semana?'. Não "
-        "ranqueia amostra pequena. Exemplo: 'Quais capitais tiveram maior alta do etanol?'"
+        "ranqueia amostra pequena. Exemplo: 'Quais capitais tiveram maior alta do etanol?' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("variacao_semana")
 def variacao_semana(
     produto: str,
     recorte: str = "cidades",
@@ -256,10 +318,11 @@ def variacao_semana(
         "Dossiê de um posto ou revenda pelo CNPJ: ficha, preços atuais e posição na cidade, "
         "comparação com a mesma bandeira e com bandeira branca, histórico por produto, "
         "falhas parciais declaradas e cruzamento com o Portal da Transparência. Use para "
-        "'me dê o dossiê desse posto'. Não use sem CNPJ. Exemplo: 'Investigue o posto de CNPJ tal.'"
+        "'me dê o dossiê desse posto'. Não use sem CNPJ. Exemplo: 'Investigue o posto de CNPJ tal.' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("dossie_posto")
 def dossie_posto(cnpj: str) -> dict[str, Any]:
     return consultas.dossie_posto(cnpj, caminho_base=_caminho_base())
 
@@ -270,10 +333,11 @@ def dossie_posto(cnpj: str) -> dict[str, Any]:
         "Raio-X semanal de uma cidade: gasolina, etanol com paridade, diesel, GNV e GLP, "
         "mais baratos, dispersão, tendência das últimas semanas e posição nos rankings "
         "estadual e nacional, com falhas parciais declaradas. Use para 'como está o custo "
-        "de abastecer e cozinhar em Manaus?'. Não use para um produto só. Exemplo: 'Raio-X de Vitória, ES.'"
+        "de abastecer e cozinhar em Manaus?'. Não use para um produto só. Exemplo: 'Raio-X de Vitória, ES.' Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("raio_x_cidade")
 def raio_x_cidade(
     cidade: str,
     uf: str | None = None,
@@ -295,10 +359,11 @@ def raio_x_cidade(
         "Compara o preço unitário pago pelo governo, informado por quem consulta, com o "
         "preço de bomba da ANP na cidade ou no posto, com critérios de comparabilidade. "
         "Sem produto, unidade, data e preço unitário comparáveis, recusa explicitamente. "
-        "Use para 'o governo pagou mais caro que a bomba?'. Exemplo: diesel a R$ 7,90/litro."
+        "Use para 'o governo pagou mais caro que a bomba?'. Exemplo: diesel a R$ 7,90/litro. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("preco_governo_vs_bomba")
 def preco_governo_vs_bomba(
     produto: str,
     cidade: str | None = None,
@@ -338,10 +403,11 @@ def preco_governo_vs_bomba(
         "Compara de 2 a 10 cidades no mesmo produto e semana: média, mediana, amostra, "
         "diferença para a menor média e posto mais barato com CNPJ. Ranking só com amostra "
         "mínima; cidade pequena ou sem dado vem sinalizada. Use para 'gasolina em São Paulo, "
-        "Rio e Belo Horizonte: onde está mais barata?'. Exemplo: comparar Vitória e Curitiba."
+        "Rio e Belo Horizonte: onde está mais barata?'. Exemplo: comparar Vitória e Curitiba. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("comparar_cidades")
 def comparar_cidades(
     produto: str,
     cidades: list[str],
@@ -360,10 +426,11 @@ def comparar_cidades(
         "Ranking de um produto por capitais, por UFs ou ambos, na mesma semana, com extremos "
         "e a posição da cidade pedida. Recorte com amostra pequena fica fora do ranking e "
         "vem listado sem posição. Use para 'qual capital tem a gasolina mais cara?'. "
-        "Exemplo: ranking de capitais com a posição de Vitória, ES."
+        "Exemplo: ranking de capitais com a posição de Vitória, ES. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("ranking_ufs_capitais")
 def ranking_ufs_capitais(
     produto: str,
     recorte: str = "capitais",
@@ -386,10 +453,11 @@ def ranking_ufs_capitais(
         "Dispersão de preço numa cidade: posto mais barato e mais caro com CNPJ, diferença "
         "em R$ e %, quartis e economia potencial por tanque e por mês, com premissas "
         "declaradas. Use para 'vale a pena procurar posto em Goiânia?'. Não promete economia "
-        "líquida de deslocamento. Exemplo: dispersão da gasolina em Vitória, ES."
+        "líquida de deslocamento. Exemplo: dispersão da gasolina em Vitória, ES. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("dispersao_local")
 def dispersao_local(
     produto: str,
     cidade: str,
@@ -412,10 +480,11 @@ def dispersao_local(
         "Bandeira branca contra bandeiradas na cidade, na UF ou no Brasil: média, mediana, "
         "mínimo, amostra de cada grupo, preço por bandeira e posto mais barato com CNPJ. "
         "Grupo pequeno vem sinalizado. Use para 'posto sem bandeira é mais barato em Recife?'. "
-        "Exemplo: bandeira branca em São Paulo, SP."
+        "Exemplo: bandeira branca em São Paulo, SP. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
+@_com_formato("bandeira_vs_branca")
 def bandeira_vs_branca(
     produto: str,
     cidade: str | None = None,
@@ -461,7 +530,10 @@ def roteiro_raio_x(cidade: str, uf: str = "") -> str:
         "com a paridade, diesel e botijão de GLP, a dispersão entre postos, a "
         "tendência das últimas semanas e a posição da cidade nos rankings "
         "estadual e nacional. Declare semana, amostra e falhas parciais; "
-        "não afirme 'mais barato da cidade' sem o 'entre os pesquisados'."
+        "não afirme 'mais barato da cidade' sem o 'entre os pesquisados'. "
+        "Se a pessoa pedir relatório ou documento, chame com "
+        "formato='markdown' e apresente o campo conteudo como veio, com "
+        "fonte, semana e aviso de parcialidade."
     )
 
 
