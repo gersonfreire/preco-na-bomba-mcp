@@ -1,0 +1,12 @@
+# Atualização automática das ações do GitHub Actions (fixadas por SHA) e das
+# dependências Python. O Dependabot abre pull requests; nada é aplicado sem revisão.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"

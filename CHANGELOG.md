@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.0] - 2026-12-24
+
 ### Adicionado
 
 - Estrutura inicial do projeto: pacote `preco-na-bomba-mcp`, esqueleto do
@@ -40,3 +42,13 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   irmão. Sem base gerada, cada ferramenta explica como gerar com
   `preco-na-bomba-atualizar`. Descrições ricas com teto testado (400
   caracteres por ferramenta, 2.400 no total).
+- Publicação preparada no padrão do projeto irmão: testes no GitHub Actions
+  (Python 3.10 e 3.12, mais conferência do pacote), publicação no PyPI por
+  trusted publishing com atestação de procedência e SBOM anexado à release,
+  ações fixadas por SHA de commit, Dependabot semanal e OpenSSF Scorecard.
+  Conferência em instalação limpa em 24/12/2026: wheel com a lista de
+  municípios do IBGE dentro, base gerada contra a fonte real e as seis
+  ferramentas respondendo via stdio.
+
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.0

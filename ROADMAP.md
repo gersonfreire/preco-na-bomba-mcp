@@ -21,18 +21,15 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 1. Spike de validação da fonte ANP | Validação | 5 | 2 |
-| 2 | 2. Pipeline de ingestão semanal + base tratada | Fundação | 5 | 4 |
-| 3 | 3. Servidor MCP com as 6 ferramentas do MVP (0.1.0) | Recurso | 5 | 3 |
-| 4 | 4. Publicação: PyPI, registro MCP e seção "Projetos irmãos" nos dois READMEs | Adoção | 4 | 2 |
-| 5 | 5. Histórico e variação (`historico_preco`, `variacao_semana`) | Recurso | 4 | 3 |
-| 6 | 6. Comparações e rankings (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`, `bandeira_vs_branca`) | Recurso | 4 | 2 |
-| 7 | 7. Combinadas (`dossie_posto`, `raio_x_cidade`) e roteiros prontos | Recurso | 4 | 3 |
-| 8 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
-| 9 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
-| 10 | 10. `preco_governo_vs_bomba` com o projeto irmão | Recurso | 5 | 5 |
-| 11 | 11. Endurecimento da cadeia de publicação (atestação, SBOM, Scorecard) | Confiança | 3 | 2 |
-| 12 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 1 | 4. Publicação: PyPI, registro MCP e seção "Projetos irmãos" nos dois READMEs | Adoção | 4 | 2 |
+| 2 | 5. Histórico e variação (`historico_preco`, `variacao_semana`) | Recurso | 4 | 3 |
+| 3 | 6. Comparações e rankings (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`, `bandeira_vs_branca`) | Recurso | 4 | 2 |
+| 4 | 7. Combinadas (`dossie_posto`, `raio_x_cidade`) e roteiros prontos | Recurso | 4 | 3 |
+| 5 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
+| 6 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
+| 7 | 10. `preco_governo_vs_bomba` com o projeto irmão | Recurso | 5 | 5 |
+| 8 | 11. Endurecimento da cadeia de publicação (atestação, SBOM, Scorecard) | Confiança | 3 | 2 |
+| 9 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
 
 Em resumo: primeiro provar a fonte, depois a fundação e o MVP; publicar cedo
 com a citação mútua; crescer em histórico, comparações e combinadas; a
@@ -46,7 +43,7 @@ comparação ser honesta.
    Download real, schema, qualidade, cobertura e tamanho, com relatório
    público em [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md).
    Pronto quando: o relatório diz, com números, o que a fonte entrega e o que
-   não entrega. *(Feito em 24/12/2026; sai dos abertos na primeira release.)*
+   não entrega. *(Concluído na 0.1.0, 24/12/2026.)*
 2. **Pipeline de ingestão semanal + base tratada** — valor 5, complexidade 4,
    fundação. Descoberta dos arquivos na página oficial, validação com descarte
    contado, normalização (produto, município para código IBGE, CNPJ só
@@ -54,16 +51,15 @@ comparação ser honesta.
    semanas seguidas entram sem passo manual e falha de ingestão alerta sem
    derrubar a base vigente. *(Implementado em 24/12/2026, com rodada real sem
    descartes e rotina semanal de alerta; a confirmação de duas semanas
-   seguidas vem com a rotina em produção. Sai dos abertos na primeira
-   release.)*
+   seguidas vem com a rotina em produção. Concluído na 0.1.0,
+   24/12/2026.)*
 3. **Servidor MCP com as 6 ferramentas do MVP (0.1.0)** — valor 5,
    complexidade 3, recurso. stdio + HTTP protegido, bloco `fonte` e
    `cruzamento_sugerido`, descrições ricas com teto testado, testes sem
    internet, README honesto. Pronto quando: o critério do MVP acima passa numa
    instalação limpa. *(Ferramentas implementadas em 24/12/2026, via stdio,
-   com testes sobre base sintética; falta o HTTP protegido e a conferência
-   numa instalação limpa, que anda junto com a publicação do item 4. Sai dos
-   abertos na primeira release.)*
+   com testes sobre base sintética e conferência em instalação limpa em
+   24/12/2026; falta o HTTP protegido. Concluído na 0.1.0, 24/12/2026.)*
 4. **Publicação e citação mútua** — valor 4, complexidade 2, adoção. PyPI,
    registro MCP, tópicos e descrição do repositório, imagem social
    (`docs/social.png`, já gerada) aplicada nas configurações do repositório, e
@@ -73,7 +69,13 @@ comparação ser honesta.
    por PR próprio, na publicação do MVP** — nem antes (citar projeto que ainda
    não responde frustra) nem depois (perde o lançamento conjunto). Pronto
    quando: os dois projetos se linkam e instalam lado a lado seguindo os
-   READMEs.
+   READMEs. *(Preparado em 24/12/2026: versão 0.1.0 em todos os lugares,
+   workflows de testes, publicação no PyPI com atestação e SBOM, Dependabot
+   e Scorecard no padrão do irmão, e conferência em instalação limpa
+   aprovada. Falta executar: cadastrar o publicador confiável no PyPI,
+   criar a release v0.1.0, publicar no registro MCP, aplicar tópicos e
+   imagem social nas configurações e abrir o PR da seção espelhada no
+   irmão.)*
 5. **Histórico e variação** — valor 4, complexidade 3, recurso. Série semanal
    recente e agregado mensal; maiores altas e quedas. Pronto quando: a
    variação confere com as semanas individuais e o método está documentado.
@@ -114,3 +116,6 @@ comparação ser honesta.
 - As seis ferramentas do MVP via stdio, com bloco `fonte` e
   `cruzamento_sugerido` (24/12/2026), antes da primeira release; HTTP
   protegido do item 3 ainda pendente.
+- **0.1.0 (24/12/2026)**: primeira release do MVP — itens 1, 2 e 3
+  concluídos, instalação limpa conferida e cadeia de publicação no padrão
+  do irmão (testes, PyPI com atestação e SBOM, Dependabot, Scorecard).

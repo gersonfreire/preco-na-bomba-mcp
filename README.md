@@ -1,5 +1,7 @@
 # Preço na Bomba
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/preco-na-bomba-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/preco-na-bomba-mcp)
+
 **Pergunte ao seu assistente quanto custa abastecer e cozinhar na sua cidade —
 com fonte, semana de coleta e CNPJ do posto.**
 
@@ -21,7 +23,8 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-Projeto em construção, versão inicial 0.1.0 ainda não publicada.
+**Versão 0.1.0 (24/12/2026)**, a primeira do MVP: pipeline semanal, seis
+ferramentas via stdio e bloco `fonte` em toda resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -35,10 +38,12 @@ Projeto em construção, versão inicial 0.1.0 ainda não publicada.
   testes roda sem internet, sobre base sintética gerada pelo próprio
   pipeline. Sem base gerada, cada ferramenta diz isso e como gerar, em vez
   de inventar preço.
-- **Ainda não provado:** o uso numa instalação limpa de ponta a ponta
-  (instalar, gerar a base, perguntar) e a publicação da 0.1.0
-  ([ROADMAP.md](ROADMAP.md), item 4). O modo HTTP protegido do item 3 ainda
-  não entrou; por enquanto o transporte é stdio.
+- **Provado também:** a instalação limpa de ponta a ponta em 24/12/2026 —
+  wheel construído com a lista de municípios do IBGE dentro, instalado num
+  ambiente limpo, base gerada pelo `preco-na-bomba-atualizar` contra a fonte
+  real e as seis ferramentas respondendo via stdio.
+- **Ainda não provado:** o modo HTTP protegido do item 3 ainda não entrou;
+  por enquanto o transporte é stdio.
 - **Sem validação em uso contínuo:** nenhum cliente MCP foi testado de verdade
   ainda; a tabela de compatibilidade só entra com cliente, versão e data reais.
 
