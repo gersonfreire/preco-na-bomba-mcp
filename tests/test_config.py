@@ -1,0 +1,27 @@
+from pathlib import Path
+
+from preco_na_bomba_mcp.config import Config
+
+
+def test_padrao_sem_variaveis(monkeypatch):
+    for nome in ("PRECO_NA_BOMBA_BASE", "MCP_TRANSPORT", "PORT"):
+        monkeypatch.delenv(nome, raising=False)
+    config = Config.do_ambiente()
+    assert config.caminho_base is None
+    assert config.transporte == "stdio"
+    assert config.porta == 8000
+
+
+def test_variaveis_do_ambiente(monkeypatch):
+    monkeypatch.setenv("PRECO_NA_BOMBA_BASE", "/tmp/precos.db")
+    monkeypatch.setenv("MCP_TRANSPORT", "HTTP")
+    monkeypatch.setenv("PORT", "9000")
+    config = Config.do_ambiente()
+    assert config.caminho_base == Path("/tmp/precos.db")
+    assert config.transporte == "http"
+    assert config.porta == 9000
+
+
+def test_porta_invalida_cai_no_padrao(monkeypatch):
+    monkeypatch.setenv("PORT", "abc")
+    assert Config.do_ambiente().porta == 8000

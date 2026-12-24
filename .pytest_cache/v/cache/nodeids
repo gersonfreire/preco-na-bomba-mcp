@@ -1,0 +1,11 @@
+[
+  "tests/test_config.py::test_padrao_sem_variaveis",
+  "tests/test_config.py::test_porta_invalida_cai_no_padrao",
+  "tests/test_config.py::test_variaveis_do_ambiente",
+  "tests/test_fonte.py::test_cruzamento_pelo_cnpj_so_digitos",
+  "tests/test_fonte.py::test_fonte_sem_semana_nao_inventa",
+  "tests/test_fonte.py::test_fonte_traz_oficial_url_e_limitacoes",
+  "tests/test_produtos.py::test_vocabulario_fechado_cobre_a_fonte",
+  "tests/test_servidor.py::test_cobertura_responde_com_fonte_e_estado_honesto",
+  "tests/test_servidor.py::test_ferramentas_registradas"
+]

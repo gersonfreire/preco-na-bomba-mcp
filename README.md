@@ -1,0 +1,121 @@
+# Preço na Bomba
+
+**Pergunte ao seu assistente quanto custa abastecer e cozinhar na sua cidade —
+com fonte, semana de coleta e CNPJ do posto.**
+
+Servidor MCP (Model Context Protocol) em Python que traduz o Levantamento de
+Preços de Combustíveis (LPC) da ANP — hoje arquivos CSV semanais para download —
+em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
+etanol ou gasolina, preço do botijão de GLP, histórico e variação da semana.
+
+**Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
+o servidor não pede credencial nenhuma.
+
+> **Projeto independente e não oficial.** Sem vínculo com a Agência Nacional do
+> Petróleo, Gás Natural e Biocombustíveis (ANP). Usa apenas os arquivos públicos
+> do levantamento semanal que a ANP disponibiliza.
+
+Se este projeto for útil para você, considere dar uma estrela no
+[repositório](https://github.com/gersonfreire/preco-na-bomba-mcp) — ajuda
+outras pessoas a encontrá-lo.
+
+## Estado do projeto e validação
+
+Projeto em construção, versão inicial 0.1.0 ainda não publicada.
+
+- **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
+  cobertura, qualidade e tamanho medidos em
+  [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md). O esqueleto do
+  servidor (stdio) responde a ferramenta `cobertura_e_metodologia`, e a suíte
+  de testes roda sem internet.
+- **Ainda não provado:** as consultas de preço. Elas dependem do pipeline de
+  ingestão semanal e da base tratada ([ROADMAP.md](ROADMAP.md), itens 2 e 3).
+  Sem base publicada, o servidor diz isso em vez de inventar preço.
+- **Sem validação em uso contínuo:** nenhum cliente MCP foi testado de verdade
+  ainda; a tabela de compatibilidade só entra com cliente, versão e data reais.
+
+## O que ele vai responder
+
+- "Etanol ou gasolina em Campinas esta semana?"
+- "Quais os postos de diesel S10 mais baratos em Curitiba, e quanto economizo
+  por tanque?"
+- "Quanto está o botijão de gás na minha cidade? Subiu?"
+- "Minha cidade está cara para abastecer, comparada à capital e ao Brasil?"
+- "A gasolina caiu ou subiu aqui na última semana? E no último ano?"
+- "Posto de bandeira branca é mesmo mais barato que o bandeirado aqui?"
+- "Esse posto, pelo CNPJ, cobra quanto e como vem precificando?"
+
+O desenho completo das 15 ferramentas planejadas está no
+[ROADMAP.md](ROADMAP.md).
+
+## Limites honestos
+
+- **Não é censo de postos.** O levantamento da ANP é uma **amostra** em cerca de
+  459 localidades (386 municípios na semana mais recente medida). Cidade fora
+  da amostra não tem dado — a resposta diz isso, em vez de estimar. "Postos
+  mais baratos" significa "entre os pesquisados naquela semana", e a resposta
+  declara quantos foram.
+- **Não é tempo real.** O preço é o da **data de coleta** da semana de
+  referência. Toda resposta traz semana e datas de coleta no bloco `fonte`.
+- **Sem "perto de mim" oficial.** A fonte traz endereço e CEP, não coordenadas.
+- **Média simples, não ponderada.** Médias e medianas são calculadas sobre os
+  preços coletados, sem peso por volume vendido, e o método é declarado.
+- **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
+  dados; qualidade de combustível e atendimento não são medidos pela fonte.
+
+## Projetos irmãos
+
+Este projeto faz dupla com o
+[mcp-portal-transparencia](https://github.com/gersonfreire/mcp-portal-transparencia):
+preço de mercado de um lado, preço pago pelo Estado do outro, ligados pelo
+**CNPJ** da revenda/fornecedor.
+
+| Projeto | Responde |
+|---|---|
+| **Preço na Bomba** (este) | Quanto custa no mercado, por posto, cidade e semana (ANP) |
+| **[Portal da Transparência](https://github.com/gersonfreire/mcp-portal-transparencia)** | Quanto o governo federal pagou, a quem, e com que sanções (CGU) |
+
+Com os dois conectores instalados lado a lado, dá para responder perguntas que
+nenhum dos dois responde sozinho:
+
+- "Esse posto vende para o governo? Está sancionado?"
+- "O preço que o órgão pagou pelo diesel está acima do preço da bomba na
+  cidade?"
+- "A cidade está cara para abastecer — e para o governo comprar?"
+
+Toda resposta com posto ou revenda traz o bloco `cruzamento_sugerido` com o
+CNPJ e as consultas sugeridas no projeto irmão. Nenhum servidor chama o outro:
+quem cruza é o assistente, com os dois instalados.
+
+## Desenvolvimento
+
+Requer Python 3.10 ou mais recente.
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/python -m pytest
+.venv/bin/preco-na-bomba-mcp   # servidor MCP via stdio
+```
+
+Variáveis de ambiente (nenhuma obrigatória):
+
+| Variável | Uso |
+|---|---|
+| `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
+| `MCP_TRANSPORT` | `stdio` (padrão) ou `http` (entra no item 3 do roadmap) |
+| `PORT` | Porta do modo HTTP (padrão 8000) |
+
+## Documentação
+
+- [ROADMAP.md](ROADMAP.md) — itens numerados e priorizados por valor e
+  complexidade.
+- [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md) — spike de
+  validação da fonte, com números medidos.
+- [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) e
+  [SUPPORT.md](SUPPORT.md).
+
+## Licença
+
+[MIT](LICENSE). Os dados de preços são do levantamento público da ANP, citados
+como fonte em toda resposta; este repositório não redistribui a base bruta.

@@ -1,0 +1,43 @@
+"""Configuração lida de variáveis de ambiente. Nenhuma chave é necessária."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ENV_BASE = "PRECO_NA_BOMBA_BASE"
+ENV_TRANSPORTE = "MCP_TRANSPORT"
+ENV_PORTA = "PORT"
+
+URL_FONTE_OFICIAL = (
+    "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/"
+    "serie-historica-de-precos-de-combustiveis"
+)
+
+
+def _int(nome: str, padrao: int) -> int:
+    try:
+        return int(os.environ.get(nome, padrao))
+    except ValueError:
+        return padrao
+
+
+@dataclass(frozen=True)
+class Config:
+    # Arquivo SQLite com a base tratada de preços. None = base embutida no pacote
+    # (ainda não publicada; ver ROADMAP, item 2).
+    caminho_base: Path | None = None
+    transporte: str = "stdio"
+    porta: int = 8000
+    # Teto de caracteres por resposta, no padrão do projeto irmão.
+    max_caracteres: int = 60_000
+
+    @classmethod
+    def do_ambiente(cls) -> "Config":
+        base = os.environ.get(ENV_BASE, "").strip()
+        return cls(
+            caminho_base=Path(base) if base else None,
+            transporte=os.environ.get(ENV_TRANSPORTE, "stdio").strip().lower() or "stdio",
+            porta=_int(ENV_PORTA, 8000),
+        )

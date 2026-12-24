@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.gersonfreire/preco-na-bomba-mcp",
+  "title": "Preço na Bomba",
+  "description": "MCP server for Brazil's ANP fuel and LPG price survey: weekly pump prices by station, city and state.",
+  "repository": {
+    "url": "https://github.com/gersonfreire/preco-na-bomba-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "preco-na-bomba-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

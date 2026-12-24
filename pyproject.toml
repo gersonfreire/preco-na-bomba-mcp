@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "preco-na-bomba-mcp"
+version = "0.1.0"
+description = "MCP server for Brazil's ANP fuel and LPG price survey: weekly pump prices by station, city and state."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "mcp>=2.3,<3",
+    "pydantic>=2.7",
+    "tzdata; sys_platform == 'win32'",
+]
+
+authors = [{ name = "Gerson Freire" }]
+keywords = ["mcp", "model-context-protocol", "anp", "combustiveis", "precos", "glp", "dados-abertos", "open-data", "brazil"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Portuguese (Brazilian)",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.urls]
+Homepage = "https://github.com/gersonfreire/preco-na-bomba-mcp"
+Issues = "https://github.com/gersonfreire/preco-na-bomba-mcp/issues"
+Changelog = "https://github.com/gersonfreire/preco-na-bomba-mcp/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+preco-na-bomba-mcp = "preco_na_bomba_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/preco_na_bomba_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# Os testes contra a fonte real ficam fora da rodada normal. Rode com: pytest -m fonte_real
+addopts = "-m 'not fonte_real'"
+markers = ["fonte_real: baixa os arquivos reais da ANP (precisa de internet)"]

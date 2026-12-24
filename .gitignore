@@ -1,0 +1,19 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Dados baixados da ANP e base tratada local (não redistribuir a base bruta)
+dados/
+*.db
+*.sqlite
+*.parquet
+
+# mcp-publisher (registro MCP)
+mcp-publisher
+mcp-publisher.exe
+mcp-publisher.tar.gz
