@@ -6,6 +6,13 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.1.1] - 2026-12-24
+
+### Corrigido
+
+- Marcador de propriedade `mcp-name` no README, exigido pelo registro oficial
+  de servidores MCP para validar o pacote no PyPI.
+
 ## [0.1.0] - 2026-12-24
 
 ### Adicionado

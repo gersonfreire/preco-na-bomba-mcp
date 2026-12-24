@@ -1,5 +1,7 @@
 # Preço na Bomba
 
+<!-- mcp-name: io.github.gersonfreire/preco-na-bomba-mcp -->
+
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/preco-na-bomba-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/preco-na-bomba-mcp)
 
 **Pergunte ao seu assistente quanto custa abastecer e cozinhar na sua cidade —
@@ -23,7 +25,7 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão 0.1.0 (24/12/2026)**, a primeira do MVP: pipeline semanal, seis
+**Versão 0.1.1 (24/12/2026)**, a primeira do MVP: pipeline semanal, seis
 ferramentas via stdio e bloco `fonte` em toda resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
