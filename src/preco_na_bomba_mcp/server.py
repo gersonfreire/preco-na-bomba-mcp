@@ -1,6 +1,6 @@
 """Servidor MCP dos preços de combustíveis e GLP do levantamento semanal da ANP.
 
-Expõe as seis ferramentas do MVP (ROADMAP, item 3) sobre a base SQLite
+Expõe as ferramentas do MVP, do histórico e das combinadas sobre a base SQLite
 gerada pelo pipeline de ingestão. A lógica de consulta vive em
 `consultas.py`; aqui ficam só as descrições e o transporte stdio. Nada aqui
 inventa preço: sem base gerada, cada ferramenta diz isso e como gerar.
@@ -23,7 +23,8 @@ from .config import Config
 INSTRUCOES = """\
 Consulta os preços de combustíveis e do botijão de GLP P13 do Levantamento de
 Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
-etanol ou gasolina, botijão e ficha do posto pelo CNPJ.
+etanol ou gasolina, botijão, histórico e variação, dossiê do posto, raio-X da
+cidade e a comparação governo × bomba com recusa quando não comparável.
 
 Como usar:
 - Os dados são uma amostra semanal da ANP em cerca de 459 localidades, não um
@@ -37,7 +38,13 @@ Como usar:
   pequena vem sinalizada em "alertas".
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
-  contratos com o governo e sanções do mesmo CNPJ.
+  contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
+  o irmão: em preco_governo_vs_bomba, o preço unitário do contrato vem de
+  quem consulta e, sem produto, unidade, data e preço comparáveis, a
+  ferramenta recusa em vez de forçar um número.
+- Histórico: semanas recentes no detalhe e meses antigos agregados. Se a
+  série pedida for maior que a guardada, a resposta diz quantos períodos há
+  e como alongar com preco-na-bomba-atualizar --historico-meses.
 - Não há chave nem cadastro: a fonte é dado aberto e o servidor não pede
   credencial nenhuma. Sem base gerada, as ferramentas explicam como gerar
   com o comando preco-na-bomba-atualizar.
@@ -184,6 +191,195 @@ def cobertura_e_metodologia(
         produto=produto, uf=uf, caminho_base=_caminho_base()
     )
 
+
+
+@mcp.tool(
+    name="historico_preco",
+    description=(
+        "Série histórica do preço médio e mediano de um produto na cidade, na UF ou no "
+        "Brasil: semanas recentes no detalhe ou meses agregados de anos anteriores, com "
+        "variação período a período. Use para 'como o diesel evoluiu em Curitiba no último "
+        "ano?'. Não use para o preço de hoje (preco_atual). Exemplo: 'A gasolina subiu em "
+        "Vitória nos últimos 12 meses?'"
+    ),
+    annotations=LEITURA,
+)
+def historico_preco(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    periodo: str | int | None = None,
+    agregacao: str | None = None,
+) -> dict[str, Any]:
+    return consultas.historico_preco(
+        produto,
+        cidade=cidade,
+        uf=uf,
+        periodo=periodo,
+        agregacao=agregacao,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="variacao_semana",
+    description=(
+        "Maiores altas e quedas da semana de um produto por cidades, UFs ou capitais, com "
+        "variação em R$ e %, amostras das duas semanas e comparação pareada das revendas "
+        "presentes nas duas. Use para 'onde a gasolina mais subiu esta semana?'. Não "
+        "ranqueia amostra pequena. Exemplo: 'Quais capitais tiveram maior alta do etanol?'"
+    ),
+    annotations=LEITURA,
+)
+def variacao_semana(
+    produto: str,
+    recorte: str = "cidades",
+    limite: int = 10,
+    semana: str | None = None,
+    amostra_minima: int = 5,
+) -> dict[str, Any]:
+    return consultas.variacao_semana(
+        produto,
+        recorte=recorte,
+        limite=limite,
+        semana=semana,
+        amostra_minima=amostra_minima,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="dossie_posto",
+    description=(
+        "Dossiê de um posto ou revenda pelo CNPJ: ficha, preços atuais e posição na cidade, "
+        "comparação com a mesma bandeira e com bandeira branca, histórico por produto, "
+        "falhas parciais declaradas e cruzamento com o Portal da Transparência. Use para "
+        "'me dê o dossiê desse posto'. Não use sem CNPJ. Exemplo: 'Investigue o posto de CNPJ tal.'"
+    ),
+    annotations=LEITURA,
+)
+def dossie_posto(cnpj: str) -> dict[str, Any]:
+    return consultas.dossie_posto(cnpj, caminho_base=_caminho_base())
+
+
+@mcp.tool(
+    name="raio_x_cidade",
+    description=(
+        "Raio-X semanal de uma cidade: gasolina, etanol com paridade, diesel, GNV e GLP, "
+        "mais baratos, dispersão, tendência das últimas semanas e posição nos rankings "
+        "estadual e nacional, com falhas parciais declaradas. Use para 'como está o custo "
+        "de abastecer e cozinhar em Manaus?'. Não use para um produto só. Exemplo: 'Raio-X de Vitória, ES.'"
+    ),
+    annotations=LEITURA,
+)
+def raio_x_cidade(
+    cidade: str,
+    uf: str | None = None,
+    semana: str | None = None,
+    limite: int = 3,
+) -> dict[str, Any]:
+    return consultas.raio_x_cidade(
+        cidade,
+        uf=uf,
+        semana=semana,
+        limite=limite,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="preco_governo_vs_bomba",
+    description=(
+        "Compara o preço unitário pago pelo governo, informado por quem consulta, com o "
+        "preço de bomba da ANP na cidade ou no posto, com critérios de comparabilidade. "
+        "Sem produto, unidade, data e preço unitário comparáveis, recusa explicitamente. "
+        "Use para 'o governo pagou mais caro que a bomba?'. Exemplo: diesel a R$ 7,90/litro."
+    ),
+    annotations=LEITURA,
+)
+def preco_governo_vs_bomba(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    semana: str | None = None,
+    cnpj: str | None = None,
+    preco_governo: float | None = None,
+    unidade_governo: str | None = None,
+    data_governo: str | None = None,
+    produto_governo: str | None = None,
+    quantidade: float | None = None,
+    inclui_entrega: bool | None = None,
+    impostos_incluidos: bool | None = None,
+    fonte_governo: str | None = None,
+) -> dict[str, Any]:
+    return consultas.preco_governo_vs_bomba(
+        produto,
+        cidade=cidade,
+        uf=uf,
+        semana=semana,
+        cnpj=cnpj,
+        preco_governo=preco_governo,
+        unidade_governo=unidade_governo,
+        data_governo=data_governo,
+        produto_governo=produto_governo,
+        quantidade=quantidade,
+        inclui_entrega=inclui_entrega,
+        impostos_incluidos=impostos_incluidos,
+        fonte_governo=fonte_governo,
+        caminho_base=_caminho_base(),
+    )
+
+
+# ---------------------------------------------------------------- roteiros
+
+
+@mcp.prompt(
+    name="etanol_ou_gasolina_na_minha_cidade",
+    title="Etanol ou gasolina na minha cidade",
+    description="Paridade da semana com fonte, amostra e regra dos 70% explicada.",
+)
+def roteiro_etanol_ou_gasolina(cidade: str, uf: str = "") -> str:
+    onde = f"{cidade}, {uf}" if uf else cidade
+    return (
+        f"Use a ferramenta etanol_ou_gasolina para {onde}. Apresente as médias "
+        "de etanol e gasolina, a paridade, a recomendação pelas médias e a "
+        "economia estimada por tanque, citando a semana de coleta e o tamanho "
+        "da amostra do bloco fonte. Explique a regra dos 70% como referência, "
+        "não como verdade para todo carro. Se a cidade estiver fora da "
+        "amostra, diga isso e ofereça as cidades da mesma UF com dado."
+    )
+
+
+@mcp.prompt(
+    name="raio_x_da_minha_cidade",
+    title="Raio-X da minha cidade",
+    description="Retrato semanal da cidade com rankings, tendência e limites.",
+)
+def roteiro_raio_x(cidade: str, uf: str = "") -> str:
+    onde = f"{cidade}, {uf}" if uf else cidade
+    return (
+        f"Use a ferramenta raio_x_cidade para {onde}. Resuma gasolina, etanol "
+        "com a paridade, diesel e botijão de GLP, a dispersão entre postos, a "
+        "tendência das últimas semanas e a posição da cidade nos rankings "
+        "estadual e nacional. Declare semana, amostra e falhas parciais; "
+        "não afirme 'mais barato da cidade' sem o 'entre os pesquisados'."
+    )
+
+
+@mcp.prompt(
+    name="investigar_um_posto_pelo_cnpj",
+    title="Investigar um posto pelo CNPJ",
+    description="Dossiê do posto e cruzamento com contratos e sanções do irmão.",
+)
+def roteiro_investigar_posto(cnpj: str) -> str:
+    return (
+        f"Use dossie_posto com o CNPJ {cnpj}: ficha, preços atuais, posição na "
+        "cidade e na bandeira, histórico e falhas parciais. Depois, com o "
+        "cruzamento_sugerido da resposta, consulte o mesmo CNPJ no conector "
+        "mcp-portal-transparencia (dossiê do fornecedor, sanções e contratos), "
+        "se ele estiver instalado; se não estiver, diga o que falta. Não "
+        "conclua irregularidade a partir de preço ou de contrato isolado."
+    )
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(

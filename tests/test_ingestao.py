@@ -241,3 +241,131 @@ def test_resolver_municipio_sem_acento() -> None:
     # A ANP grafa sem apóstrofo o que o IBGE grafa "Sant'Ana do Livramento".
     livramento = resolver_municipio("SANTANA DO LIVRAMENTO", "RS")
     assert livramento is not None and livramento.nome == "Sant'Ana do Livramento"
+
+
+HTML_HISTORICO = """
+<h2>Dados semanais agrupados mensalmente</h2>
+<h3>Óleo Diesel (S-500 e S-10) + GNV</h3>
+<a href="/anp/arquivos/shpc/dsan/2026/11-dados-abertos-precos-diesel-gnv.csv">Novembro de 2026</a>
+<a href="/anp/arquivos/shpc/dsan/2026/10-dados-abertos-precos-diesel-gnv.csv">Outubro de 2026</a>
+<h3>Etanol Hidratado + Gasolina C</h3>
+<a href="/anp/arquivos/shpc/dsan/2026/11-dados-abertos-precos-gasolina-etanol.csv">Novembro de 2026</a>
+<a href="/anp/arquivos/shpc/dsan/2026/10-dados-abertos-precos-gasolina-etanol.csv">Outubro de 2026</a>
+<h3>GLP P13</h3>
+<a href="/anp/arquivos/shpc/dsan/2026/11-dados-abertos-precos-glp.csv">Novembro de 2026</a>
+<h2>Quatro últimas semanas</h2>
+<a href="/anp/arquivos/shpc/qus/ultimas-4-semanas-glp.csv">GLP P13</a>
+"""
+
+
+def test_descoberta_historica_mensal() -> None:
+    from preco_na_bomba_mcp.ingestao import descobrir_arquivos_historicos
+
+    arquivos = descobrir_arquivos_historicos(
+        HTML_HISTORICO, "https://www.gov.br/anp/pagina", meses=1
+    )
+    assert [a.periodo for a in arquivos] == ["2026-11"] * 3
+    assert {a.tipo for a in arquivos} == {"mensal"}
+    assert len({a.grupo for a in arquivos}) == 3
+
+    intervalo = descobrir_arquivos_historicos(
+        HTML_HISTORICO,
+        "https://www.gov.br/anp/pagina",
+        desde="2026-11",
+        ate="2026-11",
+    )
+    assert len(intervalo) == 3
+
+
+def test_descoberta_historica_incompleta_e_antiga_falha_alto() -> None:
+    from preco_na_bomba_mcp.ingestao import descobrir_arquivos_historicos
+
+    # Outubro não tem o grupo GLP no HTML de exemplo: mês incompleto aborta.
+    with pytest.raises(IngestaoError, match="Histórico incompleto"):
+        descobrir_arquivos_historicos(
+            HTML_HISTORICO, "https://www.gov.br/anp/pagina", meses=2
+        )
+    with pytest.raises(IngestaoError, match="2023-01"):
+        descobrir_arquivos_historicos(
+            HTML_HISTORICO, "https://www.gov.br/anp/pagina", desde="2020-01"
+        )
+
+
+def test_historico_agrega_antigo_e_preserva_entre_cargas(tmp_path: Path) -> None:
+    destino = tmp_path / "precos.db"
+    historico = gravar(
+        tmp_path,
+        "historico.csv",
+        csv_anp(
+            linha(**{"Data da Coleta": "16/12/2025", "Valor de Venda": "6,00"}),
+            linha(),  # 15/12/2026, detalhe recente
+            linha(),  # duplicata exata: deduplicada na passagem
+        ),
+    )
+    metadados = executar_ingestao(
+        destino=destino,
+        arquivos_locais=[historico],
+        historico=True,
+        semanas_detalhe=4,
+    )
+    assert metadados["duplicadas"] == 1
+    assert metadados["total_registros"] == 1  # só o detalhe recente
+    assert metadados["periodo_agregado"] == {"desde": "2025-12", "ate": "2026-12"}
+
+    conexao = sqlite3.connect(destino)
+    agregado = conexao.execute(
+        "SELECT media, origem, completo FROM agregados_mensais "
+        "WHERE produto = 'gasolina_c' AND ano_mes = '2025-12' "
+        "AND recorte_tipo = 'brasil'"
+    ).fetchone()
+    assert agregado == (6.0, "arquivo_local", 0)
+    conexao.close()
+
+    # Carga semanal seguinte preserva o agregado antigo.
+    semanal = gravar(
+        tmp_path,
+        "semanal.csv",
+        csv_anp(linha(**{"Data da Coleta": "22/12/2026", "Valor de Venda": "6,59"})),
+    )
+    metadados = executar_ingestao(
+        destino=destino, arquivos_locais=[semanal], semanas_detalhe=4
+    )
+    assert metadados["periodo_agregado"]["desde"] == "2025-12"
+    conexao = sqlite3.connect(destino)
+    assert conexao.execute(
+        "SELECT COUNT(*) FROM agregados_mensais WHERE ano_mes = '2025-12'"
+    ).fetchone()[0] > 0
+    conexao.close()
+
+
+def test_agregado_do_mes_de_fronteira_cobre_o_mes_inteiro(tmp_path: Path) -> None:
+    """Corte no meio do mês não marca agregado parcial como mês inteiro."""
+    destino = tmp_path / "precos.db"
+    arquivo = gravar(
+        tmp_path,
+        "fronteira.csv",
+        csv_anp(
+            linha(**{"Data da Coleta": "17/11/2026", "Valor de Venda": "6,00"}),
+            linha(**{"Data da Coleta": "24/11/2026", "Valor de Venda": "7,00"}),
+            linha(),  # 15/12/2026; retenção de 4 semanas corta em 23/11
+        ),
+    )
+    executar_ingestao(
+        destino=destino,
+        arquivos_locais=[arquivo],
+        historico=True,
+        semanas_detalhe=4,
+    )
+    conexao = sqlite3.connect(destino)
+    media, semanas = conexao.execute(
+        "SELECT media, semanas FROM agregados_mensais "
+        "WHERE produto = 'gasolina_c' AND ano_mes = '2026-11' "
+        "AND recorte_tipo = 'brasil'"
+    ).fetchone()
+    assert media == 6.5
+    assert semanas == 2
+    # A semana retida continua no detalhe.
+    assert conexao.execute(
+        "SELECT COUNT(*) FROM precos WHERE semana = '2026-11-23'"
+    ).fetchone()[0] == 1
+    conexao.close()

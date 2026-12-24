@@ -1,6 +1,6 @@
 """Consultas de preço sobre a base SQLite gerada pelo pipeline de ingestão.
 
-As seis ferramentas do MVP (ROADMAP, item 3) vivem aqui como funções puras
+As ferramentas do MVP, do histórico e das combinadas vivem aqui como funções puras
 sobre o caminho da base; `server.py` só as expõe como ferramentas MCP.
 Convenções do projeto irmão: bloco `fonte` em toda resposta, honestidade
 sobre amostra e data de coleta, `cruzamento_sugerido` por CNPJ citando o
@@ -20,7 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from .fonte import cruzamento_sugerido, montar_fonte
-from .ingestao import DESTINO_PADRAO, UFS, cnpj_valido, semana_de_referencia
+from .ingestao import (
+    DESTINO_PADRAO,
+    FAIXA_PLAUSIVEL,
+    UFS,
+    cnpj_valido,
+    semana_de_referencia,
+)
 from .municipios import (
     Municipio,
     candidatos_por_nome,
@@ -460,11 +466,20 @@ def preco_atual(
             base, produto=codigo, semana=semana_pedida,
             codigo_ibge=codigo_ibge, uf=uf_recorte,
         )
+        estatisticas = _estatisticas(linhas)
         resposta: dict[str, Any] = {
             "produto": _produto_dict(codigo),
             "recorte": recorte,
             "semana_referencia": semana_usada,
-            **_estatisticas(linhas),
+            **estatisticas,
+            "variacoes": _variacoes_recorte(
+                base,
+                produto=codigo,
+                codigo_ibge=codigo_ibge,
+                uf=uf_recorte,
+                semana_atual=semana_usada,
+                media_atual=estatisticas["media"],
+            ),
             "fonte": _fonte(semana_usada, linhas),
         }
         alertas = _alertas_amostra(len(linhas))
@@ -712,14 +727,32 @@ def botijao_glp(
             ),
             "fonte": _fonte(semana_usada, linhas),
         }
+        variacoes = _variacoes_recorte(
+            base,
+            produto="glp_p13",
+            codigo_ibge=codigo_ibge,
+            uf=uf_recorte,
+            semana_atual=semana_usada,
+            media_atual=estatisticas["media"],
+        )
+        resposta["variacao_mes_anterior"] = variacoes["mes_anterior"]
         if semana_ano is None:
-            resposta["variacao_ano_anterior"] = {
-                "disponivel": False,
-                "motivo": (
-                    "A base ainda não guarda a semana de um ano atrás "
-                    f"({ano_atras}); o histórico cresce a cada ingestão semanal."
-                ),
-            }
+            # Sem a semana exata de um ano atrás, o agregado do mesmo mês
+            # do ano anterior responde — declarado como agregado mensal.
+            if variacoes["ano_anterior"]["disponivel"]:
+                resposta["variacao_ano_anterior"] = {
+                    **variacoes["ano_anterior"],
+                    "base_comparacao": "agregado_mensal",
+                }
+            else:
+                resposta["variacao_ano_anterior"] = {
+                    "disponivel": False,
+                    "motivo": (
+                        "A base ainda não guarda a semana nem o mês de um ano "
+                        f"atrás ({ano_atras}); rode a ingestão com "
+                        "--historico-meses para alongar a série."
+                    ),
+                }
         alertas = _alertas_amostra(len(linhas))
         if alertas:
             resposta["alertas"] = alertas
@@ -838,6 +871,1259 @@ def consultar_posto_cnpj(
     return _com_base(caminho_base, consultar)
 
 
+
+# ---------------------------------------------------------------- histórico
+
+METODO_HISTORICO = (
+    "Série semanal: média e mediana simples de um preço por revenda e semana "
+    "(coleta mais recente da semana). Série mensal: agregados mensais do "
+    "pipeline sobre os mesmos preços semanais, com o mês da semana de "
+    "referência; sem peso por volume vendido e com a composição da amostra "
+    "podendo mudar entre períodos."
+)
+
+CAPITAIS = {
+    "AC": "Rio Branco", "AL": "Maceió", "AP": "Macapá", "AM": "Manaus",
+    "BA": "Salvador", "CE": "Fortaleza", "DF": "Brasília", "ES": "Vitória",
+    "GO": "Goiânia", "MA": "São Luís", "MT": "Cuiabá", "MS": "Campo Grande",
+    "MG": "Belo Horizonte", "PA": "Belém", "PB": "João Pessoa",
+    "PR": "Curitiba", "PE": "Recife", "PI": "Teresina", "RJ": "Rio de Janeiro",
+    "RN": "Natal", "RS": "Porto Alegre", "RO": "Porto Velho", "RR": "Boa Vista",
+    "SC": "Florianópolis", "SP": "São Paulo", "SE": "Aracaju", "TO": "Palmas",
+}
+
+
+def _stats_precos(precos: list[float]) -> dict[str, Any]:
+    return {
+        "media": round(statistics.fmean(precos), 3),
+        "mediana": round(statistics.median(precos), 3),
+        "minimo": round(min(precos), 3),
+        "maximo": round(max(precos), 3),
+        "amostra_precos": len(precos),
+    }
+
+
+def _reduzir_semana(linhas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Um preço por revenda/produto/semana: o da coleta mais recente."""
+    por_chave: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for linha in sorted(linhas, key=lambda item: item["data_coleta"]):
+        por_chave[(linha["cnpj"], linha["produto"], linha["semana"])] = linha
+    return list(por_chave.values())
+
+
+def _linhas_produto(
+    base: _Base,
+    *,
+    produto: str,
+    codigo_ibge: str | None = None,
+    uf: str | None = None,
+    semanas: list[str] | None = None,
+    ate_semana: str | None = None,
+) -> list[dict[str, Any]]:
+    condicoes = ["produto = ?"]
+    parametros: list[Any] = [produto]
+    if codigo_ibge:
+        condicoes.append("codigo_ibge = ?")
+        parametros.append(codigo_ibge)
+    if uf:
+        condicoes.append("uf = ?")
+        parametros.append(uf)
+    if semanas is not None:
+        if not semanas:
+            return []
+        condicoes.append(f"semana IN ({', '.join('?' * len(semanas))})")
+        parametros.extend(semanas)
+    if ate_semana:
+        condicoes.append("semana <= ?")
+        parametros.append(ate_semana)
+    return [
+        dict(linha)
+        for linha in base.conexao.execute(
+            f"SELECT * FROM precos WHERE {' AND '.join(condicoes)} "
+            "ORDER BY semana, data_coleta",
+            parametros,
+        )
+    ]
+
+
+def _pontos_com_variacao(pontos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    anterior: dict[str, Any] | None = None
+    for ponto in pontos:
+        if anterior is None:
+            ponto["variacao_periodo_anterior"] = None
+        else:
+            diferenca = ponto["media"] - anterior["media"]
+            ponto["variacao_periodo_anterior"] = {
+                "diferenca_rs": round(diferenca, 3),
+                "diferenca_pct": round(100 * diferenca / anterior["media"], 2),
+            }
+        anterior = ponto
+    return pontos
+
+
+def _serie_semanal(
+    base: _Base,
+    *,
+    produto: str,
+    codigo_ibge: str | None,
+    uf: str | None,
+    ate_semana: str | None = None,
+    limite: int | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    linhas = _reduzir_semana(
+        _linhas_produto(
+            base, produto=produto, codigo_ibge=codigo_ibge, uf=uf,
+            ate_semana=ate_semana,
+        )
+    )
+    por_semana: dict[str, list[dict[str, Any]]] = {}
+    for linha in linhas:
+        por_semana.setdefault(linha["semana"], []).append(linha)
+    pontos = []
+    for semana in sorted(por_semana):
+        grupo = por_semana[semana]
+        pontos.append(
+            {
+                "semana_referencia": semana,
+                **_stats_precos([linha["preco"] for linha in grupo]),
+                "amostra_postos": len(grupo),
+                "revendas": len({linha["cnpj"] for linha in grupo}),
+                "datas_coleta": sorted({linha["data_coleta"] for linha in grupo}),
+            }
+        )
+    if limite is not None:
+        pontos = pontos[-limite:]
+        semanas = {ponto["semana_referencia"] for ponto in pontos}
+        linhas = [linha for linha in linhas if linha["semana"] in semanas]
+    return _pontos_com_variacao(pontos), linhas
+
+
+def _tem_agregados(base: _Base) -> bool:
+    linha = base.conexao.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name = 'agregados_mensais'"
+    ).fetchone()
+    return linha is not None
+
+
+def _serie_mensal(
+    base: _Base,
+    *,
+    produto: str,
+    codigo_ibge: str | None,
+    uf: str | None,
+    limite: int | None = None,
+) -> list[dict[str, Any]]:
+    """Pontos mensais dos agregados, completados pelo detalhe quando falta mês."""
+    if codigo_ibge:
+        tipo, chave = "municipio", codigo_ibge
+    elif uf:
+        tipo, chave = "uf", uf
+    else:
+        tipo, chave = "brasil", "BR"
+    pontos: dict[str, dict[str, Any]] = {}
+    if _tem_agregados(base):
+        for linha in base.conexao.execute(
+            "SELECT * FROM agregados_mensais WHERE produto = ? "
+            "AND recorte_tipo = ? AND recorte_chave = ? ORDER BY ano_mes",
+            (produto, tipo, chave),
+        ):
+            registro = dict(linha)
+            pontos[registro["ano_mes"]] = {
+                "ano_mes": registro["ano_mes"],
+                "media": registro["media"],
+                "mediana": registro["mediana"],
+                "minimo": registro["minimo"],
+                "maximo": registro["maximo"],
+                "amostra_precos": registro["amostra_precos"],
+                "revendas": registro["revendas"],
+                "semanas": registro["semanas"],
+                "data_coleta_min": registro["data_coleta_min"],
+                "data_coleta_max": registro["data_coleta_max"],
+                "origem": registro["origem"],
+                "completo": bool(registro["completo"]),
+            }
+    # Base antiga ou mês ainda só no detalhe: agrega o detalhe na leitura,
+    # sem sobrescrever agregado já guardado para o mesmo mês.
+    linhas = _reduzir_semana(
+        _linhas_produto(base, produto=produto, codigo_ibge=codigo_ibge, uf=uf)
+    )
+    por_mes: dict[str, list[dict[str, Any]]] = {}
+    for linha in linhas:
+        por_mes.setdefault(linha["semana"][:7], []).append(linha)
+    for ano_mes, grupo in por_mes.items():
+        if ano_mes in pontos:
+            continue
+        pontos[ano_mes] = {
+            "ano_mes": ano_mes,
+            **_stats_precos([linha["preco"] for linha in grupo]),
+            "revendas": len({linha["cnpj"] for linha in grupo}),
+            "semanas": len({linha["semana"] for linha in grupo}),
+            "data_coleta_min": min(linha["data_coleta"] for linha in grupo),
+            "data_coleta_max": max(linha["data_coleta"] for linha in grupo),
+            "origem": "detalhe_semanal",
+            "completo": False,
+        }
+    ordenados = [pontos[ano_mes] for ano_mes in sorted(pontos)]
+    if limite is not None:
+        ordenados = ordenados[-limite:]
+    return _pontos_com_variacao(ordenados)
+
+
+def _resumo_serie(pontos: list[dict[str, Any]]) -> dict[str, Any]:
+    primeiro, ultimo = pontos[0], pontos[-1]
+    diferenca = ultimo["media"] - primeiro["media"]
+    return {
+        "periodos": len(pontos),
+        "media_inicial": primeiro["media"],
+        "media_final": ultimo["media"],
+        "diferenca_rs": round(diferenca, 3),
+        "diferenca_pct": round(100 * diferenca / primeiro["media"], 2)
+        if primeiro["media"]
+        else None,
+        "menor_media": min(ponto["media"] for ponto in pontos),
+        "maior_media": max(ponto["media"] for ponto in pontos),
+    }
+
+
+def _interpretar_periodo(
+    periodo: str | int | None, agregacao: str | None
+) -> tuple[str, int | None]:
+    """(agregação, quantidade de períodos ou None para todos)."""
+    agregacao_norm = normalizar_nome(agregacao or "").lower().replace(" ", "_")
+    if agregacao_norm in {"semana", "semanal", "semanas"}:
+        agregacao_norm = "semanal"
+    elif agregacao_norm in {"mes", "mensal", "meses"}:
+        agregacao_norm = "mensal"
+    elif agregacao_norm:
+        raise _ErroConsulta(
+            f"Agregação desconhecida: {agregacao!r}. Use 'semanal' ou 'mensal'."
+        )
+    if periodo is None:
+        return agregacao_norm or "semanal", 12 if agregacao_norm != "mensal" else 12
+    if isinstance(periodo, int) or str(periodo).strip().isdigit():
+        quantidade = int(periodo)
+        if not 1 <= quantidade <= 520:
+            raise _ErroConsulta("Período fora da faixa: use de 1 a 520 períodos.")
+        return agregacao_norm or "semanal", quantidade
+    texto = (
+        normalizar_nome(str(periodo)).lower().replace(" ", "_").replace("-", "_")
+    )
+    if texto in {"todos", "tudo", "serie_completa", "completo"}:
+        return agregacao_norm or "mensal", None
+    casamento = re.fullmatch(r"(\d+)_(semana|semanas|mes|meses|ano|anos)", texto)
+    if not casamento:
+        raise _ErroConsulta(
+            f"Período desconhecido: {periodo!r}. Use por exemplo '12_semanas', "
+            "'52_semanas', '12_meses', '5_anos' ou 'todos'."
+        )
+    quantidade, unidade = int(casamento.group(1)), casamento.group(2)
+    if unidade.startswith("semana"):
+        if agregacao_norm == "mensal":
+            raise _ErroConsulta("Período em semanas pede agregação semanal.")
+        return "semanal", quantidade
+    meses = quantidade * 12 if unidade.startswith("ano") else quantidade
+    if agregacao_norm == "semanal":
+        raise _ErroConsulta("Período em meses/anos pede agregação mensal.")
+    return "mensal", meses
+
+
+
+def _variacao_contra_media(
+    media_atual: float, ponto: dict[str, Any] | None, rotulo_periodo: str
+) -> dict[str, Any]:
+    if ponto is None:
+        return {
+            "disponivel": False,
+            "motivo": f"A base ainda não guarda {rotulo_periodo} para comparar.",
+        }
+    diferenca = media_atual - ponto["media"]
+    return {
+        "disponivel": True,
+        "periodo_comparado": ponto.get("semana_referencia") or ponto.get("ano_mes"),
+        "media_comparada": ponto["media"],
+        "amostra_precos_comparada": ponto.get("amostra_precos"),
+        "diferenca_rs": round(diferenca, 3),
+        "diferenca_pct": round(100 * diferenca / ponto["media"], 2),
+    }
+
+
+def _variacoes_recorte(
+    base: _Base,
+    *,
+    produto: str,
+    codigo_ibge: str | None,
+    uf: str | None,
+    semana_atual: str,
+    media_atual: float,
+) -> dict[str, Any]:
+    """Variação da média atual contra semana, mês e ano anteriores."""
+    pontos_semana, _ = _serie_semanal(
+        base, produto=produto, codigo_ibge=codigo_ibge, uf=uf,
+        ate_semana=semana_atual,
+    )
+    anteriores = [
+        ponto for ponto in pontos_semana
+        if ponto["semana_referencia"] < semana_atual
+    ]
+    pontos_mes = _serie_mensal(
+        base, produto=produto, codigo_ibge=codigo_ibge, uf=uf
+    )
+    mes_atual = semana_atual[:7]
+    ano_atual, mes_numero = int(mes_atual[:4]), int(mes_atual[5:7])
+    mes_anterior = (
+        f"{ano_atual - 1}-12" if mes_numero == 1
+        else f"{ano_atual}-{mes_numero - 1:02d}"
+    )
+    mesmo_mes_ano_anterior = f"{ano_atual - 1}-{mes_numero:02d}"
+    por_mes = {ponto["ano_mes"]: ponto for ponto in pontos_mes}
+    return {
+        "semana_anterior": _variacao_contra_media(
+            media_atual,
+            anteriores[-1] if anteriores else None,
+            "uma semana anterior",
+        ),
+        "mes_anterior": _variacao_contra_media(
+            media_atual, por_mes.get(mes_anterior), "o mês anterior agregado"
+        ),
+        "ano_anterior": _variacao_contra_media(
+            media_atual,
+            por_mes.get(mesmo_mes_ano_anterior),
+            "o mesmo mês do ano anterior agregado",
+        ),
+    }
+
+def historico_preco(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    periodo: str | int | None = None,
+    agregacao: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Série semanal recente ou mensal longa do preço médio/mediano."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        recorte, codigo_ibge, uf_recorte = _recorte(cidade, uf)
+        agregacao_usada, quantidade = _interpretar_periodo(periodo, agregacao)
+        if agregacao_usada == "semanal":
+            pontos, linhas = _serie_semanal(
+                base, produto=codigo, codigo_ibge=codigo_ibge, uf=uf_recorte,
+                limite=quantidade,
+            )
+            if not pontos:
+                raise _sem_dado(base, codigo, codigo_ibge, uf_recorte, None)
+            fonte = montar_fonte(
+                semana_referencia=pontos[-1]["semana_referencia"],
+                datas_coleta=[linha["data_coleta"] for linha in linhas],
+                amostra=sum(ponto["amostra_precos"] for ponto in pontos),
+                metodo=METODO_HISTORICO,
+            )
+        else:
+            pontos = _serie_mensal(
+                base, produto=codigo, codigo_ibge=codigo_ibge, uf=uf_recorte,
+                limite=quantidade,
+            )
+            if not pontos:
+                raise _sem_dado(base, codigo, codigo_ibge, uf_recorte, None)
+            fonte = montar_fonte(
+                semana_referencia=base.semanas()[-1],
+                datas_coleta=[
+                    data
+                    for ponto in pontos
+                    for data in (ponto["data_coleta_min"], ponto["data_coleta_max"])
+                ],
+                amostra=sum(ponto["amostra_precos"] for ponto in pontos),
+                metodo=METODO_HISTORICO,
+            )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "agregacao": agregacao_usada,
+            "periodo_pedido": periodo,
+            "serie": pontos,
+            "resumo": _resumo_serie(pontos),
+            "fonte": fonte,
+        }
+        alertas: list[str] = []
+        if quantidade is not None and len(pontos) < quantidade:
+            alertas.append(
+                f"A base guarda {len(pontos)} período(s) neste recorte, menos "
+                f"que os {quantidade} pedidos; a série devolvida é a disponível, "
+                "sem estimar os períodos que faltam. Para alongar, rode "
+                "`preco-na-bomba-atualizar --historico-meses 24`."
+            )
+        if any(ponto.get("amostra_precos", 0) < AMOSTRA_PEQUENA for ponto in pontos):
+            alertas.append(
+                "Há período(s) com amostra pequena (menos de "
+                f"{AMOSTRA_PEQUENA} preços); trate esses pontos como indicativos."
+            )
+        if agregacao_usada == "mensal" and any(
+            not ponto.get("completo", True) for ponto in pontos
+        ):
+            alertas.append(
+                "Há mês(es) agregados só do detalhe retido (completo=false): "
+                "podem cobrir parte do mês, e as semanas guardadas vêm em "
+                "cada ponto."
+            )
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+def variacao_semana(
+    produto: str,
+    recorte: str = "cidades",
+    limite: int = 10,
+    semana: str | None = None,
+    amostra_minima: int = AMOSTRA_PEQUENA,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Maiores altas e quedas da semana por cidade, UF ou capital."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        limite_ok = _validar_limite(limite)
+        try:
+            amostra_minima_ok = int(amostra_minima)
+        except (TypeError, ValueError):
+            raise _ErroConsulta(f"Amostra mínima inválida: {amostra_minima!r}.")
+        if not 1 <= amostra_minima_ok <= 100:
+            raise _ErroConsulta("Amostra mínima fora da faixa: use de 1 a 100.")
+        recorte_norm = normalizar_nome(recorte or "").lower()
+        if recorte_norm in {"cidade", "cidades", "municipio", "municipios"}:
+            tipo = "cidades"
+        elif recorte_norm in {"uf", "ufs", "estado", "estados"}:
+            tipo = "ufs"
+        elif recorte_norm in {"capital", "capitais"}:
+            tipo = "capitais"
+        else:
+            raise _ErroConsulta(
+                f"Recorte desconhecido: {recorte!r}. Use 'cidades', 'ufs' ou "
+                "'capitais'."
+            )
+        semanas_produto = [
+            linha[0]
+            for linha in base.conexao.execute(
+                "SELECT DISTINCT semana FROM precos WHERE produto = ? "
+                "ORDER BY semana",
+                (codigo,),
+            )
+        ]
+        if not semanas_produto:
+            raise _sem_dado(base, codigo, None, None, None)
+        semana_atual = _resolver_semana(base, semana) or semanas_produto[-1]
+        if semana_atual not in semanas_produto:
+            raise _sem_dado(base, codigo, None, None, semana_atual)
+        anteriores = [item for item in semanas_produto if item < semana_atual]
+        if not anteriores:
+            raise _ErroConsulta(
+                "A base só guarda uma semana deste produto "
+                f"({semana_atual}); ainda não há semana anterior para comparar."
+            )
+        semana_anterior = anteriores[-1]
+        linhas = _reduzir_semana(
+            _linhas_produto(
+                base, produto=codigo, semanas=[semana_anterior, semana_atual]
+            )
+        )
+        capitais = set()
+        if tipo == "capitais":
+            for uf_capital, nome in CAPITAIS.items():
+                municipio = _resolver_cidade(nome, uf_capital)
+                capitais.add(municipio.codigo_ibge)
+
+        def chave_grupo(linha: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+            if tipo == "ufs":
+                return linha["uf"], {"uf": linha["uf"]}
+            if tipo == "capitais" and linha["codigo_ibge"] not in capitais:
+                return None
+            return linha["codigo_ibge"], {
+                "municipio": linha["municipio"],
+                "uf": linha["uf"],
+                "codigo_ibge": linha["codigo_ibge"],
+                "capital": linha["codigo_ibge"] in capitais,
+            }
+
+        grupos: dict[str, dict[str, Any]] = {}
+        for linha in linhas:
+            identificado = chave_grupo(linha)
+            if identificado is None:
+                continue
+            chave, descricao = identificado
+            grupo = grupos.setdefault(
+                chave,
+                {"descricao": descricao, "atual": [], "anterior": []},
+            )
+            grupo["atual" if linha["semana"] == semana_atual else "anterior"].append(
+                linha
+            )
+        comparacoes: list[dict[str, Any]] = []
+        excluidos = 0
+        for grupo in grupos.values():
+            atual, anterior = grupo["atual"], grupo["anterior"]
+            if len(atual) < amostra_minima_ok or len(anterior) < amostra_minima_ok:
+                excluidos += 1
+                continue
+            stats_atual = _stats_precos([linha["preco"] for linha in atual])
+            stats_anterior = _stats_precos([linha["preco"] for linha in anterior])
+            diferenca = stats_atual["media"] - stats_anterior["media"]
+            precos_atual = {linha["cnpj"]: linha["preco"] for linha in atual}
+            precos_anterior = {linha["cnpj"]: linha["preco"] for linha in anterior}
+            comuns = sorted(set(precos_atual) & set(precos_anterior))
+            pareada = None
+            if comuns:
+                media_atual = statistics.fmean(precos_atual[c] for c in comuns)
+                media_anterior = statistics.fmean(
+                    precos_anterior[c] for c in comuns
+                )
+                pareada = {
+                    "revendas_nas_duas_semanas": len(comuns),
+                    "diferenca_media_rs": round(media_atual - media_anterior, 3),
+                    "diferenca_media_pct": round(
+                        100 * (media_atual - media_anterior) / media_anterior, 2
+                    ),
+                }
+            comparacoes.append(
+                {
+                    **grupo["descricao"],
+                    "media_atual": stats_atual["media"],
+                    "mediana_atual": stats_atual["mediana"],
+                    "amostra_atual": len(atual),
+                    "media_anterior": stats_anterior["media"],
+                    "mediana_anterior": stats_anterior["mediana"],
+                    "amostra_anterior": len(anterior),
+                    "diferenca_rs": round(diferenca, 3),
+                    "diferenca_pct": round(
+                        100 * diferenca / stats_anterior["media"], 2
+                    ),
+                    "comparacao_pareada": pareada,
+                }
+            )
+        if not comparacoes:
+            raise _ErroConsulta(
+                "Nenhum recorte tem amostra suficiente nas duas semanas "
+                f"(mínimo de {amostra_minima_ok} preços em cada uma) para "
+                "ranquear a variação sem transformar amostra pequena em manchete.",
+                recortes_excluidos=excluidos,
+            )
+        altas = sorted(
+            comparacoes, key=lambda item: item["diferenca_pct"], reverse=True
+        )[:limite_ok]
+        quedas = sorted(comparacoes, key=lambda item: item["diferenca_pct"])[
+            :limite_ok
+        ]
+        intervalo = (
+            date.fromisoformat(semana_atual) - date.fromisoformat(semana_anterior)
+        ).days
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": tipo,
+            "semana_referencia": semana_atual,
+            "semana_comparada": semana_anterior,
+            "intervalo_dias": intervalo,
+            "amostra_minima": amostra_minima_ok,
+            "recortes_comparados": len(comparacoes),
+            "recortes_excluidos_amostra_pequena": excluidos,
+            "maiores_altas": altas,
+            "maiores_quedas": quedas,
+            "observacao": (
+                "Variação entre médias de amostras semanais; a composição de "
+                "postos pesquisados pode mudar. A comparação pareada mostra a "
+                "variação só nas revendas presentes nas duas semanas."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_atual,
+                datas_coleta=[linha["data_coleta"] for linha in linhas],
+                amostra=len(linhas),
+                metodo=METODO_HISTORICO,
+            ),
+        }
+        if intervalo != 7:
+            resposta["alertas"] = [
+                f"A semana anterior guardada está a {intervalo} dias, não a 7; "
+                "a variação cobre esse intervalo."
+            ]
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+# ---------------------------------------------------------------- combinadas
+
+
+def dossie_posto(
+    cnpj: str,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Dossiê da revenda: ficha, preços, bandeira, histórico e cruzamento."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        ficha = consultar_posto_cnpj(cnpj, caminho_base=base.caminho)
+        if "erro" in ficha:
+            return ficha
+        digitos = ficha["cnpj"]
+        registros = _reduzir_semana(
+            [
+                dict(linha)
+                for linha in base.conexao.execute(
+                    "SELECT * FROM precos WHERE cnpj = ? ORDER BY semana, data_coleta",
+                    (digitos,),
+                )
+            ]
+        )
+        falhas: list[str] = []
+        comparacao_bandeira: list[dict[str, Any]] = []
+        for atual in ficha["precos_atuais"]:
+            produto = atual["produto"]["codigo"]
+            semana = atual["semana_referencia"]
+            try:
+                _, linhas_cidade = _linhas(
+                    base,
+                    produto=produto,
+                    semana=semana,
+                    codigo_ibge=ficha["endereco"]["codigo_ibge"],
+                )
+            except _ErroConsulta as erro:
+                falhas.append(f"{produto}: {erro.mensagem}")
+                continue
+            bandeira = normalizar_nome(ficha["bandeira"]).upper()
+            mesma = [
+                linha
+                for linha in linhas_cidade
+                if normalizar_nome(linha["bandeira"]).upper() == bandeira
+            ]
+            branca = [linha for linha in linhas_cidade if linha["bandeira_branca"]]
+            bandeiradas = [
+                linha for linha in linhas_cidade if not linha["bandeira_branca"]
+            ]
+
+            def resumo(grupo: list[dict[str, Any]]) -> dict[str, Any] | None:
+                if not grupo:
+                    return None
+                return _stats_precos([linha["preco"] for linha in grupo])
+
+            ordenadas_mesma = sorted(mesma, key=lambda linha: linha["preco"])
+            posicao_mesma = next(
+                (
+                    indice
+                    for indice, linha in enumerate(ordenadas_mesma, start=1)
+                    if linha["cnpj"] == digitos
+                ),
+                None,
+            )
+            comparacao_bandeira.append(
+                {
+                    "produto": atual["produto"],
+                    "semana_referencia": semana,
+                    "preco_posto": atual["preco"],
+                    "mesma_bandeira_na_cidade": resumo(mesma),
+                    "posicao_na_bandeira": posicao_mesma,
+                    "bandeira_branca_na_cidade": resumo(branca),
+                    "bandeiradas_na_cidade": resumo(bandeiradas),
+                }
+            )
+            if len(mesma) < AMOSTRA_PEQUENA:
+                falhas.append(
+                    f"{produto}: só {len(mesma)} posto(s) da mesma bandeira na "
+                    "amostra da cidade; comparação de bandeira é indicativa."
+                )
+        historico_por_produto: dict[str, Any] = {}
+        for produto in sorted({linha["produto"] for linha in registros}):
+            grupo = [linha for linha in registros if linha["produto"] == produto]
+            pontos = [
+                {
+                    "semana_referencia": linha["semana"],
+                    "data_coleta": linha["data_coleta"],
+                    "preco": round(linha["preco"], 3),
+                }
+                for linha in grupo
+            ]
+            variacao = None
+            if len(pontos) >= 2:
+                diferenca = pontos[-1]["preco"] - pontos[0]["preco"]
+                variacao = {
+                    "desde": pontos[0]["semana_referencia"],
+                    "diferenca_rs": round(diferenca, 3),
+                    "diferenca_pct": round(
+                        100 * diferenca / pontos[0]["preco"], 2
+                    ),
+                }
+            else:
+                falhas.append(
+                    f"{produto}: só uma semana guardada para esta revenda; "
+                    "sem variação histórica."
+                )
+            historico_por_produto[produto] = {
+                "produto": _produto_dict(produto),
+                "pontos": pontos,
+                "variacao_no_periodo": variacao,
+            }
+        semanas = sorted({linha["semana"] for linha in registros})
+        resposta = {
+            **ficha,
+            "presenca_na_base": {
+                "primeira_semana": semanas[0],
+                "ultima_semana": semanas[-1],
+                "semanas_com_coleta": len(semanas),
+                "produtos": sorted(historico_por_produto),
+            },
+            "comparacao_bandeira": comparacao_bandeira,
+            "historico_por_produto": historico_por_produto,
+            "falhas_parciais": falhas,
+        }
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+def _ranking_cidade(
+    base: _Base,
+    *,
+    produto: str,
+    semana: str,
+    codigo_ibge: str,
+    uf: str,
+) -> dict[str, Any]:
+    linhas = _reduzir_semana(
+        _linhas_produto(base, produto=produto, semanas=[semana])
+    )
+    por_cidade: dict[str, list[dict[str, Any]]] = {}
+    for linha in linhas:
+        por_cidade.setdefault(linha["codigo_ibge"], []).append(linha)
+    medias = {
+        codigo: statistics.fmean([linha["preco"] for linha in grupo])
+        for codigo, grupo in por_cidade.items()
+    }
+    ordenadas = sorted(medias.items(), key=lambda item: item[1])
+
+    def posicao(codigos: list[str]) -> int | None:
+        ordenados = sorted(codigos, key=lambda codigo: medias[codigo])
+        return (
+            ordenados.index(codigo_ibge) + 1
+            if codigo_ibge in ordenados
+            else None
+        )
+
+    cidades_uf = [
+        codigo
+        for codigo, grupo in por_cidade.items()
+        if grupo[0]["uf"] == uf
+    ]
+    return {
+        "criterio": "média simples da cidade, da menor para a maior",
+        "posicao_nacional": posicao([codigo for codigo, _ in ordenadas]),
+        "cidades_no_ranking_nacional": len(ordenadas),
+        "posicao_estadual": posicao(cidades_uf),
+        "cidades_no_ranking_estadual": len(cidades_uf),
+    }
+
+
+def raio_x_cidade(
+    cidade: str,
+    uf: str | None = None,
+    semana: str | None = None,
+    limite: int = 3,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Retrato semanal da cidade: produtos, paridade, dispersão e rankings."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        limite_ok = _validar_limite(limite)
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        assert codigo_ibge is not None
+        semana_pedida = _resolver_semana(base, semana)
+        if semana_pedida is None:
+            linha = base.conexao.execute(
+                "SELECT MAX(semana) FROM precos WHERE codigo_ibge = ?",
+                (codigo_ibge,),
+            ).fetchone()
+            if not linha or not linha[0]:
+                raise _sem_dado(base, "gasolina_c", codigo_ibge, None, None)
+            semana_pedida = linha[0]
+        produtos = [
+            "gasolina_c",
+            "etanol",
+            "diesel_s10",
+            "diesel_s500",
+            "gnv",
+            "glp_p13",
+            "gasolina_aditivada",
+        ]
+        secoes: dict[str, Any] = {}
+        falhas: list[str] = []
+        todas_linhas: list[dict[str, Any]] = []
+        cruzamentos: dict[str, dict[str, Any]] = {}
+        for produto in produtos:
+            try:
+                _, linhas = _linhas(
+                    base, produto=produto, semana=semana_pedida,
+                    codigo_ibge=codigo_ibge,
+                )
+            except _ErroConsulta as erro:
+                secoes[produto] = {
+                    "produto": _produto_dict(produto),
+                    "disponivel": False,
+                    "motivo": erro.mensagem,
+                }
+                falhas.append(f"{produto}: sem dado na semana do raio-X.")
+                continue
+            todas_linhas.extend(linhas)
+            estatisticas = _estatisticas(linhas)
+            ordenadas = sorted(linhas, key=lambda linha: linha["preco"])
+            mais_baratos = [
+                _posto_dict(linha, posicao)
+                for posicao, linha in enumerate(ordenadas[:limite_ok], start=1)
+            ]
+            for posto in mais_baratos:
+                cruzamentos[posto["cnpj"]] = posto["cruzamento_sugerido"]
+            pontos, _ = _serie_semanal(
+                base,
+                produto=produto,
+                codigo_ibge=codigo_ibge,
+                uf=None,
+                ate_semana=semana_pedida,
+                limite=4,
+            )
+            tendencia = None
+            if len(pontos) >= 2:
+                diferenca = pontos[-1]["media"] - pontos[0]["media"]
+                tendencia = {
+                    "semanas": len(pontos),
+                    "desde": pontos[0]["semana_referencia"],
+                    "media_inicial": pontos[0]["media"],
+                    "media_final": pontos[-1]["media"],
+                    "diferenca_rs": round(diferenca, 3),
+                    "diferenca_pct": round(
+                        100 * diferenca / pontos[0]["media"], 2
+                    ),
+                    "serie": pontos,
+                }
+            dispersao = estatisticas["maximo"] - estatisticas["minimo"]
+            secoes[produto] = {
+                "produto": _produto_dict(produto),
+                "disponivel": True,
+                **estatisticas,
+                "dispersao": {
+                    "diferenca_max_min_rs": round(dispersao, 3),
+                    "diferenca_sobre_mediana_pct": round(
+                        100 * dispersao / estatisticas["mediana"], 2
+                    ),
+                },
+                "mais_baratos": mais_baratos,
+                "tendencia_ultimas_semanas": tendencia,
+                "ranking": _ranking_cidade(
+                    base,
+                    produto=produto,
+                    semana=semana_pedida,
+                    codigo_ibge=codigo_ibge,
+                    uf=recorte["uf"],
+                ),
+            }
+            if len(linhas) < AMOSTRA_PEQUENA:
+                falhas.append(
+                    f"{produto}: amostra pequena na cidade "
+                    f"({len(linhas)} revenda(s)); ranking e média são indicativos."
+                )
+        if not todas_linhas:
+            raise _sem_dado(base, "gasolina_c", codigo_ibge, None, semana_pedida)
+        paridade = None
+        if secoes["etanol"].get("disponivel") and secoes["gasolina_c"].get(
+            "disponivel"
+        ):
+            razao = secoes["etanol"]["media"] / secoes["gasolina_c"]["media"]
+            paridade = {
+                "paridade_media": round(razao, 4),
+                "recomendacao_pelas_medias": (
+                    "etanol" if razao < 0.70 else "gasolina" if razao > 0.70
+                    else "tanto_faz"
+                ),
+                "regra_dos_70": (
+                    "Referência comum, não verdade para todo carro: etanol "
+                    "compensa até 70% do preço da gasolina."
+                ),
+            }
+        else:
+            falhas.append("paridade etanol/gasolina: falta um dos produtos.")
+        resumo = {
+            produto: (
+                secoes[produto]["media"]
+                if secoes[produto].get("disponivel")
+                else None
+            )
+            for produto in ("gasolina_c", "etanol", "diesel_s10", "glp_p13")
+        }
+        return {
+            "recorte": recorte,
+            "semana_referencia": semana_pedida,
+            "resumo_medias": resumo,
+            "paridade_etanol_gasolina": paridade,
+            "produtos": secoes,
+            "falhas_parciais": falhas,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "Retrato da amostra semanal da ANP na cidade, não de todos os "
+                "postos; rankings comparam médias das cidades pesquisadas."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_pedida,
+                datas_coleta=[linha["data_coleta"] for linha in todas_linhas],
+                amostra=len(todas_linhas),
+                metodo=METODO_HISTORICO,
+            ),
+        }
+
+    return _com_base(caminho_base, consultar)
+
+
+_UNIDADES_GOVERNO = {
+    "gasolina_c": {"litro", "l", "r_litro"},
+    "gasolina_aditivada": {"litro", "l", "r_litro"},
+    "etanol": {"litro", "l", "r_litro"},
+    "diesel_s500": {"litro", "l", "r_litro"},
+    "diesel_s10": {"litro", "l", "r_litro"},
+    "gnv": {"m3", "metro_cubico", "r_m3"},
+    "glp_p13": {"botijao", "botijao_13kg", "13kg", "unidade", "r_13kg"},
+}
+
+
+def _unidade_governo_normalizada(unidade: str | None) -> str:
+    texto = normalizar_nome(unidade or "").lower()
+    texto = texto.replace("r$", "").replace("/", "_").replace("³", "3")
+    return re.sub(r"[^a-z0-9]+", "_", texto).strip("_")
+
+
+def _data_governo(texto: str | None) -> date | None:
+    if not texto:
+        return None
+    for formato in ("%Y-%m-%d", "%d/%m/%Y"):
+        try:
+            return datetime.strptime(str(texto).strip(), formato).date()
+        except ValueError:
+            continue
+    return None
+
+
+def preco_governo_vs_bomba(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    semana: str | None = None,
+    cnpj: str | None = None,
+    preco_governo: float | None = None,
+    unidade_governo: str | None = None,
+    data_governo: str | None = None,
+    produto_governo: str | None = None,
+    quantidade: float | None = None,
+    inclui_entrega: bool | None = None,
+    impostos_incluidos: bool | None = None,
+    fonte_governo: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Compara preço público informado com a bomba, ou recusa sem forçar número.
+
+    Este servidor não chama o irmão: o preço do contrato/item vem de quem
+    consulta (por exemplo, obtido no mcp-portal-transparencia) e é declarado
+    como informado, não verificado aqui. Sem produto, unidade, data e preço
+    unitário comparáveis, a resposta é a recusa explícita com os critérios.
+    """
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        digitos = re.sub(r"\D", "", cnpj or "") or None
+        if digitos and not cnpj_valido(digitos):
+            raise _ErroConsulta(f"CNPJ inválido: {cnpj!r}.")
+        recorte, codigo_ibge, uf_recorte = _recorte(cidade, uf)
+        semana_pedida = _resolver_semana(base, semana)
+        posto = None
+        if digitos:
+            registros = [
+                dict(linha)
+                for linha in base.conexao.execute(
+                    "SELECT * FROM precos WHERE cnpj = ? AND produto = ? "
+                    "ORDER BY data_coleta DESC",
+                    (digitos, codigo),
+                )
+            ]
+            if semana_pedida:
+                registros = [
+                    linha for linha in registros if linha["semana"] == semana_pedida
+                ]
+            if registros:
+                posto = registros[0]
+                if not cidade:
+                    recorte = {
+                        "tipo": "municipio",
+                        "municipio": posto["municipio"],
+                        "uf": posto["uf"],
+                        "codigo_ibge": posto["codigo_ibge"],
+                    }
+                    codigo_ibge, uf_recorte = posto["codigo_ibge"], None
+                semana_pedida = posto["semana"]
+        semana_usada, linhas = _linhas(
+            base,
+            produto=codigo,
+            semana=semana_pedida,
+            codigo_ibge=codigo_ibge,
+            uf=uf_recorte,
+        )
+        estatisticas = _estatisticas(linhas)
+        referencia = posto["preco"] if posto else estatisticas["mediana"]
+        referencia_tipo = (
+            "preco_do_posto" if posto else "mediana_do_recorte"
+        )
+        mercado = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            **estatisticas,
+            "referencia_usada": round(referencia, 3),
+            "referencia_tipo": referencia_tipo,
+            "posto": _posto_dict(posto) if posto else None,
+        }
+        criterios: list[dict[str, Any]] = []
+        recusas: list[str] = []
+        alertas_governo: list[str] = []
+        if digitos and posto is None:
+            alertas_governo.append(
+                "O CNPJ informado não consta na amostra da ANP para este "
+                "produto e semana; a referência é a mediana do recorte, não "
+                "o preço do posto."
+            )
+        ressalvas = [
+            "Preço de contrato pode embutir volume, prazo, entrega e condições "
+            "que o preço de bomba não tem; diferença não é prova de irregularidade.",
+            "A referência de mercado é a amostra semanal da ANP, não todos os postos.",
+        ]
+
+        def criterio(nome: str, ok: bool | None, detalhe: str) -> None:
+            criterios.append(
+                {
+                    "criterio": nome,
+                    "status": (
+                        "atendido" if ok else "nao_atendido" if ok is False
+                        else "desconhecido"
+                    ),
+                    "detalhe": detalhe,
+                }
+            )
+            if ok is False:
+                recusas.append(detalhe)
+
+        if posto is not None and cidade and posto["codigo_ibge"] != codigo_ibge:
+            criterio(
+                "mesmo_recorte",
+                False,
+                "O posto do CNPJ fica em outro município que o recorte "
+                "pedido; informe a cidade do posto ou retire o CNPJ.",
+            )
+        elif posto is not None and uf and not cidade and posto["uf"] != uf_recorte:
+            criterio(
+                "mesmo_recorte",
+                False,
+                "O posto do CNPJ fica em outra UF que o recorte pedido.",
+            )
+        if preco_governo is None:
+            criterio(
+                "preco_unitario_governo",
+                False,
+                "Preço unitário pago pelo governo não foi informado; obtenha o "
+                "preço do item no contrato (por exemplo, no "
+                "mcp-portal-transparencia) antes de comparar.",
+            )
+            preco_valido = None
+        else:
+            try:
+                preco_valido = float(preco_governo)
+            except (TypeError, ValueError):
+                preco_valido = None
+            minimo, maximo = FAIXA_PLAUSIVEL[codigo]
+            ok = (
+                preco_valido is not None
+                and minimo <= preco_valido <= maximo
+            )
+            criterio(
+                "preco_unitario_governo",
+                ok,
+                (
+                    "Preço unitário informado dentro da faixa plausível do produto."
+                    if ok
+                    else "Preço informado fora da faixa plausível do produto; "
+                    "provavelmente é valor total, lote ou unidade diferente."
+                ),
+            )
+            if not ok:
+                preco_valido = None
+        if produto_governo:
+            try:
+                codigo_governo = _resolver_produto(produto_governo)
+            except _ErroConsulta:
+                codigo_governo = None
+            criterio(
+                "mesmo_produto",
+                codigo_governo == codigo,
+                (
+                    "Produto do contrato é o mesmo da referência ANP."
+                    if codigo_governo == codigo
+                    else "Produto do contrato difere do produto de mercado ou "
+                    "não foi reconhecido; não comparar produtos diferentes."
+                ),
+            )
+        else:
+            criterio(
+                "mesmo_produto",
+                None,
+                "Produto do item do contrato não foi declarado; a comparação "
+                "pressupõe que é o mesmo produto pedido.",
+            )
+            ressalvas.append("Produto do contrato não declarado na chamada.")
+        unidade_norm = _unidade_governo_normalizada(unidade_governo)
+        unidade_ok = unidade_norm in _UNIDADES_GOVERNO[codigo]
+        criterio(
+            "mesma_unidade",
+            unidade_ok if unidade_governo else False,
+            (
+                "Unidade do contrato é a mesma da referência ANP."
+                if unidade_ok
+                else "Unidade do contrato ausente ou diferente da referência "
+                f"ANP ({PRODUTOS[codigo][1]}); valor total ou por lote não "
+                "se compara com preço de bomba."
+            ),
+        )
+        data = _data_governo(data_governo)
+        if data is None:
+            criterio(
+                "mesmo_periodo",
+                False,
+                "Data do preço do contrato ausente ou inválida; sem período "
+                "não há comparação honesta com a semana da ANP.",
+            )
+        else:
+            distancia = abs(
+                (data - date.fromisoformat(semana_usada)).days
+            )
+            criterio(
+                "mesmo_periodo",
+                distancia <= 31,
+                (
+                    f"Data do contrato a {distancia} dia(s) da semana de "
+                    "referência da ANP."
+                    if distancia <= 31
+                    else f"Data do contrato a {distancia} dias da semana de "
+                    "referência da ANP; períodos distantes demais para comparar."
+                ),
+            )
+        criterio(
+            "sem_entrega_embutida",
+            False if inclui_entrega else True if inclui_entrega is False else None,
+            (
+                "Preço do contrato inclui entrega; o preço de bomba é na "
+                "revenda, sem entrega ao órgão. Não comparar diretamente."
+                if inclui_entrega
+                else "Entrega não embutida declarada."
+                if inclui_entrega is False
+                else "Não declarado se o preço inclui entrega."
+            ),
+        )
+        if inclui_entrega is None:
+            ressalvas.append("Entrega embutida ou não: desconhecido.")
+        criterio(
+            "impostos_comparaveis",
+            False if impostos_incluidos is False else True
+            if impostos_incluidos
+            else None,
+            (
+                "Preço do contrato sem impostos; o preço de bomba os inclui. "
+                "Não comparar diretamente."
+                if impostos_incluidos is False
+                else "Impostos incluídos declarados."
+                if impostos_incluidos
+                else "Não declarado se o preço inclui impostos."
+            ),
+        )
+        if impostos_incluidos is None:
+            ressalvas.append("Impostos incluídos ou não: desconhecido.")
+        if quantidade is not None:
+            try:
+                quantidade_valida = float(quantidade) > 0
+            except (TypeError, ValueError):
+                quantidade_valida = False
+            criterio(
+                "quantidade",
+                quantidade_valida,
+                (
+                    "Quantidade informada; volume grande pode justificar preço "
+                    "diferente do varejo."
+                    if quantidade_valida
+                    else "Quantidade inválida informada."
+                ),
+            )
+            if quantidade_valida:
+                ressalvas.append(
+                    "Quantidade do contrato informada; escala e prazo podem "
+                    "explicar parte da diferença."
+                )
+        governo = {
+            "preco_unitario_informado": preco_governo,
+            "unidade_informada": unidade_governo,
+            "data_informada": data_governo,
+            "produto_informado": produto_governo,
+            "quantidade_informada": quantidade,
+            "inclui_entrega": inclui_entrega,
+            "impostos_incluidos": impostos_incluidos,
+            "fonte": fonte_governo
+            or "Informado na chamada; não verificado por este servidor.",
+        }
+        resposta: dict[str, Any] = {
+            "comparavel": not recusas and preco_valido is not None,
+            "mercado": mercado,
+            "governo": governo,
+            "criterios_comparabilidade": criterios,
+            "ressalvas": ressalvas,
+            "fonte": _fonte(semana_usada, linhas),
+        }
+        if alertas_governo:
+            resposta["alertas"] = alertas_governo
+        if digitos:
+            resposta["cruzamento_sugerido"] = cruzamento_sugerido(digitos)
+        if recusas or preco_valido is None:
+            resposta["comparavel"] = False
+            resposta["motivos_recusa"] = recusas
+            resposta["instrucao"] = (
+                "Não force um número: obtenha preço unitário, produto, unidade "
+                "e data do item do contrato — com o CNPJ, no conector "
+                "mcp-portal-transparencia — e chame de novo."
+            )
+            return resposta
+        diferenca = preco_valido - referencia
+        resposta["comparacao"] = {
+            "referencia_mercado": round(referencia, 3),
+            "referencia_tipo": referencia_tipo,
+            "preco_governo": round(preco_valido, 3),
+            "diferenca_rs": round(diferenca, 3),
+            "diferenca_pct": round(100 * diferenca / referencia, 2),
+            "leitura": (
+                "acima_da_referencia" if diferenca > 0
+                else "abaixo_da_referencia" if diferenca < 0
+                else "igual_a_referencia"
+            ),
+            "aviso": (
+                "Diferença em relação à referência de mercado da semana; "
+                "não é, sozinha, prova de sobrepreço nem de irregularidade."
+            ),
+        }
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
 def cobertura_e_metodologia(
     produto: str | None = None,
     uf: str | None = None,
@@ -909,6 +2195,42 @@ def cobertura_e_metodologia(
             )
         ]
         metadados = base.metadados
+        historico: dict[str, Any] = {
+            "detalhe_semanas": semanas,
+            "meses_agregados": [],
+            "total_agregados_mensais": 0,
+            "periodo_agregado": None,
+        }
+        if _tem_agregados(base):
+            condicoes_hist = []
+            parametros_hist: list[Any] = []
+            if codigo:
+                condicoes_hist.append("produto = ?")
+                parametros_hist.append(codigo)
+            if uf_norm:
+                condicoes_hist.append(
+                    "(recorte_tipo = 'uf' AND recorte_chave = ?)"
+                )
+                parametros_hist.append(uf_norm)
+            where_hist = (
+                f" WHERE {' AND '.join(condicoes_hist)}" if condicoes_hist else ""
+            )
+            total_hist, mes_min, mes_max = base.conexao.execute(
+                "SELECT COUNT(*), MIN(ano_mes), MAX(ano_mes) "
+                f"FROM agregados_mensais{where_hist}",
+                parametros_hist,
+            ).fetchone()
+            historico["total_agregados_mensais"] = total_hist
+            historico["meses_agregados"] = [
+                linha[0]
+                for linha in base.conexao.execute(
+                    "SELECT DISTINCT ano_mes FROM agregados_mensais"
+                    f"{where_hist} ORDER BY ano_mes",
+                    parametros_hist,
+                )
+            ]
+            if total_hist:
+                historico["periodo_agregado"] = {"desde": mes_min, "ate": mes_max}
         return {
             "estado": (
                 "Base de preços gerada pelo pipeline de ingestão a partir dos "
@@ -924,6 +2246,7 @@ def cobertura_e_metodologia(
                 "ufs": ufs,
             },
             "por_produto": por_produto,
+            "historico": historico,
             "carga": {
                 chave: metadados.get(chave)
                 for chave in (
@@ -933,6 +2256,11 @@ def cobertura_e_metodologia(
                     "duplicadas",
                     "descartes_por_motivo",
                     "total_registros",
+                    "retencao_detalhe_semanas",
+                    "detalhe_desde",
+                    "total_agregados_mensais",
+                    "meses_agregados",
+                    "periodo_agregado",
                 )
                 if chave in metadados
             },

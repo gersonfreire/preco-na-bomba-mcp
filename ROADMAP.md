@@ -21,21 +21,15 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 4. Publicação: PyPI, registro MCP e seção "Projetos irmãos" nos dois READMEs | Adoção | 4 | 2 |
-| 2 | 5. Histórico e variação (`historico_preco`, `variacao_semana`) | Recurso | 4 | 3 |
-| 3 | 6. Comparações e rankings (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`, `bandeira_vs_branca`) | Recurso | 4 | 2 |
-| 4 | 7. Combinadas (`dossie_posto`, `raio_x_cidade`) e roteiros prontos | Recurso | 4 | 3 |
-| 5 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
-| 6 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
-| 7 | 10. `preco_governo_vs_bomba` com o projeto irmão | Recurso | 5 | 5 |
-| 8 | 11. Endurecimento da cadeia de publicação (atestação, SBOM, Scorecard) | Confiança | 3 | 2 |
-| 9 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 1 | 6. Comparações e rankings (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`, `bandeira_vs_branca`) | Recurso | 4 | 2 |
+| 2 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
+| 3 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
+| 4 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
 
-Em resumo: primeiro provar a fonte, depois a fundação e o MVP; publicar cedo
-com a citação mútua; crescer em histórico, comparações e combinadas; a
-ferramenta-assinatura da dupla (`preco_governo_vs_bomba`) é a de maior valor e
-maior complexidade, e entra quando os dois lados estiverem maduros para a
-comparação ser honesta.
+Em resumo: fonte provada, fundação e MVP publicados com a citação mútua;
+histórico, combinadas e a comparação governo × bomba implementados no código
+atual, ainda não lançados. Restam comparações dedicadas, exportação, Docker
+e a validação em clientes de verdade.
 
 ## Itens, em ordem
 
@@ -69,16 +63,16 @@ comparação ser honesta.
    por PR próprio, na publicação do MVP** — nem antes (citar projeto que ainda
    não responde frustra) nem depois (perde o lançamento conjunto). Pronto
    quando: os dois projetos se linkam e instalam lado a lado seguindo os
-   READMEs. *(Preparado em 24/12/2026: versão 0.1.0 em todos os lugares,
-   workflows de testes, publicação no PyPI com atestação e SBOM, Dependabot
-   e Scorecard no padrão do irmão, e conferência em instalação limpa
-   aprovada. Falta executar: cadastrar o publicador confiável no PyPI,
-   criar a release v0.1.0, publicar no registro MCP, aplicar tópicos e
-   imagem social nas configurações e abrir o PR da seção espelhada no
-   irmão.)*
+   READMEs. *(Concluído na 0.1.1, 24/12/2026: GitHub, PyPI e registro MCP,
+   tópicos e imagem social aplicados e seção espelhada no irmão.)*
 5. **Histórico e variação** — valor 4, complexidade 3, recurso. Série semanal
    recente e agregado mensal; maiores altas e quedas. Pronto quando: a
    variação confere com as semanas individuais e o método está documentado.
+   *(Implementado em 24/12/2026, ainda não lançado: ingestão dos arquivos
+   mensais oficiais desde 2023-01, detalhe retido por 52 semanas e
+   agregados mensais antes do corte; `historico_preco` e `variacao_semana`
+   com testes sem internet e método em
+   [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md).)*
 6. **Comparações e rankings** — valor 4, complexidade 2, recurso. As quatro
    ferramentas de comparação sobre a mesma base. Pronto quando: amostras
    pequenas são sinalizadas em vez de ranqueadas como se fossem censo.
@@ -87,7 +81,10 @@ comparação ser honesta.
    prontos ("Etanol ou gasolina na minha cidade", "Raio-X da minha cidade",
    "Investigar um posto pelo CNPJ"). Pronto quando: falha parcial aparece
    declarada e o cruzamento pelo CNPJ funciona com os dois conectores
-   instalados.
+   instalados. *(Implementado em 24/12/2026, ainda não lançado, com falha
+   parcial declarada e os três roteiros registrados; o cruzamento com os
+   dois conectores instalados ainda não foi testado em cliente de verdade,
+   item 12.)*
 8. **Exportação Markdown/CSV** — valor 3, complexidade 2, recurso. No padrão
    do irmão, com fonte dentro do conteúdo. Pronto quando: o raio-X exportado
    cola direto num documento com fonte e semana.
@@ -98,10 +95,16 @@ comparação ser honesta.
     comparação mercado × Estado com critérios de comparabilidade escritos e
     recusa explícita quando não comparável. Pronto quando: casos comparáveis
     e não comparáveis têm testes e a resposta nunca força um número.
+    *(Implementado em 24/12/2026, ainda não lançado: o preço unitário do
+    contrato é informado por quem consulta — nenhum servidor chama o outro —
+    e os critérios e recusas estão em
+    [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md), com
+    testes dos casos comparável e não comparável.)*
 11. **Endurecimento da cadeia de publicação** — valor 3, complexidade 2,
     confiança. Atestação no PyPI, SBOM na release, ações fixadas por SHA de
     commit, Dependabot e OpenSSF Scorecard desde o início, como o irmão.
     Pronto quando: a release publica tudo sem passo manual novo.
+    *(Concluído na 0.1.0, 24/12/2026, junto com a publicação.)*
 12. **Testar clientes de verdade** — valor 3, complexidade 3, validação.
     Tabela de compatibilidade só com cliente efetivamente testado, versão e
     data. Pronto quando: nenhuma configuração publicada promete cliente não
@@ -119,3 +122,7 @@ comparação ser honesta.
 - **0.1.0 (24/12/2026)**: primeira release do MVP — itens 1, 2 e 3
   concluídos, instalação limpa conferida e cadeia de publicação no padrão
   do irmão (testes, PyPI com atestação e SBOM, Dependabot, Scorecard).
+- **0.1.1 (24/12/2026)**: publicação completa nos três lugares e citação
+  mútua com o irmão — itens 4 e 11 concluídos.
+- Histórico agregado, combinadas, roteiros e `preco_governo_vs_bomba`
+  implementados em 24/12/2026, ainda não lançados — itens 5, 7 e 10.

@@ -102,9 +102,15 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: `preco_atual`, `postos_mais_baratos`, `etanol_ou_gasolina`,
-`botijao_glp`, `consultar_posto_cnpj` and `cobertura_e_metodologia` — see the
-[Portuguese README](README.md) for the full table.
+Tools: the six MVP tools (`preco_atual`, `postos_mais_baratos`,
+`etanol_ou_gasolina`, `botijao_glp`, `consultar_posto_cnpj`,
+`cobertura_e_metodologia`) plus, in the current unreleased code, history and
+combined tools (`historico_preco`, `variacao_semana`, `dossie_posto`,
+`raio_x_cidade`, `preco_governo_vs_bomba`) and three ready-made prompts — see
+the [Portuguese README](README.md) for the full table. Run
+`preco-na-bomba-atualizar --historico-meses 24` once to load the official
+monthly files: recent weeks stay as station-level detail, older months as
+monthly aggregates.
 
 ## License
 

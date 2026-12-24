@@ -6,6 +6,35 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Histórico mais longo (ROADMAP, item 5): ingestão dos arquivos mensais
+  oficiais da ANP (`--historico-meses` ou `--historico-desde/--historico-ate`,
+  desde 2023-01), com deduplicação da sobreposição com a janela semanal,
+  detalhe por revenda retido nas 52 semanas mais recentes e agregados
+  mensais por produto e recorte (município, UF e Brasil) antes do corte.
+  Agregado completo do arquivo mensal nunca é rebaixado por parcial do
+  detalhe, e as cargas semanais preservam detalhe e agregados.
+- Ferramentas `historico_preco` (série semanal ou mensal, com variação
+  período a período e alerta quando a base guarda menos que o pedido) e
+  `variacao_semana` (maiores altas e quedas por cidade, UF ou capital, com
+  amostra mínima, recortes excluídos contados e comparação pareada das
+  revendas presentes nas duas semanas). `preco_atual` e `botijao_glp`
+  ganharam variação contra semana, mês e ano anteriores, esta pelo
+  agregado mensal quando falta a semana exata.
+- Ferramentas combinadas (ROADMAP, item 7): `dossie_posto` (ficha, posição
+  na cidade e na bandeira, bandeira branca × bandeiradas, histórico por
+  produto, falhas parciais e `cruzamento_sugerido`) e `raio_x_cidade`
+  (produtos, paridade, dispersão, tendência das últimas semanas, rankings
+  estadual e nacional e falhas parciais), mais os três roteiros prontos.
+- `preco_governo_vs_bomba`: compara o preço unitário público informado por
+  quem consulta com a referência de bomba da ANP, com critérios escritos de
+  comparabilidade (produto, unidade, período, entrega, impostos) e recusa
+  explícita, sem forçar número, quando não comparável. Nenhum servidor
+  chama o outro; o preço do contrato é declarado como informado, não
+  verificado aqui. Método e critérios em
+  `docs/historico-e-combinadas.md`.
+
 ## [0.1.1] - 2026-12-24
 
 ### Corrigido

@@ -25,8 +25,11 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão 0.1.1 (24/12/2026)**, a primeira do MVP: pipeline semanal, seis
-ferramentas via stdio e bloco `fonte` em toda resposta.
+**Versão publicada 0.1.1 (24/12/2026)**, a primeira do MVP: pipeline semanal,
+seis ferramentas via stdio e bloco `fonte` em toda resposta. No código atual,
+ainda não lançado, entraram o histórico com agregados mensais e as
+ferramentas combinadas (itens 5 e 7 do [ROADMAP.md](ROADMAP.md)), com testes
+sem internet sobre base sintética gerada pelo próprio pipeline.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -51,7 +54,7 @@ ferramentas via stdio e bloco `fonte` em toda resposta.
 
 ## Ferramentas
 
-Seis ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
+Onze ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
@@ -63,6 +66,15 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
 | `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
 | `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
+| `historico_preco` | Série semanal recente ou mensal longa (agregados), com variação período a período |
+| `variacao_semana` | Maiores altas e quedas da semana por cidade, UF ou capital, com comparação pareada |
+| `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
+| `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
+| `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
+
+Três roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha
+cidade", "Raio-X da minha cidade" e "Investigar um posto pelo CNPJ" (este
+encadeia o cruzamento com o projeto irmão).
 
 Produtos: `gasolina_c`, `gasolina_aditivada`, `etanol`, `diesel_s10`,
 `diesel_s500`, `gnv` e `glp_p13` (apelidos como `gasolina`, `diesel` e `glp`
@@ -75,9 +87,12 @@ dado. Amostra pequena vem sinalizada em `alertas`.
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Quanto está o botijão de gás na minha cidade? Subiu?"
 - "Esse posto, pelo CNPJ, cobra quanto e como vem precificando?"
+- "Como o diesel S10 evoluiu em Curitiba no último ano?"
+- "Onde a gasolina mais subiu esta semana?"
+- "O governo pagou mais caro que o preço da bomba?"
 
-Histórico longo, rankings, combinadas e exportação estão no
-[ROADMAP.md](ROADMAP.md), fora do MVP de propósito.
+Comparações e rankings dedicados e exportação seguem no
+[ROADMAP.md](ROADMAP.md).
 
 ## Limites honestos
 
@@ -144,6 +159,24 @@ na própria base e são impressos em JSON. Schema diferente do esperado aborta
 a carga inteira — publicar base de arquivo que mudou de layout é pior que
 manter a semana anterior.
 
+Para alongar a série, rode uma vez com os arquivos mensais oficiais:
+
+```bash
+preco-na-bomba-atualizar --historico-meses 24
+# ou um intervalo: --historico-desde 2023-01 --historico-ate 2026-11
+```
+
+O modo histórico baixa os arquivos mensais (a página agrupa mensalmente
+desde janeiro de 2023; os semestrais anteriores ainda não tiveram o schema
+conferido e não são ingeridos), deduplica a sobreposição com a janela
+semanal e guarda o detalhe por revenda só das 52 semanas mais recentes
+(`--semanas-detalhe` ajusta). Antes do corte, ficam agregados mensais por
+produto e recorte (município, UF e Brasil): média, mediana, mínimo, máximo,
+amostra, revendas e semanas, calculados de um preço por revenda e semana,
+com o mês da semana de referência. Agregado vindo do arquivo mensal é
+marcado completo e nunca é rebaixado por um parcial calculado do detalhe.
+As cargas semanais seguintes preservam detalhe e agregados.
+
 Uma rotina semanal no GitHub Actions
 (`.github/workflows/ingestao-semanal.yml`) roda a ingestão real toda sexta,
 depois da publicação da ANP, registra o relatório da carga e abre uma única
@@ -165,6 +198,8 @@ Variáveis de ambiente (nenhuma obrigatória):
   complexidade.
 - [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md) — spike de
   validação da fonte, com números medidos.
+- [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md) — método
+  do histórico agregado e critérios de comparabilidade governo × bomba.
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) e
   [SUPPORT.md](SUPPORT.md).
 
