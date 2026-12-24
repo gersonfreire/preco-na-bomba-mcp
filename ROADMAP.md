@@ -52,7 +52,10 @@ comparação ser honesta.
    contado, normalização (produto, município para código IBGE, CNPJ só
    dígitos), publicação atômica e metadados de frescor. Pronto quando: duas
    semanas seguidas entram sem passo manual e falha de ingestão alerta sem
-   derrubar a base vigente.
+   derrubar a base vigente. *(Implementado em 24/12/2026, com rodada real sem
+   descartes e rotina semanal de alerta; a confirmação de duas semanas
+   seguidas vem com a rotina em produção. Sai dos abertos na primeira
+   release.)*
 3. **Servidor MCP com as 6 ferramentas do MVP (0.1.0)** — valor 5,
    complexidade 3, recurso. stdio + HTTP protegido, bloco `fonte` e
    `cruzamento_sugerido`, descrições ricas com teto testado, testes sem
@@ -102,4 +105,6 @@ comparação ser honesta.
 ## Já feito
 
 - Estrutura inicial do repositório e spike de validação da fonte ANP
+  (24/12/2026), antes da primeira release.
+- Pipeline de ingestão semanal com publicação atômica e rotina de alerta
   (24/12/2026), antes da primeira release.

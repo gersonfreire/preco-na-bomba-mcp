@@ -39,6 +39,7 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 preco-na-bomba-mcp = "preco_na_bomba_mcp.server:main"
+preco-na-bomba-atualizar = "preco_na_bomba_mcp.ingestao:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/preco_na_bomba_mcp"]

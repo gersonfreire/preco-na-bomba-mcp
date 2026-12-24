@@ -25,12 +25,15 @@ Projeto em construção, versão inicial 0.1.0 ainda não publicada.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
-  [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md). O esqueleto do
-  servidor (stdio) responde a ferramenta `cobertura_e_metodologia`, e a suíte
-  de testes roda sem internet.
-- **Ainda não provado:** as consultas de preço. Elas dependem do pipeline de
-  ingestão semanal e da base tratada ([ROADMAP.md](ROADMAP.md), itens 2 e 3).
-  Sem base publicada, o servidor diz isso em vez de inventar preço.
+  [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md). O pipeline de
+  ingestão semanal ([ROADMAP.md](ROADMAP.md), item 2) rodou contra a fonte
+  real no mesmo dia: 78.336 linhas lidas dos três arquivos das quatro últimas
+  semanas, nenhum descarte, base SQLite publicada atomicamente com os
+  metadados da carga. O esqueleto do servidor (stdio) responde a ferramenta
+  `cobertura_e_metodologia`, e a suíte de testes roda sem internet.
+- **Ainda não provado:** as consultas de preço, que entram com as seis
+  ferramentas do MVP ([ROADMAP.md](ROADMAP.md), item 3). Sem base publicada,
+  o servidor diz isso em vez de inventar preço.
 - **Sem validação em uso contínuo:** nenhum cliente MCP foi testado de verdade
   ainda; a tabela de compatibilidade só entra com cliente, versão e data reais.
 
@@ -95,8 +98,30 @@ Requer Python 3.10 ou mais recente.
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m pytest
-.venv/bin/preco-na-bomba-mcp   # servidor MCP via stdio
+.venv/bin/preco-na-bomba-atualizar   # baixa da ANP e publica dados/precos.db
+.venv/bin/preco-na-bomba-mcp         # servidor MCP via stdio
 ```
+
+## Pipeline de ingestão
+
+`preco-na-bomba-atualizar` descobre os arquivos das quatro últimas semanas na
+página oficial da ANP, baixa, valida o schema (16 colunas) com descarte
+contado por motivo, normaliza (município para código IBGE, preço com vírgula
+decimal, CNPJ só dígitos, produto para o vocabulário fechado), deduplica por
+CNPJ + produto + data da coleta e publica a base SQLite por troca atômica de
+arquivo: falha de ingestão mantém a base vigente e sai com código de erro. O
+histórico já acumulado é preservado entre cargas, e os metadados da carga
+(semana mais recente, contagens, descartes, arquivos e hashes) ficam gravados
+na própria base e são impressos em JSON. Schema diferente do esperado aborta
+a carga inteira — publicar base de arquivo que mudou de layout é pior que
+manter a semana anterior.
+
+Uma rotina semanal no GitHub Actions
+(`.github/workflows/ingestao-semanal.yml`) roda a ingestão real toda sexta,
+depois da publicação da ANP, registra o relatório da carga e abre uma única
+issue de alerta em caso de falha. A base gerada não é redistribuída — nem
+neste repositório nem como artefato — enquanto a licença da base derivada não
+for confirmada; o pipeline roda onde o servidor roda.
 
 Variáveis de ambiente (nenhuma obrigatória):
 

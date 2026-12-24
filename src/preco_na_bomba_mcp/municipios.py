@@ -1,0 +1,70 @@
+"""Resolução de município para código IBGE, sem rede.
+
+A lista `municipios.json` (5.571 municípios, da API de localidades do IBGE,
+mesma base do projeto irmão) acompanha o pacote. A ANP grafa o município em
+caixa alta e sem acentos (`AGUAS LINDAS DE GOIAS`), então a comparação
+normaliza acentos, caixa e pontuação dos dois lados — o IBGE grafa
+"Sant'Ana do Livramento" e a ANP, "SANTANA DO LIVRAMENTO".
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+_ARQUIVO = Path(__file__).with_name("municipios.json")
+
+
+def normalizar_nome(nome: str) -> str:
+    """Caixa alta, sem acentos nem pontuação, espaços simples."""
+    decomposto = unicodedata.normalize("NFKD", nome or "")
+    sem_acento = "".join(c for c in decomposto if not unicodedata.combining(c))
+    sem_pontuacao = re.sub(r"['’]", "", sem_acento)
+    sem_pontuacao = re.sub(r"[^A-Za-z0-9]+", " ", sem_pontuacao)
+    return re.sub(r"\s+", " ", sem_pontuacao).strip().upper()
+
+
+@dataclass(frozen=True)
+class Municipio:
+    codigo_ibge: str
+    nome: str
+    uf: str
+
+
+@lru_cache(maxsize=1)
+def _indices() -> tuple[dict[tuple[str, str], list[Municipio]], dict[tuple[str, str], list[Municipio]]]:
+    dados = json.loads(_ARQUIVO.read_text(encoding="utf-8"))
+    exato: dict[tuple[str, str], list[Municipio]] = {}
+    sem_espacos: dict[tuple[str, str], list[Municipio]] = {}
+    for item in dados["municipios"]:
+        municipio = Municipio(
+            codigo_ibge=item["codigo_ibge"], nome=item["nome"], uf=item["uf"]
+        )
+        normalizado = normalizar_nome(municipio.nome)
+        exato.setdefault((normalizado, municipio.uf), []).append(municipio)
+        sem_espacos.setdefault((normalizado.replace(" ", ""), municipio.uf), []).append(
+            municipio
+        )
+    return exato, sem_espacos
+
+
+def resolver_municipio(nome: str, uf: str) -> Municipio | None:
+    """Município do IBGE para o nome (com ou sem acento) na UF, ou None.
+
+    Nome ambíguo dentro da UF devolve None: quem chama conta o descarte em
+    vez de escolher um município no escuro.
+    """
+    exato, sem_espacos = _indices()
+    uf = (uf or "").strip().upper()
+    normalizado = normalizar_nome(nome)
+    candidatos = exato.get((normalizado, uf), [])
+    if len(candidatos) == 1:
+        return candidatos[0]
+    if candidatos:
+        return None
+    candidatos = sem_espacos.get((normalizado.replace(" ", ""), uf), [])
+    return candidatos[0] if len(candidatos) == 1 else None

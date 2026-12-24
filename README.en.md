@@ -27,12 +27,14 @@ Under construction; the initial 0.1.0 is not published yet.
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
   [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md) (in Portuguese).
-  The server skeleton (stdio) answers the `cobertura_e_metodologia` tool, and
-  the test suite runs offline.
-- **Not yet proven:** the price queries themselves. They depend on the weekly
-  ingestion pipeline and the processed database ([ROADMAP.md](ROADMAP.md),
-  items 2 and 3). With no database published, the server says so instead of
-  inventing prices.
+  The weekly ingestion pipeline ([ROADMAP.md](ROADMAP.md), item 2) ran against
+  the real source the same day: 78,336 rows read from the three
+  last-four-weeks files, zero discards, SQLite database published atomically
+  with load metadata. The server skeleton (stdio) answers the
+  `cobertura_e_metodologia` tool, and the test suite runs offline.
+- **Not yet proven:** the price queries themselves, which arrive with the six
+  MVP tools ([ROADMAP.md](ROADMAP.md), item 3). With no database published,
+  the server says so instead of inventing prices.
 - **No continuous-use validation yet:** no MCP client has been tested for
   real; a compatibility table will only list clients actually tested, with
   version and date.
