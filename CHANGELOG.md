@@ -35,6 +35,19 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   verificado aqui. Método e critérios em
   `docs/historico-e-combinadas.md`.
 
+## [0.2.0] - 2026-12-24
+
+### Adicionado
+
+- Histórico desde 2023: ingestão dos arquivos mensais oficiais da ANP, detalhe
+  por revenda nas 52 semanas mais recentes e agregados mensais antes disso.
+  Novas ferramentas `historico_preco` e `variacao_semana`; variações semanal,
+  mensal e anual em `preco_atual` e `botijao_glp`.
+- Ferramentas combinadas `dossie_posto`, `raio_x_cidade` e
+  `preco_governo_vs_bomba`, esta com critérios escritos de comparabilidade e
+  recusa explícita quando a comparação não é justa. Três roteiros de uso.
+  Total: 11 ferramentas e 3 roteiros.
+
 ## [0.1.1] - 2026-12-24
 
 ### Corrigido

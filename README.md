@@ -25,7 +25,7 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão publicada 0.1.1 (24/12/2026)**, a primeira do MVP: pipeline semanal,
+**Versão publicada 0.2.0 (24/12/2026)**, a primeira do MVP: pipeline semanal,
 seis ferramentas via stdio e bloco `fonte` em toda resposta. No código atual,
 ainda não lançado, entraram o histórico com agregados mensais e as
 ferramentas combinadas (itens 5 e 7 do [ROADMAP.md](ROADMAP.md)), com testes

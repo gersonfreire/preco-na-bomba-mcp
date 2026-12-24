@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "preco-na-bomba-mcp"
-version = "0.1.1"
+version = "0.2.0"
 description = "MCP server for Brazil's ANP fuel and LPG price survey: weekly pump prices by station, city and state."
 readme = "README.md"
 requires-python = ">=3.10"
