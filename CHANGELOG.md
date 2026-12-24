@@ -19,6 +19,16 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   a mínima declarada (5 preços, por padrão) fica fora do ranking, listado
   e sinalizado, sem posição. Total: 15 ferramentas e 3 roteiros.
 
+## [0.3.0] - 2026-12-24
+
+### Adicionado
+
+- Comparações e rankings: `comparar_cidades`, `ranking_ufs_capitais`,
+  `dispersao_local` e `bandeira_vs_branca`, todos na mesma semana de
+  referência, com amostra declarada, amostra pequena sinalizada e sem
+  posição, e cruzamento sugerido por CNPJ. Total: 15 ferramentas e
+  3 roteiros.
+
 ## [0.2.0] - 2026-12-24
 
 ### Adicionado

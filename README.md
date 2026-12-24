@@ -27,7 +27,7 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão publicada 0.2.0 (24/12/2026)**: pipeline semanal, onze ferramentas
+**Versão publicada 0.3.0 (24/12/2026)**: pipeline semanal, onze ferramentas
 via stdio — incluindo histórico com agregados mensais, combinadas e a
 comparação governo × bomba — e bloco `fonte` em toda resposta. No código
 atual, ainda não lançado, entraram as comparações e rankings dedicados
