@@ -25,8 +25,9 @@ def _int(nome: str, padrao: int) -> int:
 
 @dataclass(frozen=True)
 class Config:
-    # Arquivo SQLite com a base tratada de preços. None = base embutida no pacote
-    # (ainda não publicada; ver ROADMAP, item 2).
+    # Arquivo SQLite com a base tratada de preços. None = procura a base no
+    # caminho padrão do pipeline (dados/precos.db); sem base, as ferramentas
+    # explicam como gerar com preco-na-bomba-atualizar.
     caminho_base: Path | None = None
     transporte: str = "stdio"
     porta: int = 8000

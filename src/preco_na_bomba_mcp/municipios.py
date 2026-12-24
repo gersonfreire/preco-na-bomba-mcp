@@ -52,6 +52,43 @@ def _indices() -> tuple[dict[tuple[str, str], list[Municipio]], dict[tuple[str, 
     return exato, sem_espacos
 
 
+def municipio_por_codigo(codigo_ibge: str) -> Municipio | None:
+    """Município do IBGE pelo código de 7 dígitos, ou None."""
+    exato, _ = _indices()
+    codigo = (codigo_ibge or "").strip()
+    for candidatos in exato.values():
+        for municipio in candidatos:
+            if municipio.codigo_ibge == codigo:
+                return municipio
+    return None
+
+
+def candidatos_por_nome(nome: str, uf: str | None = None) -> list[Municipio]:
+    """Municípios do IBGE com este nome (com ou sem acento), opcionalmente na UF.
+
+    Nome repetido em várias UFs devolve todos os candidatos: quem chama pede
+    a UF em vez de escolher um município no escuro.
+    """
+    exato, sem_espacos = _indices()
+    normalizado = normalizar_nome(nome)
+    uf_norm = (uf or "").strip().upper() or None
+    encontrados: dict[str, Municipio] = {}
+    for indice, chave_nome in (
+        (exato, normalizado),
+        (sem_espacos, normalizado.replace(" ", "")),
+    ):
+        for (nome_indice, uf_indice), candidatos in indice.items():
+            if nome_indice != chave_nome:
+                continue
+            if uf_norm and uf_indice != uf_norm:
+                continue
+            for municipio in candidatos:
+                encontrados[municipio.codigo_ibge] = municipio
+        if encontrados:
+            break
+    return sorted(encontrados.values(), key=lambda m: (m.uf, m.nome))
+
+
 def resolver_municipio(nome: str, uf: str) -> Municipio | None:
     """Município do IBGE para o nome (com ou sem acento) na UF, ou None.
 

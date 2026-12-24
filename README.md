@@ -29,27 +29,48 @@ Projeto em construção, versão inicial 0.1.0 ainda não publicada.
   ingestão semanal ([ROADMAP.md](ROADMAP.md), item 2) rodou contra a fonte
   real no mesmo dia: 78.336 linhas lidas dos três arquivos das quatro últimas
   semanas, nenhum descarte, base SQLite publicada atomicamente com os
-  metadados da carga. O esqueleto do servidor (stdio) responde a ferramenta
-  `cobertura_e_metodologia`, e a suíte de testes roda sem internet.
-- **Ainda não provado:** as consultas de preço, que entram com as seis
-  ferramentas do MVP ([ROADMAP.md](ROADMAP.md), item 3). Sem base publicada,
-  o servidor diz isso em vez de inventar preço.
+  metadados da carga. As seis ferramentas do MVP ([ROADMAP.md](ROADMAP.md),
+  item 3) respondem via stdio sobre a base gerada pelo pipeline, com bloco
+  `fonte`, amostra declarada e `cruzamento_sugerido` por CNPJ; a suíte de
+  testes roda sem internet, sobre base sintética gerada pelo próprio
+  pipeline. Sem base gerada, cada ferramenta diz isso e como gerar, em vez
+  de inventar preço.
+- **Ainda não provado:** o uso numa instalação limpa de ponta a ponta
+  (instalar, gerar a base, perguntar) e a publicação da 0.1.0
+  ([ROADMAP.md](ROADMAP.md), item 4). O modo HTTP protegido do item 3 ainda
+  não entrou; por enquanto o transporte é stdio.
 - **Sem validação em uso contínuo:** nenhum cliente MCP foi testado de verdade
   ainda; a tabela de compatibilidade só entra com cliente, versão e data reais.
 
-## O que ele vai responder
+## Ferramentas
+
+Seis ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
+referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
+respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
+
+| Ferramenta | Responde |
+|---|---|
+| `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil |
+| `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ |
+| `etanol_ou_gasolina` | Paridade na cidade, regra dos 70% como referência e economia por tanque |
+| `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
+| `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
+| `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
+
+Produtos: `gasolina_c`, `gasolina_aditivada`, `etanol`, `diesel_s10`,
+`diesel_s500`, `gnv` e `glp_p13` (apelidos como `gasolina`, `diesel` e `glp`
+também funcionam). Cidade aceita nome com ou sem acento e UF
+(`"Vitória, ES"`) ou código IBGE; nome ambíguo devolve os candidatos, e
+cidade fora da amostra recebe explicação com as cidades da mesma UF que têm
+dado. Amostra pequena vem sinalizada em `alertas`.
 
 - "Etanol ou gasolina em Campinas esta semana?"
-- "Quais os postos de diesel S10 mais baratos em Curitiba, e quanto economizo
-  por tanque?"
+- "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Quanto está o botijão de gás na minha cidade? Subiu?"
-- "Minha cidade está cara para abastecer, comparada à capital e ao Brasil?"
-- "A gasolina caiu ou subiu aqui na última semana? E no último ano?"
-- "Posto de bandeira branca é mesmo mais barato que o bandeirado aqui?"
 - "Esse posto, pelo CNPJ, cobra quanto e como vem precificando?"
 
-O desenho completo das 15 ferramentas planejadas está no
-[ROADMAP.md](ROADMAP.md).
+Histórico longo, rankings, combinadas e exportação estão no
+[ROADMAP.md](ROADMAP.md), fora do MVP de propósito.
 
 ## Limites honestos
 
@@ -128,7 +149,7 @@ Variáveis de ambiente (nenhuma obrigatória):
 | Variável | Uso |
 |---|---|
 | `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
-| `MCP_TRANSPORT` | `stdio` (padrão) ou `http` (entra no item 3 do roadmap) |
+| `MCP_TRANSPORT` | `stdio` (padrão); `http` protegido ainda não entrou (item 3) |
 | `PORT` | Porta do modo HTTP (padrão 8000) |
 
 ## Documentação

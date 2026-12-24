@@ -60,7 +60,10 @@ comparação ser honesta.
    complexidade 3, recurso. stdio + HTTP protegido, bloco `fonte` e
    `cruzamento_sugerido`, descrições ricas com teto testado, testes sem
    internet, README honesto. Pronto quando: o critério do MVP acima passa numa
-   instalação limpa.
+   instalação limpa. *(Ferramentas implementadas em 24/12/2026, via stdio,
+   com testes sobre base sintética; falta o HTTP protegido e a conferência
+   numa instalação limpa, que anda junto com a publicação do item 4. Sai dos
+   abertos na primeira release.)*
 4. **Publicação e citação mútua** — valor 4, complexidade 2, adoção. PyPI,
    registro MCP, tópicos e descrição do repositório, imagem social
    (`docs/social.png`, já gerada) aplicada nas configurações do repositório, e
@@ -108,3 +111,6 @@ comparação ser honesta.
   (24/12/2026), antes da primeira release.
 - Pipeline de ingestão semanal com publicação atômica e rotina de alerta
   (24/12/2026), antes da primeira release.
+- As seis ferramentas do MVP via stdio, com bloco `fonte` e
+  `cruzamento_sugerido` (24/12/2026), antes da primeira release; HTTP
+  protegido do item 3 ainda pendente.

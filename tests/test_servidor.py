@@ -1,19 +1,41 @@
+"""Servidor MCP: as seis ferramentas do MVP, descrições com teto testado."""
+
 import asyncio
+
+import pytest
 
 from preco_na_bomba_mcp import server
 
+FERRAMENTAS_MVP = {
+    "preco_atual",
+    "postos_mais_baratos",
+    "etanol_ou_gasolina",
+    "botijao_glp",
+    "consultar_posto_cnpj",
+    "cobertura_e_metodologia",
+}
 
-def test_cobertura_responde_com_fonte_e_estado_honesto():
+
+def test_cobertura_sem_base_estado_honesto(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PRECO_NA_BOMBA_BASE", "/tmp/base-que-nao-existe.db")
     resposta = server.cobertura_e_metodologia()
     assert "fonte" in resposta
     assert "gasolina_c" in resposta["produtos"]
-    assert "construção" in resposta["estado"]
+    assert "Sem base" in resposta["estado"]
+    assert "preco-na-bomba-atualizar" in resposta["instrucao"]
 
 
-def test_ferramentas_registradas():
+def test_ferramentas_do_mvp_registradas() -> None:
     ferramentas = asyncio.run(server.mcp.list_tools())
-    nomes = {f.name for f in ferramentas}
-    assert "cobertura_e_metodologia" in nomes
+    assert {f.name for f in ferramentas} == FERRAMENTAS_MVP
+
+
+def test_descricoes_ricas_com_teto() -> None:
+    ferramentas = asyncio.run(server.mcp.list_tools())
     for ferramenta in ferramentas:
-        assert ferramenta.description
-        assert len(ferramenta.description) <= 400
+        descricao = ferramenta.description or ""
+        # O que faz, quando usar, quando não usar e um exemplo.
+        assert "Use para" in descricao or "Use quando" in descricao
+        assert "Exemplo:" in descricao
+        assert len(descricao) <= 400
+    assert sum(len(f.description or "") for f in ferramentas) <= 2_400

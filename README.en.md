@@ -30,11 +30,16 @@ Under construction; the initial 0.1.0 is not published yet.
   The weekly ingestion pipeline ([ROADMAP.md](ROADMAP.md), item 2) ran against
   the real source the same day: 78,336 rows read from the three
   last-four-weeks files, zero discards, SQLite database published atomically
-  with load metadata. The server skeleton (stdio) answers the
-  `cobertura_e_metodologia` tool, and the test suite runs offline.
-- **Not yet proven:** the price queries themselves, which arrive with the six
-  MVP tools ([ROADMAP.md](ROADMAP.md), item 3). With no database published,
-  the server says so instead of inventing prices.
+  with load metadata. The six MVP tools ([ROADMAP.md](ROADMAP.md), item 3)
+  answer over stdio on the database the pipeline generates, each with a
+  `fonte` (source) block, declared sample size and a `cruzamento_sugerido`
+  cross-check block by CNPJ; the test suite runs offline on a synthetic
+  database built by the pipeline itself. With no database generated, every
+  tool says so and how to generate one, instead of inventing prices.
+- **Not yet proven:** end-to-end use in a clean install (install, generate
+  the database, ask) and the 0.1.0 publication ([ROADMAP.md](ROADMAP.md),
+  item 4). The protected HTTP mode from item 3 has not landed yet; transport
+  is stdio for now.
 - **No continuous-use validation yet:** no MCP client has been tested for
   real; a compatibility table will only list clients actually tested, with
   version and date.
@@ -88,8 +93,13 @@ Requires Python 3.10 or newer.
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m pytest
-.venv/bin/preco-na-bomba-mcp   # MCP server over stdio
+.venv/bin/preco-na-bomba-atualizar   # downloads from ANP, builds dados/precos.db
+.venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
+
+Tools: `preco_atual`, `postos_mais_baratos`, `etanol_ou_gasolina`,
+`botijao_glp`, `consultar_posto_cnpj` and `cobertura_e_metodologia` — see the
+[Portuguese README](README.md) for the full table.
 
 ## License
 

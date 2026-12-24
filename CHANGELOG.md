@@ -29,3 +29,14 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   relatório da carga e abre uma única issue de alerta em caso de falha. A
   base gerada não é redistribuída enquanto a licença da base derivada não for
   confirmada.
+- As seis ferramentas do MVP sobre a base do pipeline (`preco_atual`,
+  `postos_mais_baratos`, `etanol_ou_gasolina`, `botijao_glp`,
+  `consultar_posto_cnpj` e `cobertura_e_metodologia` completa), via stdio:
+  bloco `fonte` em toda resposta, amostra e semana declaradas, amostra
+  pequena sinalizada, cidade fora da amostra com explicação e cidades da
+  mesma UF, nome ambíguo com candidatos, falha parcial declarada na
+  paridade, variação do botijão contra a semana anterior e o ano anterior
+  quando a base guarda, e `cruzamento_sugerido` por CNPJ citando o projeto
+  irmão. Sem base gerada, cada ferramenta explica como gerar com
+  `preco-na-bomba-atualizar`. Descrições ricas com teto testado (400
+  caracteres por ferramenta, 2.400 no total).
