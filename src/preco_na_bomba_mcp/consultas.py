@@ -1,6 +1,6 @@
 """Consultas de preço sobre a base SQLite gerada pelo pipeline de ingestão.
 
-As ferramentas do MVP, do histórico e das combinadas vivem aqui como funções puras
+As ferramentas do MVP, do histórico, das comparações e das combinadas vivem aqui como funções puras
 sobre o caminho da base; `server.py` só as expõe como ferramentas MCP.
 Convenções do projeto irmão: bloco `fonte` em toda resposta, honestidade
 sobre amostra e data de coleta, `cruzamento_sugerido` por CNPJ citando o
@@ -1449,6 +1449,860 @@ def variacao_semana(
                 f"A semana anterior guardada está a {intervalo} dias, não a 7; "
                 "a variação cobre esse intervalo."
             ]
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+# ---------------------------------------------------------------- comparações e rankings
+
+METODO_COMPARACAO = (
+    "Comparação na mesma semana de referência, com um preço por revenda "
+    "(coleta mais recente da semana) e média/mediana simples, sem peso por "
+    "volume vendido. Ranking só inclui recortes com amostra maior ou igual "
+    "à amostra mínima declarada; recortes menores aparecem sinalizados e "
+    "fora do ranking, nunca como se fossem censo."
+)
+
+
+def _validar_amostra_minima(amostra_minima: int) -> int:
+    try:
+        valor = int(amostra_minima)
+    except (TypeError, ValueError):
+        raise _ErroConsulta(f"Amostra mínima inválida: {amostra_minima!r}.")
+    if not 1 <= valor <= 100:
+        raise _ErroConsulta("Amostra mínima fora da faixa: use de 1 a 100.")
+    return valor
+
+
+def _capitais_por_codigo() -> dict[str, Municipio]:
+    return {
+        municipio.codigo_ibge: municipio
+        for uf, nome in CAPITAIS.items()
+        for municipio in [_resolver_cidade(nome, uf)]
+    }
+
+
+def _semana_produto(base: _Base, produto: str, semana: str | None) -> str:
+    semanas = [
+        linha[0]
+        for linha in base.conexao.execute(
+            "SELECT DISTINCT semana FROM precos WHERE produto = ? ORDER BY semana",
+            (produto,),
+        )
+    ]
+    if not semanas:
+        raise _sem_dado(base, produto, None, None, None)
+    pedida = _resolver_semana(base, semana)
+    if pedida is not None and pedida not in semanas:
+        raise _sem_dado(base, produto, None, None, pedida)
+    return pedida or semanas[-1]
+
+
+def _linhas_semana(
+    base: _Base,
+    *,
+    produto: str,
+    semana: str,
+    codigo_ibge: str | None = None,
+    uf: str | None = None,
+) -> list[dict[str, Any]]:
+    return _reduzir_semana(
+        _linhas_produto(
+            base, produto=produto, codigo_ibge=codigo_ibge, uf=uf,
+            semanas=[semana],
+        )
+    )
+
+
+def _diferenca(valor: float, referencia: float) -> dict[str, Any]:
+    diferenca = valor - referencia
+    return {
+        "diferenca_rs": round(diferenca, 3),
+        "diferenca_pct": round(100 * diferenca / referencia, 2)
+        if referencia
+        else None,
+    }
+
+
+def _resumo_grupo(
+    linhas: list[dict[str, Any]], amostra_minima: int
+) -> dict[str, Any]:
+    return {
+        **_estatisticas(linhas),
+        "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+        "elegivel_ranking": len(linhas) >= amostra_minima,
+    }
+
+
+def _posto_mais_barato(linhas: list[dict[str, Any]]) -> dict[str, Any]:
+    return _posto_dict(min(linhas, key=lambda linha: linha["preco"]))
+
+
+def comparar_cidades(
+    produto: str,
+    cidades: list[str],
+    semana: str | None = None,
+    amostra_minima: int = AMOSTRA_PEQUENA,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Duas ou mais cidades lado a lado, na mesma semana e produto."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        amostra_minima_ok = _validar_amostra_minima(amostra_minima)
+        entradas = cidades
+        if isinstance(entradas, str):
+            entradas = [parte.strip() for parte in entradas.split(";") if parte.strip()]
+        if not isinstance(entradas, (list, tuple)) or not 2 <= len(entradas) <= 10:
+            raise _ErroConsulta(
+                "Informe de 2 a 10 cidades para comparar, cada uma com UF "
+                "(ex.: ['São Paulo, SP', 'Rio de Janeiro, RJ'])."
+            )
+        resolvidas: list[Municipio] = []
+        falhas: list[dict[str, Any]] = []
+        alertas: list[str] = []
+        vistos: set[str] = set()
+        for entrada in entradas:
+            if not isinstance(entrada, str) or not entrada.strip():
+                falhas.append({"entrada": entrada, "motivo": "Cidade vazia ou inválida."})
+                continue
+            try:
+                municipio = _resolver_cidade(entrada, None)
+            except _ErroConsulta as erro:
+                falha: dict[str, Any] = {"entrada": entrada, "motivo": erro.mensagem}
+                falha.update(erro.extras)
+                falhas.append(falha)
+                continue
+            if municipio.codigo_ibge in vistos:
+                alertas.append(
+                    f"{municipio.nome}/{municipio.uf} foi informada mais de uma "
+                    "vez e entrou uma só na comparação."
+                )
+                continue
+            vistos.add(municipio.codigo_ibge)
+            resolvidas.append(municipio)
+        if len(resolvidas) < 2:
+            raise _ErroConsulta(
+                "Não deu para comparar: menos de duas cidades foram resolvidas. "
+                "Confira os nomes e informe a UF de cada uma.",
+                cidades_nao_resolvidas=falhas,
+            )
+        semana_usada = _semana_produto(base, codigo, semana)
+        capitais = _capitais_por_codigo()
+        comparadas: list[dict[str, Any]] = []
+        sem_dado: list[dict[str, Any]] = []
+        todas_linhas: list[dict[str, Any]] = []
+        for municipio in resolvidas:
+            linhas = _linhas_semana(
+                base, produto=codigo, semana=semana_usada,
+                codigo_ibge=municipio.codigo_ibge,
+            )
+            if not linhas:
+                sem_dado.append(
+                    {
+                        "municipio": municipio.nome,
+                        "uf": municipio.uf,
+                        "codigo_ibge": municipio.codigo_ibge,
+                        "motivo": (
+                            "Sem preço deste produto na semana comparada: a "
+                            "cidade não está na amostra da ANP para ele."
+                        ),
+                    }
+                )
+                continue
+            todas_linhas.extend(linhas)
+            comparadas.append(
+                {
+                    "municipio": municipio.nome,
+                    "uf": municipio.uf,
+                    "codigo_ibge": municipio.codigo_ibge,
+                    "capital": municipio.codigo_ibge in capitais,
+                    **_resumo_grupo(linhas, amostra_minima_ok),
+                    "posto_mais_barato": _posto_mais_barato(linhas),
+                }
+            )
+        if len(comparadas) < 2:
+            raise _ErroConsulta(
+                "Não deu para comparar na mesma semana: menos de duas cidades "
+                "têm preço deste produto nela. Nada foi estimado para as demais.",
+                semana_referencia=semana_usada,
+                cidades_com_dado=[
+                    f"{item['municipio']}/{item['uf']}" for item in comparadas
+                ],
+                cidades_sem_dado=sem_dado,
+                cidades_nao_resolvidas=falhas,
+            )
+        comparadas.sort(key=lambda item: item["media"])
+        elegiveis = [item for item in comparadas if item["elegivel_ranking"]]
+        for posicao, item in enumerate(elegiveis, start=1):
+            item["posicao_ranking"] = posicao
+        menor_media = comparadas[0]["media"]
+        for item in comparadas:
+            item.setdefault("posicao_ranking", None)
+            item["diferenca_vs_menor_media"] = _diferenca(item["media"], menor_media)
+        pequenas = [
+            f"{item['municipio']}/{item['uf']} ({item['amostra_postos']})"
+            for item in comparadas
+            if item["amostra_pequena"]
+        ]
+        if pequenas:
+            alertas.append(
+                "Amostra pequena em " + ", ".join(pequenas) + " revenda(s); "
+                "essas médias são indicativas."
+            )
+        fora_ranking = [
+            f"{item['municipio']}/{item['uf']}"
+            for item in comparadas
+            if not item["elegivel_ranking"]
+        ]
+        if fora_ranking:
+            alertas.append(
+                "Fora do ranking por amostra menor que "
+                f"{amostra_minima_ok}: " + ", ".join(fora_ranking) + "."
+            )
+        if not elegiveis:
+            alertas.append(
+                "Nenhuma cidade atinge a amostra mínima; não há ranking, só "
+                "as médias observadas lado a lado."
+            )
+        falhas_parciais = [
+            f"{item['municipio']}/{item['uf']}: sem dado na semana comparada."
+            for item in sem_dado
+        ] + [
+            f"{item['entrada']}: {item['motivo']}" for item in falhas
+        ]
+        cruzamentos = {
+            item["posto_mais_barato"]["cnpj"]: item["posto_mais_barato"][
+                "cruzamento_sugerido"
+            ]
+            for item in comparadas
+        }
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "semana_referencia": semana_usada,
+            "amostra_minima_ranking": amostra_minima_ok,
+            "cidades": comparadas,
+            "mais_barata_elegivel": (
+                {
+                    "municipio": elegiveis[0]["municipio"],
+                    "uf": elegiveis[0]["uf"],
+                    "media": elegiveis[0]["media"],
+                    "amostra_postos": elegiveis[0]["amostra_postos"],
+                }
+                if elegiveis
+                else None
+            ),
+            "mais_cara_elegivel": (
+                {
+                    "municipio": elegiveis[-1]["municipio"],
+                    "uf": elegiveis[-1]["uf"],
+                    "media": elegiveis[-1]["media"],
+                    "amostra_postos": elegiveis[-1]["amostra_postos"],
+                }
+                if elegiveis
+                else None
+            ),
+            "amplitude_entre_elegiveis": (
+                _diferenca(elegiveis[-1]["media"], elegiveis[0]["media"])
+                if len(elegiveis) >= 2
+                else None
+            ),
+            "cidades_sem_dado": sem_dado,
+            "cidades_nao_resolvidas": falhas,
+            "falhas_parciais": falhas_parciais,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "Comparação das médias da amostra semanal da ANP na mesma "
+                "semana; a composição de postos pesquisados muda entre "
+                "cidades e semanas."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[linha["data_coleta"] for linha in todas_linhas],
+                amostra=len(todas_linhas),
+                metodo=METODO_COMPARACAO,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+def ranking_ufs_capitais(
+    produto: str,
+    recorte: str = "capitais",
+    cidade: str | None = None,
+    uf: str | None = None,
+    limite: int = 5,
+    semana: str | None = None,
+    amostra_minima: int = AMOSTRA_PEQUENA,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Ranking do produto por capitais e/ou UFs, com a posição da cidade."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        limite_ok = _validar_limite(limite)
+        amostra_minima_ok = _validar_amostra_minima(amostra_minima)
+        recorte_norm = normalizar_nome(recorte or "").lower()
+        if recorte_norm in {"capital", "capitais"}:
+            tipos = ["capitais"]
+        elif recorte_norm in {"uf", "ufs", "estado", "estados"}:
+            tipos = ["ufs"]
+        elif recorte_norm in {"ambos", "todos", "ufs_e_capitais"}:
+            tipos = ["capitais", "ufs"]
+        else:
+            raise _ErroConsulta(
+                f"Recorte desconhecido: {recorte!r}. Use 'capitais', 'ufs' "
+                "ou 'ambos'."
+            )
+        semana_usada = _semana_produto(base, codigo, semana)
+        linhas_todas = _linhas_semana(base, produto=codigo, semana=semana_usada)
+        capitais = _capitais_por_codigo()
+
+        def montar_ranking(tipo: str) -> dict[str, Any]:
+            grupos: dict[str, dict[str, Any]] = {}
+            for linha in linhas_todas:
+                if tipo == "capitais":
+                    if linha["codigo_ibge"] not in capitais:
+                        continue
+                    chave = linha["codigo_ibge"]
+                    descricao = {
+                        "municipio": linha["municipio"],
+                        "uf": linha["uf"],
+                        "codigo_ibge": linha["codigo_ibge"],
+                        "capital": True,
+                    }
+                else:
+                    chave = linha["uf"]
+                    descricao = {
+                        "uf": linha["uf"],
+                        "capital": CAPITAIS.get(linha["uf"]),
+                    }
+                grupo = grupos.setdefault(
+                    chave, {"descricao": descricao, "linhas": []}
+                )
+                grupo["linhas"].append(linha)
+            entradas: list[dict[str, Any]] = []
+            for grupo in grupos.values():
+                linhas = grupo["linhas"]
+                entradas.append(
+                    {
+                        **grupo["descricao"],
+                        **_resumo_grupo(linhas, amostra_minima_ok),
+                        "municipios_amostrados": len(
+                            {linha["codigo_ibge"] for linha in linhas}
+                        ),
+                    }
+                )
+            elegiveis = sorted(
+                (item for item in entradas if item["elegivel_ranking"]),
+                key=lambda item: item["media"],
+            )
+            for posicao, item in enumerate(elegiveis, start=1):
+                item["posicao"] = posicao
+            excluidos = sorted(
+                (item for item in entradas if not item["elegivel_ranking"]),
+                key=lambda item: item["media"],
+            )
+            for item in excluidos:
+                item["posicao"] = None
+            return {
+                "criterio": (
+                    "média simples do recorte, da menor para a maior; só "
+                    f"recortes com pelo menos {amostra_minima_ok} preços"
+                ),
+                "ranking": elegiveis,
+                "excluidos_amostra_pequena": excluidos,
+                "recortes_avaliados": len(entradas),
+                "recortes_no_ranking": len(elegiveis),
+                "extremos": {
+                    "mais_baratos": elegiveis[:limite_ok],
+                    "mais_caros": list(reversed(elegiveis[-limite_ok:])),
+                },
+            }
+
+        rankings = {tipo: montar_ranking(tipo) for tipo in tipos}
+        alertas: list[str] = []
+        for tipo, ranking in rankings.items():
+            excluidos = ranking["excluidos_amostra_pequena"]
+            if excluidos:
+                alertas.append(
+                    f"{len(excluidos)} recorte(s) de {tipo} ficaram fora do "
+                    f"ranking por amostra menor que {amostra_minima_ok}; "
+                    "eles vêm listados, sinalizados e sem posição."
+                )
+            if not ranking["ranking"]:
+                alertas.append(
+                    f"Nenhum recorte de {tipo} atinge a amostra mínima nesta "
+                    "semana; não há ranking para afirmar."
+                )
+        falhas_parciais: list[str] = []
+        cidade_resposta: dict[str, Any] | None = None
+        linhas_fonte: dict[str, dict[str, Any]] = {}
+        if "ufs" in tipos or "ambos" in tipos:
+            linhas_fonte = {linha["cnpj"]: linha for linha in linhas_todas}
+        else:
+            linhas_fonte = {
+                linha["cnpj"]: linha
+                for linha in linhas_todas
+                if linha["codigo_ibge"] in capitais
+            }
+        if cidade:
+            municipio = _resolver_cidade(cidade, uf)
+            linhas_cidade = _linhas_semana(
+                base, produto=codigo, semana=semana_usada,
+                codigo_ibge=municipio.codigo_ibge,
+            )
+            for linha in linhas_cidade:
+                linhas_fonte[linha["cnpj"]] = linha
+            posicoes: dict[str, Any] = {}
+            if "capitais" in rankings:
+                entrada = next(
+                    (
+                        item
+                        for item in rankings["capitais"]["ranking"]
+                        if item["codigo_ibge"] == municipio.codigo_ibge
+                    ),
+                    None,
+                )
+                if municipio.codigo_ibge not in capitais:
+                    posicoes["capitais"] = None
+                    falhas_parciais.append(
+                        f"{municipio.nome}/{municipio.uf} não é capital; "
+                        "não entra no ranking de capitais."
+                    )
+                elif entrada is None:
+                    posicoes["capitais"] = None
+                    falhas_parciais.append(
+                        f"{municipio.nome}/{municipio.uf} ficou fora do "
+                        "ranking de capitais por amostra pequena ou sem dado."
+                    )
+                else:
+                    posicoes["capitais"] = {
+                        "posicao": entrada["posicao"],
+                        "de": rankings["capitais"]["recortes_no_ranking"],
+                    }
+            if "ufs" in rankings:
+                entrada_uf = next(
+                    (
+                        item
+                        for item in rankings["ufs"]["ranking"]
+                        if item["uf"] == municipio.uf
+                    ),
+                    None,
+                )
+                posicoes["ufs"] = (
+                    {
+                        "posicao": entrada_uf["posicao"],
+                        "de": rankings["ufs"]["recortes_no_ranking"],
+                    }
+                    if entrada_uf
+                    else None
+                )
+                if entrada_uf is None:
+                    falhas_parciais.append(
+                        f"A UF {municipio.uf} ficou fora do ranking de UFs "
+                        "por amostra pequena ou sem dado."
+                    )
+            media_nacional = statistics.fmean(
+                linha["preco"] for linha in linhas_todas
+            )
+            if linhas_cidade:
+                stats_cidade = _resumo_grupo(linhas_cidade, amostra_minima_ok)
+                cidade_resposta = {
+                    "municipio": municipio.nome,
+                    "uf": municipio.uf,
+                    "codigo_ibge": municipio.codigo_ibge,
+                    "capital": municipio.codigo_ibge in capitais,
+                    "disponivel": True,
+                    **stats_cidade,
+                    "posicoes": posicoes,
+                    "diferenca_vs_media_nacional": _diferenca(
+                        stats_cidade["media"], media_nacional
+                    ),
+                }
+                if stats_cidade["amostra_pequena"]:
+                    alertas.append(
+                        f"Amostra pequena em {municipio.nome}/{municipio.uf} "
+                        f"({len(linhas_cidade)} revenda(s)); a posição e a "
+                        "média da cidade são indicativas."
+                    )
+            else:
+                cidade_resposta = {
+                    "municipio": municipio.nome,
+                    "uf": municipio.uf,
+                    "codigo_ibge": municipio.codigo_ibge,
+                    "capital": municipio.codigo_ibge in capitais,
+                    "disponivel": False,
+                    "motivo": (
+                        "Sem preço deste produto na semana do ranking: a "
+                        "cidade não está na amostra da ANP para ele."
+                    ),
+                    "posicoes": posicoes,
+                }
+                falhas_parciais.append(
+                    f"{municipio.nome}/{municipio.uf}: sem dado na semana "
+                    "do ranking."
+                )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": tipos[0] if len(tipos) == 1 else "ambos",
+            "semana_referencia": semana_usada,
+            "amostra_minima_ranking": amostra_minima_ok,
+            "media_nacional_amostra": round(
+                statistics.fmean(linha["preco"] for linha in linhas_todas), 3
+            ),
+            "rankings": rankings,
+            "cidade": cidade_resposta,
+            "falhas_parciais": falhas_parciais,
+            "observacao": (
+                "Ranking das médias da amostra semanal da ANP. Média de UF "
+                "resume só os municípios pesquisados nela, não o estado "
+                "inteiro; recorte com amostra pequena fica fora do ranking."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[
+                    linha["data_coleta"] for linha in linhas_fonte.values()
+                ],
+                amostra=len(linhas_fonte),
+                metodo=METODO_COMPARACAO,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+
+def _numero_positivo(nome: str, valor: Any, maximo: float) -> float:
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        raise _ErroConsulta(f"{nome} inválido: {valor!r}. Use um número positivo.")
+    if not 0 < numero <= maximo:
+        raise _ErroConsulta(
+            f"{nome} fora da faixa: {valor!r}. Use um número maior que zero "
+            f"e de até {maximo:g}."
+        )
+    return numero
+
+
+def dispersao_local(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    litros_tanque: float = 40,
+    litros_mes: float | None = None,
+    quantidade_mes: float | None = None,
+    semana: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Diferença entre o posto mais caro e o mais barato da cidade."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        tanque = _numero_positivo("litros_tanque", litros_tanque, 1000)
+        if (
+            litros_mes is not None
+            and quantidade_mes is not None
+            and float(litros_mes) != float(quantidade_mes)
+        ):
+            raise _ErroConsulta(
+                "Informe só um de litros_mes e quantidade_mes, ou os dois "
+                "com o mesmo valor."
+            )
+        quantidade_informada = (
+            quantidade_mes if quantidade_mes is not None else litros_mes
+        )
+        semana_pedida = _resolver_semana(base, semana)
+        semana_usada, linhas = _linhas(
+            base, produto=codigo, semana=semana_pedida,
+            codigo_ibge=codigo_ibge,
+        )
+        estatisticas = _estatisticas(linhas)
+        precos = sorted(linha["preco"] for linha in linhas)
+        ordenadas = sorted(linhas, key=lambda linha: linha["preco"])
+        mais_barato = _posto_dict(ordenadas[0], 1)
+        mais_caro = _posto_dict(ordenadas[-1], len(ordenadas))
+        if len(precos) >= 2:
+            p25, _mediana_q, p75 = statistics.quantiles(
+                precos, n=4, method="inclusive"
+            )
+            desvio = statistics.stdev(precos)
+        else:
+            p25 = p75 = precos[0]
+            desvio = None
+        diferenca = estatisticas["maximo"] - estatisticas["minimo"]
+        dispersao = {
+            "diferenca_max_min_rs": round(diferenca, 3),
+            "diferenca_sobre_minimo_pct": round(
+                100 * diferenca / estatisticas["minimo"], 2
+            )
+            if estatisticas["minimo"]
+            else None,
+            "diferenca_sobre_mediana_pct": round(
+                100 * diferenca / estatisticas["mediana"], 2
+            )
+            if estatisticas["mediana"]
+            else None,
+            "percentil_25": round(p25, 3),
+            "percentil_75": round(p75, 3),
+            "amplitude_interquartil_rs": round(p75 - p25, 3),
+            "desvio_padrao_rs": round(desvio, 3) if desvio is not None else None,
+            "coeficiente_variacao_pct": round(
+                100 * desvio / estatisticas["media"], 2
+            )
+            if desvio is not None and estatisticas["media"]
+            else None,
+        }
+        unidade = _produto_dict(codigo)["unidade"]
+        if quantidade_informada is not None:
+            quantidade_mes_ok = _numero_positivo(
+                "quantidade_mes", quantidade_informada, 100000
+            )
+            origem_premissa = "quantidade mensal informada na consulta"
+        elif codigo == "glp_p13":
+            quantidade_mes_ok = 1.0
+            origem_premissa = "premissa declarada: 1 botijão por mês"
+        else:
+            quantidade_mes_ok = 4 * tanque
+            origem_premissa = (
+                "premissa declarada: 4 tanques por mês, no tamanho de "
+                "litros_tanque"
+            )
+        if len(linhas) < 2:
+            economia: dict[str, Any] | None = None
+            motivo_economia = (
+                "Só uma revenda pesquisada na cidade e semana; não há "
+                "dispersão nem economia potencial para estimar."
+            )
+        else:
+            da_mediana = estatisticas["mediana"] - estatisticas["minimo"]
+            economia = {
+                "do_mais_caro_para_o_mais_barato": {
+                    "diferenca_por_unidade_rs": round(diferenca, 3),
+                    "por_tanque_rs": (
+                        None if codigo == "glp_p13"
+                        else round(diferenca * tanque, 2)
+                    ),
+                    "por_mes_rs": round(diferenca * quantidade_mes_ok, 2),
+                },
+                "da_mediana_para_o_mais_barato": {
+                    "diferenca_por_unidade_rs": round(da_mediana, 3),
+                    "por_tanque_rs": (
+                        None if codigo == "glp_p13"
+                        else round(da_mediana * tanque, 2)
+                    ),
+                    "por_mes_rs": round(da_mediana * quantidade_mes_ok, 2),
+                },
+                "premissas": {
+                    "litros_tanque": tanque if codigo != "glp_p13" else None,
+                    "quantidade_mes": quantidade_mes_ok,
+                    "unidade": unidade,
+                    "origem": origem_premissa,
+                },
+                "aviso": (
+                    "Economia potencial bruta entre preços coletados, sem "
+                    "custo de deslocamento, tempo ou diferença de serviço; "
+                    "o posto mais barato é o mais barato entre os "
+                    "pesquisados na semana."
+                ),
+            }
+            motivo_economia = None
+        cruzamentos = {
+            posto["cnpj"]: posto["cruzamento_sugerido"]
+            for posto in (mais_barato, mais_caro)
+        }
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            **estatisticas,
+            "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+            "dispersao": dispersao,
+            "posto_mais_barato": mais_barato,
+            "posto_mais_caro": mais_caro,
+            "economia_potencial": economia,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "A diferença entre extremos é sensível a um posto fora da "
+                "curva; a amplitude interquartil mostra a dispersão da "
+                "metade central dos preços pesquisados."
+            ),
+            "fonte": _fonte(semana_usada, linhas),
+        }
+        if motivo_economia:
+            resposta["motivo_sem_economia"] = motivo_economia
+        alertas = _alertas_amostra(len(linhas))
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+def bandeira_vs_branca(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    semana: str | None = None,
+    amostra_minima: int = AMOSTRA_PEQUENA,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Bandeira branca contra bandeiradas, e preço por bandeira, no recorte."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        amostra_minima_ok = _validar_amostra_minima(amostra_minima)
+        recorte, codigo_ibge, uf_recorte = _recorte(cidade, uf)
+        semana_pedida = _resolver_semana(base, semana)
+        semana_usada, linhas = _linhas(
+            base, produto=codigo, semana=semana_pedida,
+            codigo_ibge=codigo_ibge, uf=uf_recorte,
+        )
+        total = len(linhas)
+
+        def resumo_grupo(grupo: list[dict[str, Any]]) -> dict[str, Any] | None:
+            if not grupo:
+                return None
+            return {
+                **_resumo_grupo(grupo, amostra_minima_ok),
+                "participacao_amostra_pct": round(100 * len(grupo) / total, 2),
+                "posto_mais_barato": _posto_mais_barato(grupo),
+            }
+
+        branca = [linha for linha in linhas if linha["bandeira_branca"]]
+        bandeiradas = [linha for linha in linhas if not linha["bandeira_branca"]]
+        resumo_branca = resumo_grupo(branca)
+        resumo_bandeiradas = resumo_grupo(bandeiradas)
+        falhas_parciais: list[str] = []
+        alertas: list[str] = []
+        if resumo_branca and resumo_bandeiradas:
+            diferenca_media = resumo_branca["media"] - resumo_bandeiradas["media"]
+            comparacao: dict[str, Any] | None = {
+                "diferenca_media_branca_menos_bandeiradas": _diferenca(
+                    resumo_branca["media"], resumo_bandeiradas["media"]
+                ),
+                "diferenca_mediana_branca_menos_bandeiradas": _diferenca(
+                    resumo_branca["mediana"], resumo_bandeiradas["mediana"]
+                ),
+                "diferenca_minimo_branca_menos_bandeiradas": _diferenca(
+                    resumo_branca["minimo"], resumo_bandeiradas["minimo"]
+                ),
+                "leitura": (
+                    "branca_mais_barata_na_media"
+                    if diferenca_media < 0
+                    else "bandeiradas_mais_baratas_na_media"
+                    if diferenca_media > 0
+                    else "medias_iguais"
+                ),
+                "confianca_amostra": (
+                    "adequada"
+                    if len(branca) >= amostra_minima_ok
+                    and len(bandeiradas) >= amostra_minima_ok
+                    else "baixa_amostra_pequena"
+                ),
+            }
+            if comparacao["confianca_amostra"] != "adequada":
+                alertas.append(
+                    "Um dos grupos tem amostra menor que "
+                    f"{amostra_minima_ok} (branca: {len(branca)}, "
+                    f"bandeiradas: {len(bandeiradas)}); a diferença é "
+                    "indicativa, não conclusão sobre bandeira."
+                )
+        else:
+            comparacao = None
+            faltante = "bandeira branca" if not branca else "bandeiradas"
+            falhas_parciais.append(
+                f"Sem revenda de {faltante} na amostra deste recorte e "
+                "semana; não há comparação para fazer."
+            )
+        por_chave: dict[str, list[dict[str, Any]]] = {}
+        for linha in linhas:
+            chave = normalizar_nome(linha["bandeira"]).upper()
+            por_chave.setdefault(chave, []).append(linha)
+        por_bandeira: list[dict[str, Any]] = []
+        for grupo in por_chave.values():
+            nomes: dict[str, int] = {}
+            for linha in grupo:
+                nomes[linha["bandeira"]] = nomes.get(linha["bandeira"], 0) + 1
+            nome = max(nomes, key=lambda item: nomes[item])
+            por_bandeira.append(
+                {
+                    "bandeira": nome,
+                    "bandeira_branca": all(
+                        bool(linha["bandeira_branca"]) for linha in grupo
+                    ),
+                    **_resumo_grupo(grupo, amostra_minima_ok),
+                    "participacao_amostra_pct": round(
+                        100 * len(grupo) / total, 2
+                    ),
+                    "posto_mais_barato": _posto_mais_barato(grupo),
+                }
+            )
+        por_bandeira.sort(key=lambda item: item["media"])
+        posicao = 0
+        for item in por_bandeira:
+            if item["elegivel_ranking"]:
+                posicao += 1
+                item["posicao_ranking"] = posicao
+            else:
+                item["posicao_ranking"] = None
+        fora_ranking = [
+            item["bandeira"]
+            for item in por_bandeira
+            if not item["elegivel_ranking"]
+        ]
+        if fora_ranking:
+            alertas.append(
+                "Bandeiras fora do ranking por amostra menor que "
+                f"{amostra_minima_ok}: " + ", ".join(fora_ranking) + "."
+            )
+        alertas.extend(_alertas_amostra(total))
+        cruzamentos: dict[str, dict[str, Any]] = {}
+        for resumo in (resumo_branca, resumo_bandeiradas):
+            if resumo:
+                posto = resumo["posto_mais_barato"]
+                cruzamentos[posto["cnpj"]] = posto["cruzamento_sugerido"]
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            "amostra_minima_ranking": amostra_minima_ok,
+            "amostra_postos": total,
+            "bandeira_branca": resumo_branca,
+            "bandeiradas": resumo_bandeiradas,
+            "comparacao": comparacao,
+            "por_bandeira": por_bandeira,
+            "falhas_parciais": falhas_parciais,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "Bandeira é a marca declarada na fonte e não mede qualidade "
+                "de combustível ou atendimento. Em recorte amplo, a "
+                "composição de cidades e postos de cada grupo pode explicar "
+                "parte da diferença."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[linha["data_coleta"] for linha in linhas],
+                amostra=total,
+                metodo=METODO_COMPARACAO,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
         return resposta
 
     return _com_base(caminho_base, consultar)

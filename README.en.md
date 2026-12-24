@@ -8,8 +8,9 @@ source, survey week and the station's CNPJ (tax ID).**
 An MCP (Model Context Protocol) server in Python that turns Brazil's ANP
 weekly fuel price survey (Levantamento de Preços de Combustíveis) — today a
 set of weekly CSV downloads — into plain-language questions: current price by
-city, cheapest stations, ethanol or gasoline, the LPG canister price, history
-and weekly change.
+city, cheapest stations, ethanol or gasoline, the LPG canister price, history,
+weekly change, city comparisons, state-capital rankings, local price
+dispersion and unbranded versus branded stations.
 
 **No key, no sign-up, no cost to use:** the source is open data and the server
 asks for no credential at all.
@@ -24,8 +25,11 @@ other people find it.
 
 ## Project status and validation
 
-**Version 0.1.0 (2026-12-24)**, the first MVP release: weekly pipeline, six
-tools over stdio and a `fonte` (source) block in every answer.
+**Version 0.2.0 (2026-12-24)**: weekly pipeline, eleven tools over stdio —
+including history with monthly aggregates, combined tools and the
+government-versus-pump comparison — and a `fonte` (source) block in every
+answer. Dedicated comparisons and rankings (roadmap item 6) are implemented
+in the current, still unreleased code.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -102,12 +106,15 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: the six MVP tools (`preco_atual`, `postos_mais_baratos`,
-`etanol_ou_gasolina`, `botijao_glp`, `consultar_posto_cnpj`,
-`cobertura_e_metodologia`) plus, in the current unreleased code, history and
+Tools: fifteen in the current code — the six MVP tools, history and
 combined tools (`historico_preco`, `variacao_semana`, `dossie_posto`,
-`raio_x_cidade`, `preco_governo_vs_bomba`) and three ready-made prompts — see
-the [Portuguese README](README.md) for the full table. Run
+`raio_x_cidade`, `preco_governo_vs_bomba`, published in 0.2.0) and the
+comparison tools (`comparar_cidades`, `ranking_ufs_capitais`,
+`dispersao_local`, `bandeira_vs_branca`, still unreleased) — plus three
+ready-made prompts. See the [Portuguese README](README.md) for the full
+table. In comparison rankings, a slice with fewer prices than the declared
+minimum sample (5 by default) stays out of the ranking, flagged and without
+a position. Run
 `preco-na-bomba-atualizar --historico-meses 24` once to load the official
 monthly files: recent weeks stay as station-level detail, older months as
 monthly aggregates.

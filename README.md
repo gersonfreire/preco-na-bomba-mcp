@@ -10,7 +10,9 @@ com fonte, semana de coleta e CNPJ do posto.**
 Servidor MCP (Model Context Protocol) em Python que traduz o Levantamento de
 Preços de Combustíveis (LPC) da ANP — hoje arquivos CSV semanais para download —
 em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
-etanol ou gasolina, preço do botijão de GLP, histórico e variação da semana.
+etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
+comparação entre cidades, rankings de capitais e UFs, dispersão local e
+bandeira branca contra bandeiradas.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
 o servidor não pede credencial nenhuma.
@@ -25,11 +27,12 @@ outras pessoas a encontrá-lo.
 
 ## Estado do projeto e validação
 
-**Versão publicada 0.2.0 (24/12/2026)**, a primeira do MVP: pipeline semanal,
-seis ferramentas via stdio e bloco `fonte` em toda resposta. No código atual,
-ainda não lançado, entraram o histórico com agregados mensais e as
-ferramentas combinadas (itens 5 e 7 do [ROADMAP.md](ROADMAP.md)), com testes
-sem internet sobre base sintética gerada pelo próprio pipeline.
+**Versão publicada 0.2.0 (24/12/2026)**: pipeline semanal, onze ferramentas
+via stdio — incluindo histórico com agregados mensais, combinadas e a
+comparação governo × bomba — e bloco `fonte` em toda resposta. No código
+atual, ainda não lançado, entraram as comparações e rankings dedicados
+(item 6 do [ROADMAP.md](ROADMAP.md)), com testes sem internet sobre base
+sintética gerada pelo próprio pipeline.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -54,7 +57,7 @@ sem internet sobre base sintética gerada pelo próprio pipeline.
 
 ## Ferramentas
 
-Onze ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
+Quinze ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
@@ -71,6 +74,10 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
 | `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
 | `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
+| `comparar_cidades` | Duas ou mais cidades lado a lado na mesma semana, com diferença e amostra de cada uma |
+| `ranking_ufs_capitais` | Ranking por capitais e/ou UFs, com extremos e a posição da cidade pedida |
+| `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
+| `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 
 Três roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha
 cidade", "Raio-X da minha cidade" e "Investigar um posto pelo CNPJ" (este
@@ -90,8 +97,13 @@ dado. Amostra pequena vem sinalizada em `alertas`.
 - "Como o diesel S10 evoluiu em Curitiba no último ano?"
 - "Onde a gasolina mais subiu esta semana?"
 - "O governo pagou mais caro que o preço da bomba?"
+- "Gasolina em São Paulo, Rio e Belo Horizonte: onde está mais barata?"
+- "Qual capital tem a gasolina mais cara do país?"
+- "Posto sem bandeira é mais barato em Recife?"
 
-Comparações e rankings dedicados e exportação seguem no
+Nos rankings de comparação, recorte com amostra menor que a mínima
+declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
+sem posição — amostra pequena não vira manchete. Exportação segue no
 [ROADMAP.md](ROADMAP.md).
 
 ## Limites honestos

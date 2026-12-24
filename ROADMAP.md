@@ -21,15 +21,14 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 6. Comparações e rankings (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`, `bandeira_vs_branca`) | Recurso | 4 | 2 |
-| 2 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
-| 3 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
-| 4 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 1 | 8. Exportação Markdown/CSV | Recurso | 3 | 2 |
+| 2 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
+| 3 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
 
 Em resumo: fonte provada, fundação e MVP publicados com a citação mútua;
-histórico, combinadas e a comparação governo × bomba implementados no código
-atual, ainda não lançados. Restam comparações dedicadas, exportação, Docker
-e a validação em clientes de verdade.
+histórico, combinadas e a comparação governo × bomba publicados na 0.2.0;
+comparações e rankings dedicados implementados no código atual, ainda não
+lançados. Restam exportação, Docker e a validação em clientes de verdade.
 
 ## Itens, em ordem
 
@@ -68,23 +67,27 @@ e a validação em clientes de verdade.
 5. **Histórico e variação** — valor 4, complexidade 3, recurso. Série semanal
    recente e agregado mensal; maiores altas e quedas. Pronto quando: a
    variação confere com as semanas individuais e o método está documentado.
-   *(Implementado em 24/12/2026, ainda não lançado: ingestão dos arquivos
-   mensais oficiais desde 2023-01, detalhe retido por 52 semanas e
-   agregados mensais antes do corte; `historico_preco` e `variacao_semana`
-   com testes sem internet e método em
+   *(Concluído na 0.2.0, 24/12/2026: ingestão dos arquivos mensais oficiais
+   desde 2023-01, detalhe retido por 52 semanas e agregados mensais antes
+   do corte; `historico_preco` e `variacao_semana` com testes sem internet
+   e método em
    [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md).)*
 6. **Comparações e rankings** — valor 4, complexidade 2, recurso. As quatro
    ferramentas de comparação sobre a mesma base. Pronto quando: amostras
    pequenas são sinalizadas em vez de ranqueadas como se fossem censo.
+   *(Implementado em 24/12/2026, ainda não lançado: `comparar_cidades`,
+   `ranking_ufs_capitais`, `dispersao_local` e `bandeira_vs_branca` na mesma
+   semana, com amostra mínima declarada para entrar em ranking, recortes
+   pequenos listados sem posição, falha parcial declarada e testes sem
+   internet.)*
 7. **Combinadas e roteiros** — valor 4, complexidade 3, recurso.
    `dossie_posto` com `cruzamento_sugerido`, `raio_x_cidade` e os roteiros
    prontos ("Etanol ou gasolina na minha cidade", "Raio-X da minha cidade",
    "Investigar um posto pelo CNPJ"). Pronto quando: falha parcial aparece
    declarada e o cruzamento pelo CNPJ funciona com os dois conectores
-   instalados. *(Implementado em 24/12/2026, ainda não lançado, com falha
-   parcial declarada e os três roteiros registrados; o cruzamento com os
-   dois conectores instalados ainda não foi testado em cliente de verdade,
-   item 12.)*
+   instalados. *(Concluído na 0.2.0, 24/12/2026, com falha parcial declarada
+   e os três roteiros registrados; o cruzamento com os dois conectores
+   instalados ainda não foi testado em cliente de verdade, item 12.)*
 8. **Exportação Markdown/CSV** — valor 3, complexidade 2, recurso. No padrão
    do irmão, com fonte dentro do conteúdo. Pronto quando: o raio-X exportado
    cola direto num documento com fonte e semana.
@@ -95,7 +98,7 @@ e a validação em clientes de verdade.
     comparação mercado × Estado com critérios de comparabilidade escritos e
     recusa explícita quando não comparável. Pronto quando: casos comparáveis
     e não comparáveis têm testes e a resposta nunca força um número.
-    *(Implementado em 24/12/2026, ainda não lançado: o preço unitário do
+    *(Concluído na 0.2.0, 24/12/2026: o preço unitário do
     contrato é informado por quem consulta — nenhum servidor chama o outro —
     e os critérios e recusas estão em
     [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md), com
@@ -124,5 +127,7 @@ e a validação em clientes de verdade.
   do irmão (testes, PyPI com atestação e SBOM, Dependabot, Scorecard).
 - **0.1.1 (24/12/2026)**: publicação completa nos três lugares e citação
   mútua com o irmão — itens 4 e 11 concluídos.
-- Histórico agregado, combinadas, roteiros e `preco_governo_vs_bomba`
-  implementados em 24/12/2026, ainda não lançados — itens 5, 7 e 10.
+- **0.2.0 (24/12/2026)**: histórico agregado, combinadas, roteiros e
+  `preco_governo_vs_bomba` publicados — itens 5, 7 e 10 concluídos.
+- Comparações e rankings dedicados implementados em 24/12/2026, ainda não
+  lançados — item 6.

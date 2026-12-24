@@ -1,6 +1,6 @@
 """Servidor MCP dos preços de combustíveis e GLP do levantamento semanal da ANP.
 
-Expõe as ferramentas do MVP, do histórico e das combinadas sobre a base SQLite
+Expõe as ferramentas do MVP, do histórico, das comparações e das combinadas sobre a base SQLite
 gerada pelo pipeline de ingestão. A lógica de consulta vive em
 `consultas.py`; aqui ficam só as descrições e o transporte stdio. Nada aqui
 inventa preço: sem base gerada, cada ferramenta diz isso e como gerar.
@@ -23,8 +23,9 @@ from .config import Config
 INSTRUCOES = """\
 Consulta os preços de combustíveis e do botijão de GLP P13 do Levantamento de
 Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
-etanol ou gasolina, botijão, histórico e variação, dossiê do posto, raio-X da
-cidade e a comparação governo × bomba com recusa quando não comparável.
+etanol ou gasolina, botijão, histórico e variação, comparação entre cidades,
+rankings de capitais e UFs, dispersão local, bandeira branca contra
+bandeiradas, dossiê do posto, raio-X da cidade e a comparação governo × bomba com recusa quando não comparável.
 
 Como usar:
 - Os dados são uma amostra semanal da ANP em cerca de 459 localidades, não um
@@ -35,7 +36,8 @@ Como usar:
   Toda resposta traz o bloco "fonte" com semana, datas de coleta, tamanho da
   amostra e limitações. Cite a fonte a partir dele ao apresentar um número.
 - Médias e medianas são simples, sem peso por volume vendido. Amostra
-  pequena vem sinalizada em "alertas".
+  pequena vem sinalizada em "alertas" e fica fora dos rankings de
+  comparação, que declaram a amostra mínima usada.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -327,6 +329,103 @@ def preco_governo_vs_bomba(
         impostos_incluidos=impostos_incluidos,
         fonte_governo=fonte_governo,
         caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="comparar_cidades",
+    description=(
+        "Compara de 2 a 10 cidades no mesmo produto e semana: média, mediana, amostra, "
+        "diferença para a menor média e posto mais barato com CNPJ. Ranking só com amostra "
+        "mínima; cidade pequena ou sem dado vem sinalizada. Use para 'gasolina em São Paulo, "
+        "Rio e Belo Horizonte: onde está mais barata?'. Exemplo: comparar Vitória e Curitiba."
+    ),
+    annotations=LEITURA,
+)
+def comparar_cidades(
+    produto: str,
+    cidades: list[str],
+    semana: str | None = None,
+    amostra_minima: int = 5,
+) -> dict[str, Any]:
+    return consultas.comparar_cidades(
+        produto, cidades, semana=semana, amostra_minima=amostra_minima,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="ranking_ufs_capitais",
+    description=(
+        "Ranking de um produto por capitais, por UFs ou ambos, na mesma semana, com extremos "
+        "e a posição da cidade pedida. Recorte com amostra pequena fica fora do ranking e "
+        "vem listado sem posição. Use para 'qual capital tem a gasolina mais cara?'. "
+        "Exemplo: ranking de capitais com a posição de Vitória, ES."
+    ),
+    annotations=LEITURA,
+)
+def ranking_ufs_capitais(
+    produto: str,
+    recorte: str = "capitais",
+    cidade: str | None = None,
+    uf: str | None = None,
+    limite: int = 5,
+    semana: str | None = None,
+    amostra_minima: int = 5,
+) -> dict[str, Any]:
+    return consultas.ranking_ufs_capitais(
+        produto, recorte=recorte, cidade=cidade, uf=uf, limite=limite,
+        semana=semana, amostra_minima=amostra_minima,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="dispersao_local",
+    description=(
+        "Dispersão de preço numa cidade: posto mais barato e mais caro com CNPJ, diferença "
+        "em R$ e %, quartis e economia potencial por tanque e por mês, com premissas "
+        "declaradas. Use para 'vale a pena procurar posto em Goiânia?'. Não promete economia "
+        "líquida de deslocamento. Exemplo: dispersão da gasolina em Vitória, ES."
+    ),
+    annotations=LEITURA,
+)
+def dispersao_local(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    litros_tanque: float = 40,
+    litros_mes: float | None = None,
+    quantidade_mes: float | None = None,
+    semana: str | None = None,
+) -> dict[str, Any]:
+    return consultas.dispersao_local(
+        produto, cidade, uf=uf, litros_tanque=litros_tanque,
+        litros_mes=litros_mes, quantidade_mes=quantidade_mes, semana=semana,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="bandeira_vs_branca",
+    description=(
+        "Bandeira branca contra bandeiradas na cidade, na UF ou no Brasil: média, mediana, "
+        "mínimo, amostra de cada grupo, preço por bandeira e posto mais barato com CNPJ. "
+        "Grupo pequeno vem sinalizado. Use para 'posto sem bandeira é mais barato em Recife?'. "
+        "Exemplo: bandeira branca em São Paulo, SP."
+    ),
+    annotations=LEITURA,
+)
+def bandeira_vs_branca(
+    produto: str,
+    cidade: str | None = None,
+    uf: str | None = None,
+    semana: str | None = None,
+    amostra_minima: int = 5,
+) -> dict[str, Any]:
+    return consultas.bandeira_vs_branca(
+        produto, cidade=cidade, uf=uf, semana=semana,
+        amostra_minima=amostra_minima, caminho_base=_caminho_base(),
     )
 
 

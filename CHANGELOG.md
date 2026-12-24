@@ -8,6 +8,21 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Comparações e rankings dedicados (ROADMAP, item 6): `comparar_cidades`
+  (2 a 10 cidades na mesma semana, diferença para a menor média, falha
+  parcial declarada e posto mais barato com `cruzamento_sugerido`),
+  `ranking_ufs_capitais` (capitais, UFs ou ambos, extremos e posição da
+  cidade pedida), `dispersao_local` (extremos com CNPJ, quartis e economia
+  potencial por tanque e por mês, com premissas declaradas) e
+  `bandeira_vs_branca` (branca contra bandeiradas e preço por bandeira, na
+  cidade, na UF ou no Brasil). Nos rankings, recorte com amostra menor que
+  a mínima declarada (5 preços, por padrão) fica fora do ranking, listado
+  e sinalizado, sem posição. Total: 15 ferramentas e 3 roteiros.
+
+## [0.2.0] - 2026-12-24
+
+### Adicionado
+
 - Histórico mais longo (ROADMAP, item 5): ingestão dos arquivos mensais
   oficiais da ANP (`--historico-meses` ou `--historico-desde/--historico-ate`,
   desde 2023-01), com deduplicação da sobreposição com a janela semanal,
@@ -34,19 +49,6 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   chama o outro; o preço do contrato é declarado como informado, não
   verificado aqui. Método e critérios em
   `docs/historico-e-combinadas.md`.
-
-## [0.2.0] - 2026-12-24
-
-### Adicionado
-
-- Histórico desde 2023: ingestão dos arquivos mensais oficiais da ANP, detalhe
-  por revenda nas 52 semanas mais recentes e agregados mensais antes disso.
-  Novas ferramentas `historico_preco` e `variacao_semana`; variações semanal,
-  mensal e anual em `preco_atual` e `botijao_glp`.
-- Ferramentas combinadas `dossie_posto`, `raio_x_cidade` e
-  `preco_governo_vs_bomba`, esta com critérios escritos de comparabilidade e
-  recusa explícita quando a comparação não é justa. Três roteiros de uso.
-  Total: 11 ferramentas e 3 roteiros.
 
 ## [0.1.1] - 2026-12-24
 
@@ -99,5 +101,7 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.2.0
+[0.1.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.1
 [0.1.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.0

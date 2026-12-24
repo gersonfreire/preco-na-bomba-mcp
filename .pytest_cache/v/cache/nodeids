@@ -1,4 +1,12 @@
 [
+  "tests/test_comparacoes_rankings.py::test_bandeira_vs_branca_cidade_e_por_bandeira",
+  "tests/test_comparacoes_rankings.py::test_bandeira_vs_branca_uf_sem_grupo_e_brasil",
+  "tests/test_comparacoes_rankings.py::test_comparar_cidades_falha_parcial_e_erros",
+  "tests/test_comparacoes_rankings.py::test_comparar_cidades_mesma_semana_e_ranking_so_elegivel",
+  "tests/test_comparacoes_rankings.py::test_dispersao_amostra_pequena_e_unica",
+  "tests/test_comparacoes_rankings.py::test_dispersao_local_extremos_quartis_e_economia",
+  "tests/test_comparacoes_rankings.py::test_ranking_capitais_e_ufs_com_posicao_da_cidade",
+  "tests/test_comparacoes_rankings.py::test_ranking_cidade_capital_elegivel_e_recorte_invalido",
   "tests/test_config.py::test_padrao_sem_variaveis",
   "tests/test_config.py::test_porta_invalida_cai_no_padrao",
   "tests/test_config.py::test_variaveis_do_ambiente",

@@ -18,6 +18,10 @@ FERRAMENTAS = {
     "dossie_posto",
     "raio_x_cidade",
     "preco_governo_vs_bomba",
+    "comparar_cidades",
+    "ranking_ufs_capitais",
+    "dispersao_local",
+    "bandeira_vs_branca",
 }
 
 ROTEIROS = {
@@ -62,4 +66,4 @@ def test_descricoes_ricas_com_teto() -> None:
         assert "Use para" in descricao or "Use quando" in descricao
         assert "Exemplo:" in descricao
         assert len(descricao) <= 400
-    assert sum(len(f.description or "") for f in ferramentas) <= 4_400
+    assert sum(len(f.description or "") for f in ferramentas) <= 6_000
