@@ -27,6 +27,13 @@ If this project is useful to you, **please give the GitHub repository a star**:
 It is quick, costs nothing and helps other people find the project — and lets the maintainer
 know it is being used.
 
+For people who use the connector and never come here, the server includes this request once
+per session — on the fifth successful response, in a separate field (`apoio_ao_projeto`),
+outside the data and the `fonte` audit block, and never inside a Markdown or CSV export.
+Whether it reaches the person depends on the client passing it along, which has not yet been
+verified in real clients (roadmap item 12). Operators who do not want it can turn it off with
+`PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
+
 ## Project status and validation
 
 **Version 0.5.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —

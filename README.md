@@ -29,6 +29,13 @@ Se este projeto for útil para você, **dê uma estrela no repositório no GitHu
 É rápido, não custa nada e ajuda outras pessoas a encontrar o projeto — e quem mantém a saber
 que ele está sendo usado.
 
+Para quem usa pelo conector e nunca passa por aqui, o servidor inclui esse pedido uma única vez
+por sessão — na quinta resposta com sucesso, num campo separado (`apoio_ao_projeto`), fora dos
+dados e do bloco `fonte`, e nunca dentro de uma exportação em Markdown ou CSV. A exibição à
+pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado nos clientes reais
+(item 12 do [ROADMAP.md](ROADMAP.md)). Quem opera o servidor ou não quer o aviso desliga com
+`PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
+
 ## Estado do projeto e validação
 
 **Versão 0.5.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
@@ -245,6 +252,7 @@ Variáveis de ambiente (nenhuma obrigatória):
 | Variável | Uso |
 |---|---|
 | `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
+| `PRECO_NA_BOMBA_PEDIDO_ESTRELA` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
 | `MCP_TRANSPORT` | `stdio` (padrão); `http` protegido ainda não entrou (item 3) |
 | `PORT` | Porta do modo HTTP (padrão 8000) |
 

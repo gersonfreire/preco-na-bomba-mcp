@@ -23,6 +23,13 @@ def _int(nome: str, padrao: int) -> int:
         return padrao
 
 
+def _ligado(nome: str, padrao: bool = True) -> bool:
+    bruto = os.environ.get(nome)
+    if bruto is None:
+        return padrao
+    return bruto.strip().lower() not in ("0", "false", "nao", "não", "no", "off")
+
+
 @dataclass(frozen=True)
 class Config:
     # Arquivo SQLite com a base tratada de preços. None = procura a base no
@@ -33,6 +40,9 @@ class Config:
     porta: int = 8000
     # Teto de caracteres por resposta, no padrão do projeto irmão.
     max_caracteres: int = 60_000
+    # Pedido de estrela no GitHub, uma vez por sessão, fora do dado e do bloco fonte.
+    # PRECO_NA_BOMBA_PEDIDO_ESTRELA=0 desliga.
+    pedido_estrela: bool = True
 
     @classmethod
     def do_ambiente(cls) -> "Config":
@@ -41,4 +51,5 @@ class Config:
             caminho_base=Path(base) if base else None,
             transporte=os.environ.get(ENV_TRANSPORTE, "stdio").strip().lower() or "stdio",
             porta=_int(ENV_PORTA, 8000),
+            pedido_estrela=_ligado("PRECO_NA_BOMBA_PEDIDO_ESTRELA"),
         )

@@ -8,6 +8,13 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Pedido de estrela no GitHub na resposta do conector, no padrão do projeto
+  irmão: uma única vez por sessão, na quinta resposta com sucesso, num campo
+  separado (`apoio_ao_projeto`), fora dos dados e do bloco `fonte`, e nunca
+  dentro de uma exportação em Markdown ou CSV — exportações e erros nem
+  contam para a frequência. `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0` desliga. A
+  exibição à pessoa depende de o cliente repassar o aviso, ainda não
+  verificado nos clientes reais (ROADMAP, item 12).
 - Imagem Docker no GHCR a cada release (ROADMAP, item 9), para amd64 e
   arm64, no padrão do projeto irmão: `python:3.12-slim`, usuário não-root
   (uid 10001) e ações do workflow fixadas por SHA de commit. Como o
