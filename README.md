@@ -38,7 +38,7 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 
 ## Estado do projeto e validação
 
-**Versão 0.5.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
+**Versão 0.6.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
 stdio — incluindo histórico com agregados mensais, combinadas, a comparação
 governo × bomba, as comparações e rankings dedicados e a exportação
 Markdown/CSV — e bloco `fonte` em toda resposta. No código atual, ainda

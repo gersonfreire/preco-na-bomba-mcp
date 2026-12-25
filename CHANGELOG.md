@@ -23,6 +23,16 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   num volume montado em `/dados` (a imagem já define
   `PRECO_NA_BOMBA_BASE=/dados/precos.db`), como documentado nos READMEs.
 
+## [0.6.0] - 2026-12-25
+
+### Adicionado
+
+- Pedido de estrela no GitHub na resposta do conector: uma única vez por
+  sessão, na quinta resposta com sucesso, num campo separado
+  (`apoio_ao_projeto`), fora dos dados e do bloco `fonte`, e nunca dentro
+  de uma exportação em Markdown ou CSV. `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`
+  desliga.
+
 ## [0.5.0] - 2026-12-24
 
 ### Adicionado
