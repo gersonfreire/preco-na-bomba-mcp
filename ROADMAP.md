@@ -20,15 +20,20 @@ cidade fora da amostra recebe explicação, não erro seco.
 ## Tabela de prioridade
 
 | Ordem | Item | Tipo | Valor | Complexidade |
-|---|---|---|---|---|
-| 1 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+|---|---|---|---|
+| 1 | 13. Postos por bairro, rua ou trecho do endereço (issue #2) | Usabilidade | 4 | 2 |
+| 2 | 14. Cesta mensal de combustíveis da casa (issue #3) | Recurso | 4 | 3 |
+| 3 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
+| 4 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 5 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
+| 6 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: fonte provada, fundação e MVP publicados com a citação mútua;
-histórico, combinadas e a comparação governo × bomba publicados na 0.2.0;
-comparações e rankings dedicados publicados na 0.3.0; exportação
-Markdown/CSV publicada na 0.4.0; imagem Docker no GHCR implementada no
-código atual, ainda não lançada. Resta a validação em clientes de
-verdade.
+Em resumo: primeiro os postos por bairro e endereço, aproximação honesta
+do “perto de mim” que a fonte permite; em seguida a cesta mensal da casa e
+o vigia local de preço, que transformam preço semanal em decisão doméstica;
+depois a validação em clientes de verdade, o HTTP protegido e os arquivos
+semestrais anteriores a 2023, que alongam a série depois de conferido o
+schema.
 
 ## Itens, em ordem
 
@@ -100,9 +105,9 @@ verdade.
    volume e sobem o servidor stdio respondendo sobre ela. (O critério
    original citava `/health`, que é do modo HTTP do item 3, ainda não
    lançado; a base não vai embutida na imagem enquanto a licença da base
-   derivada não for confirmada.) *(Implementado em 24/12/2026, ainda não
-   lançado: `Dockerfile` no padrão do irmão — `python:3.12-slim`, usuário
-   não-root uid 10001, sem porta nem healthcheck HTTP —, workflow
+   derivada não for confirmada.) *(Concluído na 0.5.0, 24/12/2026:
+   `Dockerfile` no padrão do irmão — `python:3.12-slim`, usuário não-root
+   uid 10001, sem porta nem healthcheck HTTP —, workflow
    `.github/workflows/docker.yml` com ações fixadas por SHA de commit
    publicando amd64 e arm64 a cada release, e uso documentado nos dois
    READMEs, com a base gerada em volume por `preco-na-bomba-atualizar`.)*
@@ -125,6 +130,73 @@ verdade.
     data. Pronto quando: nenhuma configuração publicada promete cliente não
     testado.
 
+13. **Postos por bairro, rua ou trecho do endereço** (issue #2) — valor 4,
+    complexidade 2, usabilidade. A fonte não traz coordenadas e o CEP vem
+    sempre zerado, então não existe “perto de mim” oficial; mas o endereço
+    coletado permite filtrar e ordenar postos por trecho do endereço —
+    bairro, rua ou avenida — sem prometer distância nem geolocalização que a
+    fonte não tem. Parâmetro de trecho de endereço em `postos_mais_baratos`
+    e, se fizer sentido no desenho, em `preco_atual`, com busca sem acento e
+    sem diferença de maiúsculas; resposta declarando quantos postos da
+    cidade casaram com o trecho, quantos foram pesquisados na cidade e que o
+    recorte é textual, não geográfico; trecho sem correspondência devolve os
+    bairros/trechos mais frequentes entre os postos pesquisados da cidade
+    como sugestões, em vez de erro seco; amostra pequena sinalizada,
+    exportação e bloco `fonte` no padrão atual e exemplos nos dois READMEs.
+    Pronto quando: buscar um bairro conhecido devolve só postos cujo
+    endereço contém o trecho, ordenados por preço, com CNPJ e cruzamento
+    sugerido, nenhuma resposta fala em distância, raio ou “mais perto”, e
+    trecho sem correspondência devolve explicação e sugestões reais da
+    amostra.
+14. **Cesta mensal de combustíveis da casa** (issue #3) — valor 4,
+    complexidade 3, recurso. As ferramentas respondem preço por produto e
+    paridade etanol × gasolina, mas a pergunta doméstica é quanto sai do
+    bolso por mês, somando o carro e o botijão, e quanto isso muda entre
+    cidades ou entre etanol e gasolina. Calculadora de cesta mensal com
+    premissas explícitas e editáveis — cidade, quilômetros por mês, consumo
+    do carro em km/l para gasolina e etanol e botijões por mês, com padrões
+    declarados —, usando preços da mesma semana e declarando a amostra de
+    cada produto. Cenários lado a lado (gasolina, etanol e, quando houver
+    amostra, GNV e diesel para consumo compatível), botijão somado à parte e
+    no total, preço usado por produto com escolha declarada entre mediana da
+    cidade e posto mais barato pesquisado, comparação opcional com outra
+    cidade na mesma semana e variação contra a semana anterior e o mesmo mês
+    do ano anterior quando houver série; falha parcial por produto sem
+    amostra, exportação Markdown/CSV e bloco `fonte` com semana, amostra e
+    premissas. Pronto quando: a conta confere à mão a partir dos preços e
+    premissas devolvidos, produto sem amostra sai do cenário com aviso e sem
+    preço estimado, e a resposta nunca recomenda combustível ou posto.
+15. **Vigia local de preço** (issue #4) — valor 4, complexidade 3, recurso.
+    Preço de combustível é decisão repetida: muita gente só quer saber quando
+    a gasolina da cidade cair abaixo de um valor, ou quando o botijão subir
+    além de outro. O servidor é local e não envia notificação por conta
+    própria, mas pode guardar limites definidos pela pessoa e conferir, a
+    cada consulta ou atualização da base, se algum foi cruzado desde a
+    última semana verificada. Ferramentas para criar, listar e apagar vigias
+    por produto e cidade ou UF, com limite de preço e direção (abaixo/acima),
+    guardadas em arquivo local configurável por variável de ambiente, fora
+    da base de preços; conferência explícita comparando cada vigia com a
+    semana vigente e com a última semana já conferida, sem repetir o mesmo
+    aviso a cada consulta e com opção de conferir sem marcar como visto;
+    limites honestos nos READMEs (sem notificação em segundo plano, sem
+    conta, sem dado saindo da máquina) e exportação da conferência em
+    Markdown/CSV com bloco `fonte`. Pronto quando: criar uma vigia,
+    atualizar a base com semana nova e conferir devolve o cruzamento uma
+    única vez, com preço, semana e amostra, vigia sem amostra é declarada, e
+    apagar o arquivo de vigias apaga tudo.
+3. **HTTP protegido (restante do item 3)** — valor 3, complexidade 4,
+   fundação. O servidor nasceu só via stdio; falta o modo HTTP protegido,
+   com autenticação e os mesmos cuidados do irmão, para quem quiser expor o
+   conector a outras pessoas. Pronto quando: o modo HTTP sobe protegido,
+   recusa acesso sem credencial e as ferramentas respondem igual ao stdio,
+   com a base local de quem opera.
+- **Arquivos semestrais anteriores a 2023** — valor 3, complexidade 4,
+  fundação. A série histórica começa nos arquivos mensais de 2023-01; os
+  arquivos semestrais anteriores alongam a série, depois de conferido o
+  schema deles contra o atual. Pronto quando: os arquivos semestrais entram
+  na ingestão com a mesma validação e deduplicação dos mensais, ou a
+  incompatibilidade fica registrada com o motivo.
+
 ## Já feito
 
 - Estrutura inicial do repositório e spike de validação da fonte ANP
@@ -145,5 +217,7 @@ verdade.
   item 6 concluído.
 - **0.4.0 (24/12/2026)**: exportação Markdown/CSV publicada — item 8
   concluído.
-- Imagem Docker no GHCR implementada em 24/12/2026, ainda não lançada —
-  item 9.
+- **0.5.0 (24/12/2026)**: imagem Docker publicada no GHCR a cada release —
+  item 9 concluído.
+- **0.6.0 (25/12/2026)**: pedido de estrela no GitHub na resposta do
+  conector, uma vez por sessão e desligável, no mesmo padrão do irmão.
