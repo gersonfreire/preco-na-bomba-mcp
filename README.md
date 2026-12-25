@@ -21,9 +21,13 @@ o servidor não pede credencial nenhuma.
 > Petróleo, Gás Natural e Biocombustíveis (ANP). Usa apenas os arquivos públicos
 > do levantamento semanal que a ANP disponibiliza.
 
-Se este projeto for útil para você, considere dar uma estrela no
-[repositório](https://github.com/gersonfreire/preco-na-bomba-mcp) — ajuda
-outras pessoas a encontrá-lo.
+## ⭐ Se você baixar ou usar, deixe uma estrela
+
+Se este projeto for útil para você, **dê uma estrela no repositório no GitHub**:
+<https://github.com/gersonfreire/preco-na-bomba-mcp>
+
+É rápido, não custa nada e ajuda outras pessoas a encontrar o projeto — e quem mantém a saber
+que ele está sendo usado.
 
 ## Estado do projeto e validação
 

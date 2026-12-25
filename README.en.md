@@ -19,9 +19,13 @@ asks for no credential at all.
 > Nacional do Petróleo, Gás Natural e Biocombustíveis). It only reads the
 > public files of ANP's weekly survey.
 
-If this project is useful to you, consider starring the
-[repository](https://github.com/gersonfreire/preco-na-bomba-mcp) — it helps
-other people find it.
+## ⭐ If you download or use it, please star the repository
+
+If this project is useful to you, **please give the GitHub repository a star**:
+<https://github.com/gersonfreire/preco-na-bomba-mcp>
+
+It is quick, costs nothing and helps other people find the project — and lets the maintainer
+know it is being used.
 
 ## Project status and validation
 
