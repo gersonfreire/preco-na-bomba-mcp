@@ -8,18 +8,13 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
-- Exportação Markdown/CSV (ROADMAP, item 8), no padrão do projeto irmão:
-  toda ferramenta aceita `formato="markdown"` (relatório com título,
-  parâmetros, fonte com semana de coleta e limitações, aviso de
-  parcialidade e tabelas por seção — o raio-X exportado cola direto num
-  documento) ou `formato="csv"` (planilha de números crus, vírgula
-  separadora e ponto decimal, fonte e aviso nas linhas `#` do topo e
-  coluna `secao` nas combinadas). Exportação parcial — falha parcial,
-  cidade sem dado, recorte excluído do ranking, lista cortada pelo limite
-  pedido ou série mais curta que a pedida — vem sinalizada no campo
-  `parcial` e dentro do próprio conteúdo; a recusa do
-  `preco_governo_vs_bomba` exporta os critérios sem número de diferença, e
-  erro de consulta exporta a explicação com a fonte.
+- Imagem Docker no GHCR a cada release (ROADMAP, item 9), para amd64 e
+  arm64, no padrão do projeto irmão: `python:3.12-slim`, usuário não-root
+  (uid 10001) e ações do workflow fixadas por SHA de commit. Como o
+  servidor é stdio, a imagem não expõe porta nem healthcheck HTTP, e não
+  embute a base de preços: a base é gerada com `preco-na-bomba-atualizar`
+  num volume montado em `/dados` (a imagem já define
+  `PRECO_NA_BOMBA_BASE=/dados/precos.db`), como documentado nos READMEs.
 
 ## [0.4.0] - 2026-12-24
 
@@ -121,7 +116,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.4.0
 [0.3.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.3.0
 [0.2.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.2.0
 [0.1.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.1.1

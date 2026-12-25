@@ -1,0 +1,15 @@
+.git
+.github
+tests
+docs
+scripts
+*.md
+!README.md
+__pycache__
+*.pyc
+.venv
+dist
+build
+*.egg-info
+dados
+*.db

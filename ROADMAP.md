@@ -21,14 +21,14 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|---|
-| 1 | 9. Imagem Docker no GHCR a cada release | Adoção | 3 | 2 |
-| 2 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 1 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
 
 Em resumo: fonte provada, fundação e MVP publicados com a citação mútua;
 histórico, combinadas e a comparação governo × bomba publicados na 0.2.0;
 comparações e rankings dedicados publicados na 0.3.0; exportação
-Markdown/CSV implementada no código atual, ainda não lançada. Restam Docker
-e a validação em clientes de verdade.
+Markdown/CSV publicada na 0.4.0; imagem Docker no GHCR implementada no
+código atual, ainda não lançada. Resta a validação em clientes de
+verdade.
 
 ## Itens, em ordem
 
@@ -90,14 +90,22 @@ e a validação em clientes de verdade.
    instalados ainda não foi testado em cliente de verdade, item 12.)*
 8. **Exportação Markdown/CSV** — valor 3, complexidade 2, recurso. No padrão
    do irmão, com fonte dentro do conteúdo. Pronto quando: o raio-X exportado
-   cola direto num documento com fonte e semana. *(Implementado em
-   24/12/2026, ainda não lançado: `formato="markdown"`/`"csv"` nas quinze
+   cola direto num documento com fonte e semana. *(Concluído na 0.4.0,
+   24/12/2026: `formato="markdown"`/`"csv"` nas quinze
    ferramentas, relatório por seções com fonte, semana e aviso de
    parcialidade dentro do conteúdo, CSV de números crus com coluna `secao`
    nas combinadas e testes sem internet, incluindo o raio-X exportado.)*
 9. **Imagem Docker no GHCR** — valor 3, complexidade 2, adoção. amd64 e arm64
-   a cada release, base de preços embutida ou baixada na subida. Pronto
-   quando: o comando do README sobe o servidor respondendo em `/health`.
+   a cada release. Pronto quando: os comandos do README geram a base num
+   volume e sobem o servidor stdio respondendo sobre ela. (O critério
+   original citava `/health`, que é do modo HTTP do item 3, ainda não
+   lançado; a base não vai embutida na imagem enquanto a licença da base
+   derivada não for confirmada.) *(Implementado em 24/12/2026, ainda não
+   lançado: `Dockerfile` no padrão do irmão — `python:3.12-slim`, usuário
+   não-root uid 10001, sem porta nem healthcheck HTTP —, workflow
+   `.github/workflows/docker.yml` com ações fixadas por SHA de commit
+   publicando amd64 e arm64 a cada release, e uso documentado nos dois
+   READMEs, com a base gerada em volume por `preco-na-bomba-atualizar`.)*
 10. **`preco_governo_vs_bomba`** — valor 5, complexidade 5, recurso. A
     comparação mercado × Estado com critérios de comparabilidade escritos e
     recusa explícita quando não comparável. Pronto quando: casos comparáveis
@@ -135,5 +143,7 @@ e a validação em clientes de verdade.
   `preco_governo_vs_bomba` publicados — itens 5, 7 e 10 concluídos.
 - **0.3.0 (24/12/2026)**: comparações e rankings dedicados publicados —
   item 6 concluído.
-- Exportação Markdown/CSV implementada em 24/12/2026, ainda não lançada —
-  item 8.
+- **0.4.0 (24/12/2026)**: exportação Markdown/CSV publicada — item 8
+  concluído.
+- Imagem Docker no GHCR implementada em 24/12/2026, ainda não lançada —
+  item 9.

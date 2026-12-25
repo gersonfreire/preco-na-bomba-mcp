@@ -29,10 +29,10 @@ outras pessoas a encontrá-lo.
 
 **Versão 0.4.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
 stdio — incluindo histórico com agregados mensais, combinadas, a comparação
-governo × bomba e as comparações e rankings dedicados — e bloco `fonte` em
-toda resposta. No código atual, ainda não lançado, entrou a exportação
-Markdown/CSV (item 8 do [ROADMAP.md](ROADMAP.md)), com testes sem internet
-sobre base sintética gerada pelo próprio pipeline.
+governo × bomba, as comparações e rankings dedicados e a exportação
+Markdown/CSV — e bloco `fonte` em toda resposta. No código atual, ainda
+não lançado, entrou a imagem Docker no GHCR (item 9 do
+[ROADMAP.md](ROADMAP.md)), no padrão do projeto irmão.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -155,6 +155,35 @@ nenhum dos dois responde sozinho:
 Toda resposta com posto ou revenda traz o bloco `cruzamento_sugerido` com o
 CNPJ e as consultas sugeridas no projeto irmão. Nenhum servidor chama o outro:
 quem cruza é o assistente, com os dois instalados.
+
+## Uso com Docker
+
+A cada release, uma imagem é publicada no GitHub Container Registry
+(`ghcr.io/gersonfreire/preco-na-bomba-mcp`, para amd64 e arm64), então não
+é preciso instalar Python. O servidor é stdio: o contêiner roda com `-i`,
+sem porta publicada.
+
+A imagem **não embute a base de preços** — a base derivada não é
+redistribuída enquanto a licença não for confirmada. Gere a base num
+volume, uma vez, e monte o mesmo volume ao subir o servidor:
+
+```bash
+# 1. Gerar (e, nas semanas seguintes, atualizar) a base no volume
+docker run --rm -v preco-na-bomba-dados:/dados \
+  ghcr.io/gersonfreire/preco-na-bomba-mcp:latest \
+  preco-na-bomba-atualizar --destino /dados/precos.db
+
+# 2. Servidor MCP via stdio, lendo a base do volume
+docker run --rm -i -v preco-na-bomba-dados:/dados \
+  ghcr.io/gersonfreire/preco-na-bomba-mcp:latest
+```
+
+A imagem já define `PRECO_NA_BOMBA_BASE=/dados/precos.db`. Para alongar a
+série na primeira carga, acrescente `--historico-meses 24` ao comando de
+atualização. Quem preferir montar uma pasta do hospedeiro no lugar do
+volume nomeado (`-v /caminho/para/dados:/dados`) precisa garantir escrita
+para o usuário do contêiner (uid 10001). Para construir localmente:
+`docker build -t preco-na-bomba-mcp .`
 
 ## Desenvolvimento
 

@@ -27,9 +27,10 @@ other people find it.
 
 **Version 0.4.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
 including history with monthly aggregates, combined tools, the
-government-versus-pump comparison and dedicated comparisons and rankings —
-and a `fonte` (source) block in every answer. Markdown/CSV export (roadmap
-item 8) is implemented in the current, still unreleased code.
+government-versus-pump comparison, dedicated comparisons and rankings and
+Markdown/CSV export — and a `fonte` (source) block in every answer. The
+Docker image on GHCR (roadmap item 9) is implemented in the current, still
+unreleased code.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -110,7 +111,7 @@ Tools: fifteen — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0) and the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
-`bandeira_vs_branca`, published in 0.4.0) — plus three ready-made prompts.
+`bandeira_vs_branca`, published in 0.3.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table. In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
@@ -123,6 +124,34 @@ content itself. Run
 `preco-na-bomba-atualizar --historico-meses 24` once to load the official
 monthly files: recent weeks stay as station-level detail, older months as
 monthly aggregates.
+
+## Running with Docker
+
+Each release publishes an image to the GitHub Container Registry
+(`ghcr.io/gersonfreire/preco-na-bomba-mcp`, amd64 and arm64), so no Python
+install is needed. The server speaks stdio: the container runs with `-i`
+and no published port.
+
+The image **does not embed the price database** — the derived base is not
+redistributed while its license is unconfirmed. Generate the database into
+a volume once, then mount the same volume when starting the server:
+
+```bash
+# 1. Generate (and, in later weeks, update) the database in the volume
+docker run --rm -v preco-na-bomba-dados:/dados \
+  ghcr.io/gersonfreire/preco-na-bomba-mcp:latest \
+  preco-na-bomba-atualizar --destino /dados/precos.db
+
+# 2. MCP server over stdio, reading the database from the volume
+docker run --rm -i -v preco-na-bomba-dados:/dados \
+  ghcr.io/gersonfreire/preco-na-bomba-mcp:latest
+```
+
+The image already sets `PRECO_NA_BOMBA_BASE=/dados/precos.db`. To load a
+longer series on the first run, add `--historico-meses 24` to the update
+command. If you bind-mount a host folder instead of the named volume, make
+sure the container user (uid 10001) can write to it. To build locally:
+`docker build -t preco-na-bomba-mcp .`
 
 ## License
 
