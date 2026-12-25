@@ -21,6 +21,14 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   `preco_governo_vs_bomba` exporta os critérios sem número de diferença, e
   erro de consulta exporta a explicação com a fonte.
 
+## [0.4.0] - 2026-12-24
+
+### Adicionado
+
+- Exportação Markdown/CSV nas 15 ferramentas: parâmetro `formato`, fonte
+  dentro do conteúdo nos dois formatos, parcialidade sinalizada e coluna
+  `secao` no CSV das combinadas.
+
 ## [0.3.0] - 2026-12-24
 
 ### Adicionado

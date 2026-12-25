@@ -25,7 +25,7 @@ other people find it.
 
 ## Project status and validation
 
-**Version 0.3.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
+**Version 0.4.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
 including history with monthly aggregates, combined tools, the
 government-versus-pump comparison and dedicated comparisons and rankings —
 and a `fonte` (source) block in every answer. Markdown/CSV export (roadmap
@@ -110,7 +110,7 @@ Tools: fifteen — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0) and the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
-`bandeira_vs_branca`, published in 0.3.0) — plus three ready-made prompts.
+`bandeira_vs_branca`, published in 0.4.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table. In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every

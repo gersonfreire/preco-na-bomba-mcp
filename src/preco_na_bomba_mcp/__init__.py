@@ -1,3 +1,3 @@
 """Servidor MCP dos preços de combustíveis e GLP do levantamento semanal da ANP."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
