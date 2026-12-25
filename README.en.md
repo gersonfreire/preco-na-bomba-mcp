@@ -25,7 +25,7 @@ other people find it.
 
 ## Project status and validation
 
-**Version 0.4.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
+**Version 0.5.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
 including history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings and
 Markdown/CSV export — and a `fonte` (source) block in every answer. The

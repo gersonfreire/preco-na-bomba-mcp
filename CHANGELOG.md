@@ -16,6 +16,14 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   num volume montado em `/dados` (a imagem já define
   `PRECO_NA_BOMBA_BASE=/dados/precos.db`), como documentado nos READMEs.
 
+## [0.5.0] - 2026-12-24
+
+### Adicionado
+
+- Imagem Docker publicada no GHCR a cada release
+  (`ghcr.io/gersonfreire/preco-na-bomba-mcp`), servidor stdio com `-i` e
+  base gerada em volume, sem base embutida na imagem.
+
 ## [0.4.0] - 2026-12-24
 
 ### Adicionado
