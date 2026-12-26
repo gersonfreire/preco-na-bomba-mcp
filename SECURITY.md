@@ -19,9 +19,12 @@ versão e o relato é creditado a quem o enviou, se essa pessoa quiser.
 
 ## Credenciais
 
-Este servidor não pede chave nem cadastro: a fonte é o levantamento público da
-ANP. Nunca inclua credenciais de outros serviços em código, issues, pull
-requests ou logs deste repositório.
+A fonte não pede chave nem cadastro: é o levantamento público da ANP. No
+modo HTTP opcional, quem opera o servidor pode exigir token de quem chama
+(`MCP_TOKENS_POR_USUARIO`, `MCP_TOKEN` ou `MCP_SEGREDO_URL`); esses valores
+são segredos de quem opera — gere-os aleatórios, guarde-os só no ambiente do
+servidor e nunca os inclua em código, issues, pull requests ou logs. O
+detalhe está em [docs/seguranca-http.md](docs/seguranca-http.md).
 
 ## Escopo
 

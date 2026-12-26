@@ -8,6 +8,23 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Modo HTTP protegido opcional (restante do item 3 do roadmap):
+  transporte `streamable-http` por `MCP_TRANSPORT=http` ou
+  `--transporte http`, sem mudar o padrão stdio. Token por usuário
+  (`MCP_TOKENS_POR_USUARIO=nome=token,outra=token`, arquivo de vigias
+  separado por pessoa e revogação individual), token compartilhado
+  (`MCP_TOKEN`) e/ou caminho secreto (`MCP_SEGREDO_URL`), exigidos como
+  `Authorization: Bearer` ou no caminho; fora da máquina local o servidor
+  se recusa a iniciar sem proteção, salvo
+  `MCP_PERMITIR_SEM_AUTENTICACAO=1`. Rota aberta `GET /health` (status,
+  versão e se a base está no lugar), limites declarados (1.000 sessões,
+  30 minutos de ociosidade, corpo de até 4 MiB, 100 tokens nomeados),
+  validação de Host/Origin por `MCP_ALLOWED_HOSTS`, máscara de
+  credenciais nos logs e documento de segurança do modo HTTP
+  (`docs/seguranca-http.md`), no padrão do projeto irmão. As vinte
+  ferramentas respondem igual ao stdio; ainda não testado numa conversa
+  completa dentro de um cliente HTTP de verdade.
+
 - Seção "Instalação e clientes" nos dois READMEs, com tabela de
   compatibilidade só de cliente testado: Codex (codex-cli
   0.164.0-alpha.9, 26/12/2026) reconheceu a configuração publicada e o

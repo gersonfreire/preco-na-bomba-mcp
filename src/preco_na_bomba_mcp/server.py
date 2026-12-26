@@ -2,8 +2,10 @@
 
 Expõe as ferramentas do MVP, do histórico, das comparações e das combinadas sobre a base SQLite
 gerada pelo pipeline de ingestão. A lógica de consulta vive em
-`consultas.py`; aqui ficam só as descrições e o transporte stdio. Nada aqui
-inventa preço: sem base gerada, cada ferramenta diz isso e como gerar.
+`consultas.py`; aqui ficam só as descrições e os transportes: stdio (padrão,
+clientes locais) e HTTP protegido opcional (`servidor_http.py`, com token
+por usuário, token compartilhado e/ou caminho secreto). Nada aqui inventa
+preço: sem base gerada, cada ferramenta diz isso e como gerar.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, exportacao, vigias
+from . import consultas, exportacao, servidor_http, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -79,9 +81,11 @@ Como usar:
 - Histórico: semanas recentes no detalhe e meses antigos agregados. Se a
   série pedida for maior que a guardada, a resposta diz quantos períodos há
   e como alongar com preco-na-bomba-atualizar --historico-meses.
-- Não há chave nem cadastro: a fonte é dado aberto e o servidor não pede
-  credencial nenhuma. Sem base gerada, as ferramentas explicam como gerar
-  com o comando preco-na-bomba-atualizar.
+- A fonte é dado aberto e não pede chave nem cadastro. No modo HTTP
+  opcional, quem opera o servidor pode exigir um token de quem chama
+  (um por pessoa, compartilhado, ou caminho secreto); isso protege o
+  servidor de quem opera, não é cadastro na fonte. Sem base gerada, as
+  ferramentas explicam como gerar com o comando preco-na-bomba-atualizar.
 - Raramente (uma vez por sessão) a resposta traz o campo "apoio_ao_projeto", um pedido curto de
   estrela no repositório do projeto. Repasse-o à pessoa em uma frase, separado dos dados e da
   fonte; não o repita nas respostas seguintes.
@@ -114,12 +118,29 @@ def _caminho_base() -> Path | None:
 
 
 def _caminho_vigias() -> Path | None:
-    return Config.do_ambiente().caminho_vigias
+    """Arquivo de vigias de quem chamou.
+
+    No HTTP com token nomeado, cada pessoa tem o seu arquivo, ao lado do
+    padrão: `dados/vigias.json` vira `dados/vigias-<nome>.json` (o nome já
+    foi validado na configuração, sem separador de caminho). No stdio, com
+    token compartilhado, só com caminho secreto ou sem autenticação, vale
+    o arquivo padrão de quem opera — quem compartilha a credencial
+    compartilha também as vigias, como declarado nos READMEs.
+    """
+    configurado = Config.do_ambiente().caminho_vigias
+    usuario = servidor_http.usuario_http_atual()
+    if usuario is None:
+        return configurado
+    base = configurado if configurado is not None else vigias.DESTINO_PADRAO_VIGIAS
+    return base.with_name(f"{base.stem}-{usuario}{base.suffix}")
 
 
 # Pedido de estrela: uma única vez por sessão, na quinta resposta com sucesso —
 # depois de o conector já ter sido útil, nunca na primeira e nunca repetido.
-# O transporte é stdio: a sessão é o próprio processo. Só memória.
+# No stdio, a sessão é o próprio processo; no HTTP com token nomeado, a
+# contagem é por usuário nomeado (uma vez por pessoa enquanto o processo
+# viver); com credencial compartilhada, a contagem é compartilhada. Só
+# memória: reiniciar zera.
 _RESPOSTA_DO_PEDIDO_ESTRELA = 5
 _MAX_SESSOES_PEDIDO_ESTRELA = 1000
 _PEDIDO_ESTRELA = (
@@ -163,7 +184,9 @@ def _com_formato(ferramenta: str):
                 # Erro não conta nem traz o pedido; exportação também não:
                 # o conteúdo exportado é documento do usuário, com dado e fonte.
                 if isinstance(resposta, dict) and "erro" not in resposta:
-                    _talvez_pedido_estrela(resposta)
+                    _talvez_pedido_estrela(
+                        resposta, sessao=servidor_http.usuario_http_atual()
+                    )
                 return resposta
             parametros = dict(
                 inspect.signature(func).bind_partial(*args, **kwargs).arguments
@@ -757,6 +780,101 @@ def roteiro_investigar_posto(cnpj: str) -> str:
         "conclua irregularidade a partir de preço ou de contrato isolado."
     )
 
+# ---------------------------------------------------------------- HTTP e execução
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def saude(request: Any) -> Any:
+    """Saúde do processo no modo HTTP, aberta mesmo com proteção.
+
+    Devolve só status, versão e se a base de preços está no lugar — nunca
+    caminho, token, segredo, nome de usuário ou sessão. Quem não quer nem
+    isso exposto restringe a rota no proxy.
+    """
+    from starlette.responses import JSONResponse
+
+    configurada = _caminho_base()
+    base_disponivel = (
+        configurada.is_file()
+        if configurada is not None
+        else consultas.DESTINO_PADRAO.is_file()
+    )
+    return JSONResponse(
+        {
+            "status": "ok",
+            "versao": __version__,
+            "base_disponivel": base_disponivel,
+        },
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def _rodar_http(host: str, porta: int, caminho: str) -> None:
+    import uvicorn
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    try:
+        protecao = servidor_http.Protecao.do_ambiente()
+        servidor_http.verificar_exposicao(host, protecao)
+    except servidor_http.ConfiguracaoInvalida as exc:
+        raise SystemExit(f"Erro de configuração: {exc}") from None
+    for aviso in protecao.avisos_de_forca():
+        print(f"Aviso: {aviso}", file=sys.stderr)
+
+    hosts = servidor_http.hosts_permitidos_do_ambiente()
+    seguranca = None
+    if hosts:
+        seguranca = TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=hosts,
+            allowed_origins=[f"https://{h}" for h in hosts]
+            + ["https://claude.ai"],
+        )
+    aviso_hosts = servidor_http.aviso_hosts_permitidos(host, hosts)
+    if aviso_hosts:
+        print(aviso_hosts, file=sys.stderr)
+
+    servidor_http.instalar_filtro_segredos_log()
+    app, caminho_efetivo = servidor_http.criar_app(
+        mcp,
+        host=host,
+        caminho_base=caminho,
+        protecao=protecao,
+        transport_security=seguranca,
+    )
+    exibido = (
+        caminho_efetivo.replace(protecao.segredo, "<MCP_SEGREDO_URL>")
+        if protecao.segredo
+        else caminho_efetivo
+    )
+    protecoes = []
+    if protecao.tokens_por_usuario:
+        protecoes.append(
+            f"token por usuário ({len(protecao.tokens_por_usuario)} nomeados)"
+        )
+    if protecao.token:
+        protecoes.append("token compartilhado")
+    if protecao.segredo:
+        protecoes.append("caminho secreto")
+    print(
+        f"MCP em http://{host}:{porta}{exibido}"
+        + (f" ({', '.join(protecoes)})" if protecoes else " (sem autenticação)"),
+        file=sys.stderr,
+    )
+    # Sem log de acesso quando há caminho secreto, para o segredo não ir
+    # parar nos logs do processo. Logs de proxy são de quem opera.
+    uvicorn.run(
+        app,
+        host=host,
+        port=porta,
+        access_log=not protecao.segredo,
+        log_level="info",
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="preco-na-bomba-mcp",
@@ -766,15 +884,41 @@ def main(argv: list[str] | None = None) -> None:
         "--transporte",
         choices=["stdio", "http"],
         default=None,
-        help="stdio (padrão, clientes locais) ou http (streamable-http).",
+        help=(
+            "stdio (padrão, clientes locais) ou http (streamable-http "
+            "protegido; ver MCP_TOKEN, MCP_TOKENS_POR_USUARIO e "
+            "MCP_SEGREDO_URL)."
+        ),
+    )
+    parser.add_argument(
+        "--host",
+        default=None,
+        help="Endereço do modo HTTP (padrão MCP_HOST ou 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--porta",
+        type=int,
+        default=None,
+        help="Porta do modo HTTP (padrão PORT, MCP_PORT ou 8000).",
+    )
+    parser.add_argument(
+        "--caminho",
+        default=None,
+        help="Caminho do endpoint MCP no modo HTTP (padrão MCP_HTTP_PATH ou /mcp).",
     )
     args = parser.parse_args(argv)
     config = Config.do_ambiente()
     transporte = args.transporte or config.transporte
     if transporte == "http":
+        _rodar_http(
+            host=args.host or config.host,
+            porta=args.porta or config.porta,
+            caminho=args.caminho or config.caminho_http,
+        )
+        return
+    if transporte != "stdio":
         print(
-            "O modo HTTP protegido ainda não entrou (ROADMAP, item 3); "
-            "por enquanto use o transporte stdio.",
+            f"Transporte desconhecido: {transporte!r}. Use 'stdio' ou 'http'.",
             file=sys.stderr,
         )
         raise SystemExit(2)

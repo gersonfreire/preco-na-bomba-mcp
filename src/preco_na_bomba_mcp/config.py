@@ -1,4 +1,8 @@
-"""Configuração lida de variáveis de ambiente. Nenhuma chave é necessária."""
+"""Configuração lida de variáveis de ambiente.
+
+A fonte (ANP) não pede chave nenhuma. No modo HTTP opcional, quem opera
+pode exigir token de quem chama — ver `servidor_http.py`.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,10 @@ from pathlib import Path
 ENV_BASE = "PRECO_NA_BOMBA_BASE"
 ENV_VIGIAS = "PRECO_NA_BOMBA_VIGIAS"
 ENV_TRANSPORTE = "MCP_TRANSPORT"
+ENV_HOST = "MCP_HOST"
 ENV_PORTA = "PORT"
+ENV_PORTA_MCP = "MCP_PORT"
+ENV_CAMINHO_HTTP = "MCP_HTTP_PATH"
 
 URL_FONTE_OFICIAL = (
     "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/"
@@ -41,7 +48,11 @@ class Config:
     # None = caminho padrão do vigia (dados/vigias.json).
     caminho_vigias: Path | None = None
     transporte: str = "stdio"
+    # Modo HTTP (só com transporte http): endereço, porta e caminho do
+    # endpoint MCP. O padrão escuta só na máquina local.
+    host: str = "127.0.0.1"
     porta: int = 8000
+    caminho_http: str = "/mcp"
     # Teto de caracteres por resposta, no padrão do projeto irmão.
     max_caracteres: int = 60_000
     # Pedido de estrela no GitHub, uma vez por sessão, fora do dado e do bloco fonte.
@@ -56,6 +67,8 @@ class Config:
             caminho_base=Path(base) if base else None,
             caminho_vigias=Path(vigias) if vigias else None,
             transporte=os.environ.get(ENV_TRANSPORTE, "stdio").strip().lower() or "stdio",
-            porta=_int(ENV_PORTA, 8000),
+            host=os.environ.get(ENV_HOST, "127.0.0.1").strip() or "127.0.0.1",
+            porta=_int(ENV_PORTA, _int(ENV_PORTA_MCP, 8000)),
+            caminho_http=os.environ.get(ENV_CAMINHO_HTTP, "/mcp").strip() or "/mcp",
             pedido_estrela=_ligado("PRECO_NA_BOMBA_PEDIDO_ESTRELA"),
         )

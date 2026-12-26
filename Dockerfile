@@ -14,8 +14,16 @@ RUN pip install --no-cache-dir . \
  && chown appuser:appuser /dados
 USER appuser
 
-# Servidor stdio: rode com -i, sem -p. A imagem não embute a base de
+# Padrão stdio: rode com -i, sem -p. A imagem não embute a base de
 # preços; gere a base num volume com preco-na-bomba-atualizar (veja o
-# README) e monte o mesmo volume ao subir o servidor.
-ENV PRECO_NA_BOMBA_BASE=/dados/precos.db
+# README) e monte o mesmo volume ao subir o servidor. As vigias também
+# ficam no volume (/dados/vigias.json e, no HTTP com token por usuário,
+# /dados/vigias-<nome>.json).
+# HTTP protegido é opt-in na mesma imagem: -p 8000:8000
+# -e MCP_TRANSPORT=http -e MCP_HOST=0.0.0.0 e a proteção
+# (MCP_TOKENS_POR_USUARIO, MCP_TOKEN e/ou MCP_SEGREDO_URL); sem proteção
+# o servidor se recusa a iniciar fora da máquina local. Veja o README.
+ENV PRECO_NA_BOMBA_BASE=/dados/precos.db \
+    PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json
+EXPOSE 8000
 CMD ["preco-na-bomba-mcp"]

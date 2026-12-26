@@ -16,7 +16,8 @@ bandeira branca contra bandeiradas, a cesta mensal da casa e o vigia local
 de preço.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
-o servidor não pede credencial nenhuma.
+não pede credencial nenhuma. No modo HTTP opcional, quem opera o servidor pode
+exigir um token de quem chama — proteção do servidor, não cadastro na fonte.
 
 > **Projeto independente e não oficial.** Sem vínculo com a Agência Nacional do
 > Petróleo, Gás Natural e Biocombustíveis (ANP). Usa apenas os arquivos públicos
@@ -40,7 +41,8 @@ completa dentro de um cliente. Quem opera o servidor ou não quer o aviso deslig
 ## Estado do projeto e validação
 
 **Versão 0.9.0 (26/12/2026)**: pipeline semanal, vinte
-ferramentas via stdio — incluindo histórico com agregados mensais,
+ferramentas via stdio (e, ainda não lançado, o modo HTTP protegido opcional
+do item 3 do roadmap) — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
 endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`) e o
@@ -64,8 +66,12 @@ resposta.
   wheel construído com a lista de municípios do IBGE dentro, instalado num
   ambiente limpo, base gerada pelo `preco-na-bomba-atualizar` contra a fonte
   real e as seis ferramentas respondendo via stdio.
-- **Ainda não provado:** o modo HTTP protegido do item 3 ainda não entrou;
-  por enquanto o transporte é stdio.
+- **HTTP protegido (ainda não lançado):** transporte `streamable-http`
+  opcional por `MCP_TRANSPORT=http` ou `--transporte http`, com token por
+  usuário, token compartilhado e/ou caminho secreto, rota `/health` e
+  limites declarados, coberto por testes sem internet
+  (`tests/test_http.py`). Ainda não foi testado numa conversa completa
+  dentro de um cliente HTTP de verdade; o stdio continua o padrão.
 - **Clientes testados em 26/12/2026** (detalhes em "Instalação e clientes"
   abaixo): o Codex reconheceu a configuração publicada e o Cursor subiu o
   servidor e listou as 20 ferramentas; a consulta real de preço foi conferida
@@ -324,8 +330,8 @@ ou de `.mcp.json` na raiz do projeto (compartilhável com a equipe):
 
 A cada release, uma imagem é publicada no GitHub Container Registry
 (`ghcr.io/gersonfreire/preco-na-bomba-mcp`, para amd64 e arm64), então não
-é preciso instalar Python. O servidor é stdio: o contêiner roda com `-i`,
-sem porta publicada.
+é preciso instalar Python. O padrão da imagem é stdio: o contêiner roda
+com `-i`, sem porta publicada; o HTTP protegido é opt-in (seção abaixo).
 
 A imagem **não embute a base de preços** — a base derivada não é
 redistribuída enquanto a licença não for confirmada. Gere a base num
@@ -342,12 +348,78 @@ docker run --rm -i -v preco-na-bomba-dados:/dados \
   ghcr.io/gersonfreire/preco-na-bomba-mcp:latest
 ```
 
-A imagem já define `PRECO_NA_BOMBA_BASE=/dados/precos.db`. Para alongar a
+A imagem já define `PRECO_NA_BOMBA_BASE=/dados/precos.db` e
+`PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json`, para as vigias também ficarem
+no volume. Para alongar a
 série na primeira carga, acrescente `--historico-meses 24` ao comando de
 atualização. Quem preferir montar uma pasta do hospedeiro no lugar do
 volume nomeado (`-v /caminho/para/dados:/dados`) precisa garantir escrita
 para o usuário do contêiner (uid 10001). Para construir localmente:
 `docker build -t preco-na-bomba-mcp .`
+
+## Modo HTTP protegido (opcional)
+
+O padrão continua stdio, para clientes locais. Para expor o conector a
+outras pessoas — por exemplo, um conector personalizado que fala
+`streamable-http` —, suba o mesmo servidor em HTTP:
+
+```bash
+MCP_TRANSPORT=http preco-na-bomba-mcp
+# equivalente: preco-na-bomba-mcp --transporte http
+```
+
+Por padrão ele escuta só em `127.0.0.1:8000`, com o endpoint MCP em
+`/mcp` e a rota aberta `GET /health` (status, versão e se a base está no
+lugar — nunca caminho nem credencial). As vinte ferramentas respondem
+igual ao stdio, sobre a base local de quem opera.
+
+**Proteção.** Fora da máquina local (`MCP_HOST` diferente de `127.0.0.1`),
+o servidor **se recusa a iniciar** sem uma destas proteções, salvo
+dispensa explícita (`MCP_PERMITIR_SEM_AUTENTICACAO=1`, para quem já
+protege de outro jeito, como OAuth num proxy ou rede privada):
+
+- `MCP_TOKENS_POR_USUARIO`: um token por pessoa, no formato
+  `nome=token,outra=token`, exigido como `Authorization: Bearer <token>`.
+  Cada nome identifica quem chamou dentro do processo: o arquivo de
+  vigias é separado por pessoa (`dados/vigias-<nome>.json`, ao lado do
+  padrão) e revogar alguém é tirar a entrada dela e reiniciar, sem
+  trocar o token das outras. No máximo 100 tokens nomeados.
+- `MCP_TOKEN`: um token compartilhado, também como
+  `Authorization: Bearer <token>`, para clientes que permitem configurar
+  cabeçalhos. Sem identidade: quem compartilha o token compartilha
+  também o arquivo de vigias padrão de quem opera.
+- `MCP_SEGREDO_URL`: caminho secreto; o endpoint passa a ser
+  `/mcp/<segredo>`, para clientes que não enviam cabeçalho de
+  autenticação próprio. Trate a URL completa como uma senha. Também sem
+  identidade por pessoa: as vigias são as do arquivo padrão.
+
+Token e caminho secreto podem ser usados juntos; nesse caso, os dois são
+exigidos. Cada valor precisa ter pelo menos 16 caracteres, mas para uso
+público gere pelo menos 32 bytes aleatórios —
+`python -c "import secrets; print(secrets.token_urlsafe(32))"` —; valores
+mais curtos geram aviso na inicialização. Com caminho secreto, o log de
+acesso do processo fica desligado para o segredo não ir parar nos logs.
+
+**Limites declarados:** no máximo 1.000 sessões HTTP, 30 minutos de
+ociosidade por sessão, corpo de requisição MCP de até 4 MiB e 100 tokens
+nomeados. Não há limite de taxa nem cota por pessoa, nem OAuth próprio:
+quem expõe o servidor publicamente termina HTTPS num proxy confiável,
+aplica limite de taxa e alertas nele e define `MCP_ALLOWED_HOSTS` com o
+domínio público (validação de Host/Origin contra DNS rebinding). O
+detalhe, com o plano de resposta a incidentes, está em
+[docs/seguranca-http.md](docs/seguranca-http.md).
+
+Com Docker, o HTTP é opt-in na mesma imagem (o padrão da imagem segue
+stdio): publique a porta, escute em `0.0.0.0` dentro do contêiner e
+defina a proteção:
+
+```bash
+docker run -d -p 8000:8000 -v preco-na-bomba-dados:/dados \
+  -e MCP_TRANSPORT=http -e MCP_HOST=0.0.0.0 \
+  -e MCP_TOKENS_POR_USUARIO="ana=<token-longo-e-aleatorio>" \
+  ghcr.io/gersonfreire/preco-na-bomba-mcp:latest
+curl http://127.0.0.1:8000/health
+```
 
 ## Desenvolvimento
 
@@ -407,8 +479,15 @@ Variáveis de ambiente (nenhuma obrigatória):
 | `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
 | `PRECO_NA_BOMBA_VIGIAS` | Caminho do arquivo JSON das vigias locais de preço (padrão `dados/vigias.json`, fora da base) |
 | `PRECO_NA_BOMBA_PEDIDO_ESTRELA` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
-| `MCP_TRANSPORT` | `stdio` (padrão); `http` protegido ainda não entrou (item 3) |
-| `PORT` | Porta do modo HTTP (padrão 8000) |
+| `MCP_TRANSPORT` | `stdio` (padrão) ou `http` (streamable-http protegido) |
+| `MCP_HOST` | Endereço do modo HTTP (padrão `127.0.0.1`; `0.0.0.0` em contêiner) |
+| `PORT` ou `MCP_PORT` | Porta do modo HTTP (padrão 8000) |
+| `MCP_HTTP_PATH` | Caminho do endpoint MCP no modo HTTP (padrão `/mcp`) |
+| `MCP_TOKENS_POR_USUARIO` | Um token por pessoa: `nome=token,outra=token` |
+| `MCP_TOKEN` | Token compartilhado do modo HTTP |
+| `MCP_SEGREDO_URL` | Caminho secreto: o endpoint vira `/mcp/<segredo>` |
+| `MCP_ALLOWED_HOSTS` | Domínios aceitos no cabeçalho Host (proteção contra DNS rebinding) |
+| `MCP_PERMITIR_SEM_AUTENTICACAO` | `1` dispensa a proteção fora da máquina local |
 
 ## Documentação
 
@@ -418,6 +497,8 @@ Variáveis de ambiente (nenhuma obrigatória):
   validação da fonte, com números medidos.
 - [docs/historico-e-combinadas.md](docs/historico-e-combinadas.md) — método
   do histórico agregado e critérios de comparabilidade governo × bomba.
+- [docs/seguranca-http.md](docs/seguranca-http.md) — proteções, limites e
+  plano de resposta a incidentes do modo HTTP.
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) e
   [SUPPORT.md](SUPPORT.md).
 
