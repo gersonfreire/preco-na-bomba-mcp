@@ -37,14 +37,14 @@ verified in real clients (roadmap item 12). Operators who do not want it can tur
 
 ## Project status and validation
 
-**Version 0.8.0 (2026-12-25)**: weekly pipeline, sixteen tools
+**Version 0.9.0 (2026-12-26)**: weekly pipeline, twenty tools
 over stdio — including history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
 Markdown/CSV export, the neighborhood/street address filter
-(`trecho_endereco`) and the monthly household basket (`cesta_mensal`) —,
-plus the unreleased local price watch (`criar_vigia`, `listar_vigias`,
-`apagar_vigia`, `conferir_vigias`), a
-Docker image on GHCR and a `fonte` (source) block in every answer.
+(`trecho_endereco`), the monthly household basket (`cesta_mensal`) and the
+local price watch (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
+`conferir_vigias`) —, a Docker image on GHCR and a `fonte` (source) block
+in every answer.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -151,7 +151,7 @@ Tools: twenty — the six MVP tools, history and combined tools
 `bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
 (`cesta_mensal`, published in 0.8.0) and the local price watch
 (`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
-unreleased) — plus three ready-made prompts.
+published in 0.9.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as

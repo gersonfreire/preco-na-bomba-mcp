@@ -39,14 +39,14 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 
 ## Estado do projeto e validação
 
-**Versão 0.8.0 (25/12/2026)**: pipeline semanal, dezesseis
+**Versão 0.9.0 (26/12/2026)**: pipeline semanal, vinte
 ferramentas via stdio — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
-endereço (`trecho_endereco`) e a cesta mensal da casa (`cesta_mensal`) —,
-mais o vigia local de preço ainda não lançado (`criar_vigia`,
-`listar_vigias`, `apagar_vigia`, `conferir_vigias`),
-imagem Docker no GHCR e bloco `fonte` em toda resposta.
+endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`) e o
+vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
+`conferir_vigias`) —, imagem Docker no GHCR e bloco `fonte` em toda
+resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em

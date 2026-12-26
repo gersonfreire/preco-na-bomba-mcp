@@ -21,13 +21,11 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
-| 2 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
-| 3 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
-| 4 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
+| 1 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 2 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
+| 3 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: primeiro o vigia local de preço, que transforma preço semanal em
-decisão doméstica; depois a validação em clientes de verdade, o HTTP
+Em resumo: primeiro a validação em clientes de verdade; depois o HTTP
 protegido e os arquivos semestrais anteriores a 2023, que alongam a série
 depois de conferido o schema.
 
@@ -185,7 +183,11 @@ depois de conferido o schema.
     Markdown/CSV com bloco `fonte`. Pronto quando: criar uma vigia,
     atualizar a base com semana nova e conferir devolve o cruzamento uma
     única vez, com preço, semana e amostra, vigia sem amostra é declarada, e
-    apagar o arquivo de vigias apaga tudo.
+    apagar o arquivo de vigias apaga tudo. *(Concluído na 0.9.0,
+    26/12/2026: ferramentas `criar_vigia`, `listar_vigias`, `apagar_vigia` e
+    `conferir_vigias`, limites em arquivo local da pessoa, conferência
+    explícita sem repetir aviso, vigia sem amostra declarada, exportação
+    Markdown/CSV e testes sem internet.)*
 3. **HTTP protegido (restante do item 3)** — valor 3, complexidade 4,
    fundação. O servidor nasceu só via stdio; falta o modo HTTP protegido,
    com autenticação e os mesmos cuidados do irmão, para quem quiser expor o
@@ -227,3 +229,5 @@ depois de conferido o schema.
   publicados — item 13 concluído.
 - **0.8.0 (25/12/2026)**: cesta mensal de combustíveis e botijão publicada
   — item 14 concluído.
+- **0.9.0 (26/12/2026)**: vigia local de preço publicado — item 15
+  concluído.
