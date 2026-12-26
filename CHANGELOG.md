@@ -6,6 +6,21 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Cesta mensal da casa (`cesta_mensal`): calculadora de veículo + botijão
+  com premissas explícitas e editáveis (km/mês, consumo de gasolina e
+  etanol, GNV e diesel com consumo informado, botijões/mês) e padrões
+  declarados na resposta. Cenários lado a lado na mesma semana, com amostra
+  de cada produto, custo pela mediana da cidade e pelo posto ou revenda
+  mais barato pesquisado, botijão à parte e no total, paridade etanol ×
+  gasolina com as ressalvas da regra dos 70%, comparação opcional com outra
+  cidade na mesma semana e variação da cesta contra a semana anterior e o
+  mesmo mês do ano anterior quando a base guarda. Produto sem amostra sai
+  do cenário com aviso, sem preço estimado, e a resposta não indica
+  combustível nem posto. Exportação Markdown/CSV com premissas, fonte e
+  parcialidade no padrão atual. Total: 16 ferramentas e 3 roteiros.
+
 ## [0.7.0] - 2026-12-25
 
 ### Adicionado

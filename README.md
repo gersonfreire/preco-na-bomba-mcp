@@ -11,8 +11,8 @@ Servidor MCP (Model Context Protocol) em Python que traduz o Levantamento de
 Preços de Combustíveis (LPC) da ANP — hoje arquivos CSV semanais para download —
 em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
-comparação entre cidades, rankings de capitais e UFs, dispersão local e
-bandeira branca contra bandeiradas.
+comparação entre cidades, rankings de capitais e UFs, dispersão local,
+bandeira branca contra bandeiradas e a cesta mensal da casa.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
 o servidor não pede credencial nenhuma.
@@ -38,12 +38,12 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 
 ## Estado do projeto e validação
 
-**Versão 0.7.0 (25/12/2026)**: pipeline semanal, quinze ferramentas via
-stdio — incluindo histórico com agregados mensais, combinadas, a comparação
-governo × bomba, as comparações e rankings dedicados, a exportação
-Markdown/CSV e o filtro por bairro, rua ou trecho do endereço
-(`trecho_endereco`) —, imagem Docker no GHCR e bloco `fonte` em toda
-resposta.
+**Não lançado (após a 0.7.0 de 25/12/2026)**: pipeline semanal, dezesseis
+ferramentas via stdio — incluindo histórico com agregados mensais,
+combinadas, a comparação governo × bomba, as comparações e rankings
+dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
+endereço (`trecho_endereco`) e a cesta mensal da casa (`cesta_mensal`) —,
+imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -68,7 +68,7 @@ resposta.
 
 ## Ferramentas
 
-Quinze ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
+Dezesseis ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
@@ -89,6 +89,7 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `ranking_ufs_capitais` | Ranking por capitais e/ou UFs, com extremos e a posição da cidade pedida |
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
+| `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
 
 Três roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha
 cidade", "Raio-X da minha cidade" e "Investigar um posto pelo CNPJ" (este
@@ -110,6 +111,23 @@ trecho; se nenhum casar, devolve os bairros e ruas mais frequentes da
 amostra como sugestões. É recorte textual pelo endereço, não geográfico: a
 fonte não traz coordenadas.
 
+**Cesta mensal:** `cesta_mensal` soma o veículo e o botijão com premissas
+explícitas e editáveis — quilômetros por mês, consumo em km/l para gasolina
+e etanol (e km/m³ para GNV ou km/l para diesel, quando informados) e
+botijões por mês. Sem informar, valem os padrões declarados na resposta:
+1.000 km/mês, 12 km/l na gasolina, 8,4 km/l no etanol (70% do consumo de
+gasolina usado, como referência) e 1 botijão por mês; GNV e diesel só
+entram com consumo informado. Os cenários usam preços da mesma semana, com
+a amostra de cada produto, e mostram o custo pela mediana da cidade e pelo
+posto ou revenda mais barato pesquisado — o total usa a mediana, ou o mais
+barato com `base_preco="mais_barato_pesquisado"`. O botijão aparece à parte
+e no total. Dá para comparar com outra cidade na mesma semana
+(`cidade_comparacao`) e ver a variação da cesta contra a semana anterior e
+o mesmo mês do ano anterior, quando a base guarda. Produto sem amostra sai
+do cenário com aviso, sem preço estimado de outra cidade ou semana, e a
+resposta não indica combustível nem posto: apresenta os cenários e a
+paridade etanol × gasolina com as ressalvas da regra dos 70%.
+
 - "Etanol ou gasolina em Campinas esta semana?"
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Postos de gasolina mais baratos em Jardim Camburi, Vitória?"
@@ -121,6 +139,7 @@ fonte não traz coordenadas.
 - "Gasolina em São Paulo, Rio e Belo Horizonte: onde está mais barata?"
 - "Qual capital tem a gasolina mais cara do país?"
 - "Posto sem bandeira é mais barato em Recife?"
+- "Quanto minha casa gasta por mês com combustível e botijão em Vitória, rodando 800 km?"
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
 declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
@@ -134,8 +153,9 @@ raio-X exportado, por exemplo, cola direto com fonte e semana. O CSV é uma
 planilha só, com números crus (vírgula separadora, ponto decimal), fonte e
 aviso nas linhas `#` do topo e a coluna `secao` identificando a parte de
 cada registro nas combinadas. Exportação parcial — falha parcial, cidade
-sem dado, recorte excluído do ranking, lista cortada pelo limite pedido ou
-série mais curta que a pedida — vem sinalizada no campo `parcial` e dentro
+sem dado, produto da cesta sem amostra, recorte excluído do ranking, lista
+cortada pelo limite pedido ou série mais curta que a pedida — vem
+sinalizada no campo `parcial` e dentro
 do próprio conteúdo, no mesmo padrão do projeto irmão.
 
 ## Limites honestos

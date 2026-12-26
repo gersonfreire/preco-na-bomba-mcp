@@ -10,7 +10,8 @@ weekly fuel price survey (Levantamento de Preços de Combustíveis) — today a
 set of weekly CSV downloads — into plain-language questions: current price by
 city, cheapest stations, ethanol or gasoline, the LPG canister price, history,
 weekly change, city comparisons, state-capital rankings, local price
-dispersion and unbranded versus branded stations.
+dispersion, unbranded versus branded stations and the monthly household
+basket.
 
 **No key, no sign-up, no cost to use:** the source is open data and the server
 asks for no credential at all.
@@ -36,12 +37,12 @@ verified in real clients (roadmap item 12). Operators who do not want it can tur
 
 ## Project status and validation
 
-**Version 0.7.0 (2026-12-25)**: weekly pipeline, fifteen tools over stdio —
-including history with monthly aggregates, combined tools, the
+**Unreleased (after 0.7.0, 2026-12-25)**: weekly pipeline, sixteen tools
+over stdio — including history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
-Markdown/CSV export and the neighborhood/street address filter
-(`trecho_endereco`) —, a Docker image on GHCR and a `fonte` (source) block
-in every answer.
+Markdown/CSV export, the neighborhood/street address filter
+(`trecho_endereco`) and the monthly household basket (`cesta_mensal`) —, a
+Docker image on GHCR and a `fonte` (source) block in every answer.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -120,11 +121,12 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: fifteen — the six MVP tools, history and combined tools
+Tools: sixteen — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
-`preco_governo_vs_bomba`, published in 0.2.0) and the comparison tools
+`preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
-`bandeira_vs_branca`, published in 0.3.0) — plus three ready-made prompts.
+`bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
+(`cesta_mensal`, unreleased) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as
@@ -133,7 +135,24 @@ case-insensitively against the collected address (street, number, complement
 and neighborhood). The answer states how many surveyed stations the city has
 and how many matched; with no match, it returns the sample's most frequent
 neighborhoods and streets as suggestions. Example: "Cheapest gasoline
-stations in Jardim Camburi, Vitória?" In comparison
+stations in Jardim Camburi, Vitória?" `cesta_mensal` adds vehicle and LPG
+canister costs with explicit, editable assumptions — kilometres per month,
+consumption for gasoline and ethanol (and for CNG or diesel when supplied)
+and canisters per month. Defaults are declared in the answer: 1,000 km per
+month, 12 km/l on gasoline, 8.4 km/l on ethanol (70% of the gasoline
+consumption used, as a reference) and 1 canister per month; CNG and diesel
+only enter with supplied consumption. Scenarios use same-week prices with
+each product's sample, showing both the city-median cost and the cheapest
+surveyed station or retailer cost — the total uses the median, or the
+cheapest with `base_preco="mais_barato_pesquisado"`. The canister is shown
+separately and in the total. It can compare another city in the same week
+(`cidade_comparacao`) and show basket change against the previous week and
+the same month a year earlier, when the database holds them. A product with
+no sample leaves the scenario with a warning, with no price estimated from
+another city or week, and the answer does not point to a fuel or station:
+it presents the scenarios and ethanol-versus-gasoline parity with the 70%
+rule caveats. Example: "How much does my household spend per month on fuel
+and the canister in Vitória, driving 800 km?" In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
 tool also accepts `formato="markdown"` (a report with title, parameters,

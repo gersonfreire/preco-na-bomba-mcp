@@ -34,6 +34,7 @@ TITULOS = {
     "ranking_ufs_capitais": "Preço na Bomba — ranking de capitais e UFs",
     "dispersao_local": "Preço na Bomba — dispersão local",
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
+    "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
 }
 
 
@@ -277,6 +278,9 @@ def _secoes_e_motivos(
             if resposta.get(chave):
                 linha[chave] = resposta[chave]
         secao("Erro", [linha], sempre=True)
+        if resposta.get("premissas"):
+            secao("Premissas", [resposta["premissas"]])
+        secao("Produtos sem amostra", resposta.get("produtos_sem_amostra"))
         if resposta.get("filtro_endereco"):
             secao("Filtro de endereço", [resposta["filtro_endereco"]])
         secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
@@ -608,6 +612,98 @@ def _secoes_e_motivos(
             [resposta["comparacao"]] if resposta.get("comparacao") else [],
         )
         secao("Por bandeira", resposta.get("por_bandeira"))
+        falhas()
+    elif ferramenta == "cesta_mensal":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "recorte", "semana_referencia", "premissas",
+                    "paridade_etanol_gasolina", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao("Cenários", resposta.get("cenarios"), sempre=True)
+        secao(
+            "Botijão",
+            [resposta["botijao"]] if resposta.get("botijao") else [],
+            sempre=True,
+        )
+        secao("Produtos sem amostra", resposta.get("produtos_sem_amostra"))
+        comparacao = resposta.get("comparacao_outra_cidade") or {}
+        if comparacao:
+            secao(
+                "Comparação com outra cidade",
+                [
+                    {
+                        chave: valor
+                        for chave, valor in comparacao.items()
+                        if chave not in (
+                            "cenarios", "botijao", "produtos_sem_amostra",
+                            "diferencas_por_cenario", "diferenca_botijao",
+                        )
+                    }
+                ],
+            )
+            secao(
+                "Comparação — cenários",
+                comparacao.get("cenarios"),
+            )
+            secao(
+                "Comparação — botijão",
+                [comparacao["botijao"]] if comparacao.get("botijao") else [],
+            )
+            secao(
+                "Comparação — produtos sem amostra",
+                comparacao.get("produtos_sem_amostra"),
+            )
+            secao(
+                "Comparação — diferenças por cenário",
+                comparacao.get("diferencas_por_cenario"),
+            )
+            secao(
+                "Comparação — diferença do botijão",
+                [comparacao["diferenca_botijao"]]
+                if comparacao.get("diferenca_botijao") else [],
+            )
+        for periodo, variacao in (resposta.get("variacoes_cesta") or {}).items():
+            rotulo = (
+                "semana anterior" if periodo == "semana_anterior"
+                else "mesmo mês do ano anterior"
+            )
+            secao(
+                f"Variação — {rotulo}",
+                [
+                    {
+                        chave: valor
+                        for chave, valor in variacao.items()
+                        if chave not in (
+                            "cenarios", "botijao", "produtos_sem_amostra",
+                            "diferencas_por_cenario", "diferenca_botijao",
+                        )
+                    }
+                ],
+            )
+            secao(f"Variação — {rotulo} — cenários", variacao.get("cenarios"))
+            secao(
+                f"Variação — {rotulo} — botijão",
+                [variacao["botijao"]] if variacao.get("botijao") else [],
+            )
+            secao(
+                f"Variação — {rotulo} — produtos sem amostra",
+                variacao.get("produtos_sem_amostra"),
+            )
+            secao(
+                f"Variação — {rotulo} — diferenças por cenário",
+                variacao.get("diferencas_por_cenario"),
+            )
+            secao(
+                f"Variação — {rotulo} — diferença do botijão",
+                [variacao["diferenca_botijao"]]
+                if variacao.get("diferenca_botijao") else [],
+            )
         falhas()
     elif ferramenta == "raio_x_cidade":
         secao(

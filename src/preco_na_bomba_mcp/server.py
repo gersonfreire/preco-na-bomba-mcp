@@ -28,7 +28,7 @@ Consulta os preços de combustíveis e do botijão de GLP P13 do Levantamento de
 Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, botijão, histórico e variação, comparação entre cidades,
 rankings de capitais e UFs, dispersão local, bandeira branca contra
-bandeiradas, dossiê do posto, raio-X da cidade e a comparação governo × bomba com recusa quando não comparável.
+bandeiradas, cesta mensal da casa, dossiê do posto, raio-X da cidade e a comparação governo × bomba com recusa quando não comparável.
 
 Como usar:
 - Os dados são uma amostra semanal da ANP em cerca de 459 localidades, não um
@@ -48,6 +48,14 @@ Como usar:
   quantos postos da cidade foram pesquisados e quantos casaram; sem
   casamento, traz os bairros e ruas mais frequentes da amostra como
   sugestões.
+- Cesta mensal: cesta_mensal soma veículo e botijão com premissas
+  explícitas e editáveis (km/mês, consumo por combustível, botijões/mês;
+  padrões declarados na resposta). Cenários de gasolina e etanol sempre, e
+  de GNV/diesel quando o consumo compatível é informado; botijão à parte e
+  no total. O total usa a mediana da cidade ou, com
+  base_preco="mais_barato_pesquisado", a revenda mais barata pesquisada —
+  os dois custos aparecem. Produto sem amostra sai do cenário com aviso,
+  sem preço estimado, e a resposta não indica combustível nem posto.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -540,6 +548,52 @@ def bandeira_vs_branca(
     return consultas.bandeira_vs_branca(
         produto, cidade=cidade, uf=uf, semana=semana,
         amostra_minima=amostra_minima, caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="cesta_mensal",
+    description=(
+        "Cesta mensal da casa numa cidade: veículo + botijão, cenários de "
+        "gasolina/etanol (e GNV/diesel com consumo informado), premissas "
+        "editáveis e padrões declarados, mediana × mais barato pesquisado. "
+        "Use para 'quanto gasto por mês em Vitória?'. Não indica combustível "
+        "nem posto. Exemplo: cesta em Vitória, 800 km/mês. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("cesta_mensal")
+def cesta_mensal(
+    cidade: str,
+    uf: str | None = None,
+    km_por_mes: float | None = None,
+    consumo_gasolina_km_l: float | None = None,
+    consumo_etanol_km_l: float | None = None,
+    consumo_gnv_km_m3: float | None = None,
+    consumo_diesel_km_l: float | None = None,
+    tipo_diesel: str = "diesel_s10",
+    botijoes_por_mes: float | None = None,
+    base_preco: str = "mediana",
+    cidade_comparacao: str | None = None,
+    uf_comparacao: str | None = None,
+    semana: str | None = None,
+) -> dict[str, Any]:
+    return consultas.cesta_mensal(
+        cidade,
+        uf=uf,
+        km_por_mes=km_por_mes,
+        consumo_gasolina_km_l=consumo_gasolina_km_l,
+        consumo_etanol_km_l=consumo_etanol_km_l,
+        consumo_gnv_km_m3=consumo_gnv_km_m3,
+        consumo_diesel_km_l=consumo_diesel_km_l,
+        tipo_diesel=tipo_diesel,
+        botijoes_por_mes=botijoes_por_mes,
+        base_preco=base_preco,
+        cidade_comparacao=cidade_comparacao,
+        uf_comparacao=uf_comparacao,
+        semana=semana,
+        caminho_base=_caminho_base(),
     )
 
 

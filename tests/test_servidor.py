@@ -22,6 +22,7 @@ FERRAMENTAS = {
     "ranking_ufs_capitais",
     "dispersao_local",
     "bandeira_vs_branca",
+    "cesta_mensal",
 }
 
 ROTEIROS = {
