@@ -39,7 +39,8 @@ verified in a full conversation inside a client. Operators who do not want it ca
 
 ## Project status and validation
 
-**Version 0.11.0 (2026-12-26)**: weekly pipeline, twenty tools
+**Version 0.11.1 (2026-12-26)**: test-collection fix for CI; weekly
+pipeline, twenty tools
 over stdio, the optional protected HTTP mode from roadmap item 3 and
 the pre-2023 semester files in the historical ingestion — including
 history with monthly aggregates, combined tools, the

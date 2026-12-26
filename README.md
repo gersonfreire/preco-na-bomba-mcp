@@ -40,7 +40,8 @@ completa dentro de um cliente. Quem opera o servidor ou não quer o aviso deslig
 
 ## Estado do projeto e validação
 
-**Versão 0.11.0 (26/12/2026)**: pipeline semanal, vinte
+**Versão 0.11.1 (26/12/2026)**: correção da coleta dos testes no CI;
+pipeline semanal, vinte
 ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap e os arquivos semestrais anteriores a 2023 na ingestão
 histórica — incluindo histórico com agregados mensais,

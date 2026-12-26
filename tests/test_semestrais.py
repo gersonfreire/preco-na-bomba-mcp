@@ -18,7 +18,7 @@ from preco_na_bomba_mcp.ingestao import (
     executar_ingestao,
     ler_arquivo,
 )
-from tests.test_ingestao import CNPJ_A, CNPJ_B, csv_anp, gravar, linha
+from test_ingestao import CNPJ_A, CNPJ_B, csv_anp, gravar, linha
 
 HTML_SEMESTRAL = """
 <h2>Dados semanais agrupados por semestre</h2>

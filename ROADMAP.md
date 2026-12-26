@@ -24,7 +24,8 @@ cidade fora da amostra recebe explicação, não erro seco.
 | — | Fila vazia | — | — | — |
 
 Em resumo: os arquivos semestrais anteriores a 2023 entraram na
-0.11.0; a fila registrada está vazia. Pendências
+0.11.0 e a coleta dos testes foi corrigida na 0.11.1; a fila registrada
+está vazia. Pendências
 honestas fora da fila: conferir a ingestão semestral contra um arquivo
 real da ANP, confirmar a licença para redistribuir a base derivada e a
 visibilidade pública da imagem Docker no GHCR.
@@ -264,3 +265,5 @@ visibilidade pública da imagem Docker no GHCR.
   ingestão histórica publicados, com origem declarada dos agregados e
   cobertura do histórico em `cobertura_e_metodologia`. Limite honesto:
   ainda sem conferência contra um arquivo semestral real da ANP.
+- **0.11.1 (26/12/2026)**: correção da coleta dos testes dos arquivos
+  semestrais no CI, sem mudança de comportamento do servidor.

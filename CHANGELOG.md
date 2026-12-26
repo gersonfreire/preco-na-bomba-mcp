@@ -6,6 +6,14 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.11.1] - 2026-12-26
+
+### Corrigido
+
+- Coleta dos testes dos arquivos semestrais no CI: o import dos
+  ajudantes de `test_ingestao` não usa mais o prefixo de pacote
+  `tests.`, seguindo o padrão dos demais testes.
+
 ## [0.11.0] - 2026-12-26
 
 ### Adicionado
@@ -225,7 +233,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.11.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.1
 [0.11.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.0
 [0.10.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.10.0
 [0.9.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.9.0
