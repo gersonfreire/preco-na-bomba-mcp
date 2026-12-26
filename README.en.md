@@ -41,7 +41,9 @@ verified in real clients (roadmap item 12). Operators who do not want it can tur
 over stdio — including history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
 Markdown/CSV export, the neighborhood/street address filter
-(`trecho_endereco`) and the monthly household basket (`cesta_mensal`) —, a
+(`trecho_endereco`) and the monthly household basket (`cesta_mensal`) —,
+plus the unreleased local price watch (`criar_vigia`, `listar_vigias`,
+`apagar_vigia`, `conferir_vigias`), a
 Docker image on GHCR and a `fonte` (source) block in every answer.
 
 - **Proven:** the data source was validated with a real download on
@@ -82,6 +84,14 @@ Docker image on GHCR and a `fonte` (source) block in every answer.
   without promising distance.
 - **Simple, unweighted averages.** Means and medians are computed over the
   collected prices, with no volume weighting, and the method is declared.
+- **Watch without notifications.** The local price watch only checks when
+  asked (or when updating the database with the option on); it does not
+  monitor in the background or send alerts on its own. Watch limits live
+  in a JSON file on this machine (`dados/vigias.json`, settable via
+  `PRECO_NA_BOMBA_VIGIAS`), outside the price database; deleting the file
+  deletes every watch, and no watch data leaves the machine. A crossing
+  is reported once, on the transition; a watch with no sample in the
+  current week is declared as such, never treated as a crossing.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
 
@@ -121,12 +131,14 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: sixteen — the six MVP tools, history and combined tools
+Tools: twenty — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
 `bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
-(`cesta_mensal`, unreleased) — plus three ready-made prompts.
+(`cesta_mensal`, published in 0.8.0) and the local price watch
+(`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
+unreleased) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as
@@ -152,7 +164,11 @@ no sample leaves the scenario with a warning, with no price estimated from
 another city or week, and the answer does not point to a fuel or station:
 it presents the scenarios and ethanol-versus-gasoline parity with the 70%
 rule caveats. Example: "How much does my household spend per month on fuel
-and the canister in Vitória, driving 800 km?" In comparison
+and the canister in Vitória, driving 800 km?" The local price watch
+(`criar_vigia` / `conferir_vigias`) stores a limit per product and city or
+state — for example, gasoline below R$ 6.20 in Vitória — and reports the
+crossing once, when asked. Example: "Let me know when gasoline in Vitória
+falls below R$ 6.20." In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
 tool also accepts `formato="markdown"` (a report with title, parameters,

@@ -19,7 +19,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, exportacao
+from . import consultas, exportacao, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -56,6 +56,14 @@ Como usar:
   base_preco="mais_barato_pesquisado", a revenda mais barata pesquisada —
   os dois custos aparecem. Produto sem amostra sai do cenário com aviso,
   sem preço estimado, e a resposta não indica combustível nem posto.
+- Vigia local: criar_vigia guarda um limite de preço por produto e cidade
+  ou UF num arquivo desta máquina (fora da base; apagar o arquivo apaga
+  tudo), listar_vigias e apagar_vigia gerenciam, e conferir_vigias compara
+  cada vigia com a semana vigente. O aviso de cruzamento aparece uma
+  única vez, na transição; sem amostra na semana, a vigia é declarada sem
+  amostra, nunca tratada como cruzamento. Não há notificação em segundo
+  plano nem dado saindo da máquina: a conferência acontece quando a
+  pessoa pergunta.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -82,6 +90,15 @@ Como usar:
 LEITURA = ToolAnnotations(
     read_only_hint=True, open_world_hint=False, idempotent_hint=True, destructive_hint=False
 )
+# Vigias escrevem só no arquivo local de vigias, nunca na base de preços.
+ESCRITA_LOCAL = ToolAnnotations(
+    read_only_hint=False, open_world_hint=False, idempotent_hint=False,
+    destructive_hint=False,
+)
+APAGAR_LOCAL = ToolAnnotations(
+    read_only_hint=False, open_world_hint=False, idempotent_hint=False,
+    destructive_hint=True,
+)
 
 mcp = MCPServer(
     "preco-na-bomba",
@@ -94,6 +111,10 @@ mcp = MCPServer(
 
 def _caminho_base() -> Path | None:
     return Config.do_ambiente().caminho_base
+
+
+def _caminho_vigias() -> Path | None:
+    return Config.do_ambiente().caminho_vigias
 
 
 # Pedido de estrela: uma única vez por sessão, na quinta resposta com sucesso —
@@ -594,6 +615,91 @@ def cesta_mensal(
         uf_comparacao=uf_comparacao,
         semana=semana,
         caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="criar_vigia",
+    description=(
+        "Cria uma vigia local de preço: produto, cidade ou UF, limite e "
+        "direção (abaixo/acima), guardada em arquivo desta máquina. Use "
+        "para 'me avise quando a gasolina em Vitória cair abaixo de R$ "
+        "6,20'. Não envia notificação sozinho. Exemplo: vigia da gasolina "
+        "abaixo de 6,20 em Vitória, ES. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=ESCRITA_LOCAL,
+)
+@_com_formato("criar_vigia")
+def criar_vigia(
+    produto: str,
+    limite_preco: float,
+    direcao: str = "abaixo",
+    cidade: str | None = None,
+    uf: str | None = None,
+    metrica: str = "mediana",
+) -> dict[str, Any]:
+    return vigias.criar_vigia(
+        produto,
+        limite_preco,
+        direcao=direcao,
+        cidade=cidade,
+        uf=uf,
+        metrica=metrica,
+        caminho_vigias=_caminho_vigias(),
+    )
+
+
+@mcp.tool(
+    name="listar_vigias",
+    description=(
+        "Lista as vigias locais de preço guardadas, com produto, recorte, "
+        "limite, direção e última conferência. Use para 'quais vigias eu "
+        "tenho?'. Não confere cruzamento (conferir_vigias). Exemplo: "
+        "listar minhas vigias. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("listar_vigias")
+def listar_vigias() -> dict[str, Any]:
+    return vigias.listar_vigias(caminho_vigias=_caminho_vigias())
+
+
+@mcp.tool(
+    name="apagar_vigia",
+    description=(
+        "Apaga uma vigia local de preço pelo id, do arquivo desta "
+        "máquina. Use para 'apague a vigia tal'. Não apaga preço nem base. "
+        "Exemplo: apagar a vigia de id abc123. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=APAGAR_LOCAL,
+)
+@_com_formato("apagar_vigia")
+def apagar_vigia(vigia_id: str) -> dict[str, Any]:
+    return vigias.apagar_vigia(vigia_id, caminho_vigias=_caminho_vigias())
+
+
+@mcp.tool(
+    name="conferir_vigias",
+    description=(
+        "Confere as vigias locais contra a semana vigente: o que cruzou "
+        "o limite (aviso uma única vez), o que continua cruzado, o que "
+        "não cruzou e o que ficou sem amostra. Use para 'alguma vigia "
+        "cruzou?'. Exemplo: conferir minhas vigias. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=ESCRITA_LOCAL,
+)
+@_com_formato("conferir_vigias")
+def conferir_vigias(
+    semana: str | None = None,
+    marcar_como_visto: bool = True,
+) -> dict[str, Any]:
+    return vigias.conferir_vigias(
+        semana=semana,
+        marcar_como_visto=marcar_como_visto,
+        caminho_base=_caminho_base(),
+        caminho_vigias=_caminho_vigias(),
     )
 
 

@@ -35,6 +35,10 @@ TITULOS = {
     "dispersao_local": "Preço na Bomba — dispersão local",
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
     "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
+    "criar_vigia": "Preço na Bomba — vigia local criada",
+    "listar_vigias": "Preço na Bomba — vigias locais de preço",
+    "apagar_vigia": "Preço na Bomba — vigia local apagada",
+    "conferir_vigias": "Preço na Bomba — conferência das vigias locais",
 }
 
 
@@ -705,6 +709,51 @@ def _secoes_e_motivos(
                 if variacao.get("diferenca_botijao") else [],
             )
         falhas()
+    elif ferramenta in ("criar_vigia", "apagar_vigia"):
+        chave = "vigia_criada" if ferramenta == "criar_vigia" else "vigia_apagada"
+        secao(
+            "Vigia",
+            [resposta[chave]] if resposta.get(chave) else [],
+            sempre=True,
+        )
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                ("total_vigias", "arquivo_vigias", "observacao"),
+            ),
+            sempre=True,
+        )
+    elif ferramenta == "listar_vigias":
+        secao("Vigias", resposta.get("vigias"), sempre=True)
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                ("total_vigias", "arquivo_vigias", "observacao"),
+            ),
+            sempre=True,
+        )
+    elif ferramenta == "conferir_vigias":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "semana_referencia", "avisos_novos",
+                    "marcado_como_visto", "total_vigias",
+                    "arquivo_vigias", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao("Conferências", resposta.get("conferencias"), sempre=True)
+        secao("Vigias sem amostra", resposta.get("vigias_sem_amostra"))
+        if resposta.get("vigias_sem_amostra"):
+            motivos.append(
+                "vigia(s) sem amostra na semana de referência: "
+                "cruzamento não pôde ser conferido, sem estimativa"
+            )
     elif ferramenta == "raio_x_cidade":
         secao(
             "Resumo",

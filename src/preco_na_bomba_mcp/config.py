@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ENV_BASE = "PRECO_NA_BOMBA_BASE"
+ENV_VIGIAS = "PRECO_NA_BOMBA_VIGIAS"
 ENV_TRANSPORTE = "MCP_TRANSPORT"
 ENV_PORTA = "PORT"
 
@@ -36,6 +37,9 @@ class Config:
     # caminho padrão do pipeline (dados/precos.db); sem base, as ferramentas
     # explicam como gerar com preco-na-bomba-atualizar.
     caminho_base: Path | None = None
+    # Arquivo JSON das vigias locais de preço, fora da base de preços.
+    # None = caminho padrão do vigia (dados/vigias.json).
+    caminho_vigias: Path | None = None
     transporte: str = "stdio"
     porta: int = 8000
     # Teto de caracteres por resposta, no padrão do projeto irmão.
@@ -47,8 +51,10 @@ class Config:
     @classmethod
     def do_ambiente(cls) -> "Config":
         base = os.environ.get(ENV_BASE, "").strip()
+        vigias = os.environ.get(ENV_VIGIAS, "").strip()
         return cls(
             caminho_base=Path(base) if base else None,
+            caminho_vigias=Path(vigias) if vigias else None,
             transporte=os.environ.get(ENV_TRANSPORTE, "stdio").strip().lower() or "stdio",
             porta=_int(ENV_PORTA, 8000),
             pedido_estrela=_ligado("PRECO_NA_BOMBA_PEDIDO_ESTRELA"),

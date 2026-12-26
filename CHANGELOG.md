@@ -6,6 +6,25 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
+  `conferir_vigias`): limites por produto e cidade ou UF, com direção
+  (abaixo/acima) e métrica declarada (mediana por padrão, média ou mínimo),
+  guardados num arquivo JSON da própria pessoa (`dados/vigias.json`,
+  configurável por `PRECO_NA_BOMBA_VIGIAS`), fora da base de preços —
+  apagar o arquivo apaga todas. A conferência compara cada vigia com a
+  semana vigente e avisa o cruzamento uma única vez, na transição, com
+  preço, semana e amostra; enquanto seguir do mesmo lado, diz que continua
+  cruzado sem repetir o aviso, e `marcar_como_visto=false` confere sem
+  consumir o aviso. Vigia sem amostra na semana vigente é declarada, nunca
+  tratada como cruzamento nem como silêncio. Sem notificação em segundo
+  plano, sem conta e sem dado saindo da máquina: a conferência acontece na
+  consulta ou, com a opção ligada, em
+  `preco-na-bomba-atualizar --conferir-vigias`. Arquivo corrompido é erro
+  claro, sem sobrescrever nada. Exportação Markdown/CSV da conferência com
+  fonte e parcialidade no padrão atual. Total: 20 ferramentas e 3 roteiros.
+
 ## [0.8.0] - 2026-12-25
 
 ### Adicionado

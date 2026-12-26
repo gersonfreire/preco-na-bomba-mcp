@@ -1281,6 +1281,15 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="também grava o relatório da carga (JSON) neste caminho",
     )
+    parser.add_argument(
+        "--conferir-vigias",
+        action="store_true",
+        help=(
+            "depois de publicar a base, confere as vigias locais de preço "
+            "e imprime a conferência em JSON (sem a opção, nada é "
+            "conferido; não há notificação em segundo plano)"
+        ),
+    )
     args = parser.parse_args(argv)
     try:
         metadados = executar_ingestao(
@@ -1302,6 +1311,16 @@ def main(argv: list[str] | None = None) -> int:
         args.relatorio.parent.mkdir(parents=True, exist_ok=True)
         args.relatorio.write_text(relatorio + "\n", encoding="utf-8")
     print(relatorio)
+    if args.conferir_vigias:
+        # Import tardio: vigias lê a base por consultas, que importa
+        # constantes daqui; no topo, seria ciclo.
+        from . import vigias
+
+        conferencia = vigias.conferir_vigias(caminho_base=args.destino)
+        print(json.dumps(
+            {"conferencia_vigias": conferencia},
+            ensure_ascii=False, indent=2,
+        ))
     return 0
 
 if __name__ == "__main__":

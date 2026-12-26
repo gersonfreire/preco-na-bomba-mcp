@@ -12,7 +12,8 @@ Preços de Combustíveis (LPC) da ANP — hoje arquivos CSV semanais para downlo
 em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
 comparação entre cidades, rankings de capitais e UFs, dispersão local,
-bandeira branca contra bandeiradas e a cesta mensal da casa.
+bandeira branca contra bandeiradas, a cesta mensal da casa e o vigia local
+de preço.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
 o servidor não pede credencial nenhuma.
@@ -43,6 +44,8 @@ ferramentas via stdio — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
 endereço (`trecho_endereco`) e a cesta mensal da casa (`cesta_mensal`) —,
+mais o vigia local de preço ainda não lançado (`criar_vigia`,
+`listar_vigias`, `apagar_vigia`, `conferir_vigias`),
 imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
@@ -68,7 +71,7 @@ imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
 ## Ferramentas
 
-Dezesseis ferramentas, todas somente leitura, todas com o bloco `fonte` (semana de
+Vinte ferramentas, todas com o bloco `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
@@ -90,6 +93,10 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
+| `criar_vigia` | Cria uma vigia local de preço por produto e cidade ou UF, com limite e direção |
+| `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
+| `apagar_vigia` | Apaga uma vigia local pelo id |
+| `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
 
 Três roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha
 cidade", "Raio-X da minha cidade" e "Investigar um posto pelo CNPJ" (este
@@ -128,6 +135,24 @@ do cenário com aviso, sem preço estimado de outra cidade ou semana, e a
 resposta não indica combustível nem posto: apresenta os cenários e a
 paridade etanol × gasolina com as ressalvas da regra dos 70%.
 
+**Vigia local:** `criar_vigia` guarda um limite de preço por produto e
+cidade ou UF — por exemplo, gasolina abaixo de R$ 6,20 em Vitória, ou o
+botijão acima de R$ 125 na UF — num arquivo JSON desta máquina
+(`dados/vigias.json`, configurável por `PRECO_NA_BOMBA_VIGIAS`), fora da
+base de preços. O preço de referência é a mediana da semana (ou média, ou
+mínimo, com `metrica`), e cruzou quando ele fica no limite ou além dele, na
+direção escolhida. `conferir_vigias` compara cada vigia com a semana
+vigente e avisa o cruzamento **uma única vez**, na transição: enquanto o
+preço seguir do mesmo lado, a conferência diz que continua cruzado, sem
+repetir o aviso; `marcar_como_visto=false` confere sem consumir o aviso.
+Vigia sem amostra na semana vigente é declarada sem amostra — nunca
+tratada como cruzamento nem como silêncio — e a exportação da conferência
+vem parcial. Limites honestos: **sem notificação em segundo plano, sem
+conta e sem dado saindo da máquina**; a conferência acontece quando a
+pessoa pergunta, ou ao atualizar a base se ela ligar a opção
+`preco-na-bomba-atualizar --conferir-vigias`. Apagar o arquivo de vigias
+apaga todas, e nenhum dado de vigia entra na base de preços.
+
 - "Etanol ou gasolina em Campinas esta semana?"
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Postos de gasolina mais baratos em Jardim Camburi, Vitória?"
@@ -140,6 +165,7 @@ paridade etanol × gasolina com as ressalvas da regra dos 70%.
 - "Qual capital tem a gasolina mais cara do país?"
 - "Posto sem bandeira é mais barato em Recife?"
 - "Quanto minha casa gasta por mês com combustível e botijão em Vitória, rodando 800 km?"
+- "Me avise quando a gasolina em Vitória cair abaixo de R$ 6,20"
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
 declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
@@ -172,6 +198,9 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   coletado: aproxima pelo nome do bairro ou da rua, sem prometer distância.
 - **Média simples, não ponderada.** Médias e medianas são calculadas sobre os
   preços coletados, sem peso por volume vendido, e o método é declarado.
+- **Vigia sem notificação.** O vigia local só confere quando a pessoa
+  pergunta (ou na atualização da base, com a opção ligada); ele não vigia
+  em segundo plano nem envia aviso por conta própria.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
 
@@ -284,6 +313,7 @@ Variáveis de ambiente (nenhuma obrigatória):
 | Variável | Uso |
 |---|---|
 | `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
+| `PRECO_NA_BOMBA_VIGIAS` | Caminho do arquivo JSON das vigias locais de preço (padrão `dados/vigias.json`, fora da base) |
 | `PRECO_NA_BOMBA_PEDIDO_ESTRELA` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
 | `MCP_TRANSPORT` | `stdio` (padrão); `http` protegido ainda não entrou (item 3) |
 | `PORT` | Porta do modo HTTP (padrão 8000) |
