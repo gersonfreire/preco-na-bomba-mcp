@@ -39,9 +39,10 @@ verified in a full conversation inside a client. Operators who do not want it ca
 
 ## Project status and validation
 
-**Version 0.10.0 (2026-12-26)**: weekly pipeline, twenty tools
-over stdio plus the optional protected HTTP mode from roadmap item 3 —
-including history with monthly aggregates, combined tools, the
+**Version 0.11.0 (2026-12-26)**: weekly pipeline, twenty tools
+over stdio, the optional protected HTTP mode from roadmap item 3 and
+the pre-2023 semester files in the historical ingestion — including
+history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
 Markdown/CSV export, the neighborhood/street address filter
 (`trecho_endereco`), the monthly household basket (`cesta_mensal`) and the

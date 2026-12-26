@@ -23,8 +23,8 @@ cidade fora da amostra recebe explicação, não erro seco.
 |---|---|---|---|
 | — | Fila vazia | — | — | — |
 
-Em resumo: os arquivos semestrais anteriores a 2023 entraram depois da
-0.10.0, ainda não lançados; a fila registrada está vazia. Pendências
+Em resumo: os arquivos semestrais anteriores a 2023 entraram na
+0.11.0; a fila registrada está vazia. Pendências
 honestas fora da fila: conferir a ingestão semestral contra um arquivo
 real da ANP, confirmar a licença para redistribuir a base derivada e a
 visibilidade pública da imagem Docker no GHCR.
@@ -217,8 +217,8 @@ visibilidade pública da imagem Docker no GHCR.
   arquivos semestrais anteriores alongam a série, depois de conferido o
   schema deles contra o atual. Pronto quando: os arquivos semestrais entram
   na ingestão com a mesma validação e deduplicação dos mensais, ou a
-  incompatibilidade fica registrada com o motivo. *(Implementado depois
-  da 0.10.0, ainda não lançado: descoberta dos semestrais desde 2004 nos
+  incompatibilidade fica registrada com o motivo. *(Concluído na
+  0.11.0, 26/12/2026: descoberta dos semestrais desde 2004 nos
   dois grupos oficiais, opções `--historico-semestres`,
   `--historico-semestre-desde` e `--historico-semestre-ate`, leitura
   defensiva de ZIP/codificação legada/cabeçalho acentuado, grafias
@@ -260,3 +260,7 @@ visibilidade pública da imagem Docker no GHCR.
   do item 3), com token por usuário, token compartilhado e/ou caminho
   secreto, rota `/health` e limites declarados; stdio continua o padrão.
   A seção de instalação e clientes testados também entrou nesta versão.
+- **0.11.0 (26/12/2026)**: arquivos semestrais anteriores a 2023 na
+  ingestão histórica publicados, com origem declarada dos agregados e
+  cobertura do histórico em `cobertura_e_metodologia`. Limite honesto:
+  ainda sem conferência contra um arquivo semestral real da ANP.

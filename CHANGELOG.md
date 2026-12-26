@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.11.0] - 2026-12-26
+
 ### Adicionado
 
 - Arquivos semestrais anteriores a 2023 na ingestão histórica:
@@ -223,7 +225,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.10.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.0
 [0.10.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.10.0
 [0.9.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.9.0
 [0.8.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.8.0
