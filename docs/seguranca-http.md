@@ -1,7 +1,7 @@
 # Segurança do modo HTTP
 
 Documento do modo HTTP protegido (item 3 do [ROADMAP](../ROADMAP.md)),
-ainda não lançado. Descreve as proteções existentes, os limites conhecidos
+publicado na 0.10.0. Descreve as proteções existentes, os limites conhecidos
 do desenho e o plano de resposta a incidentes para quem opera o servidor.
 É uma revisão do próprio projeto, **não uma auditoria de segurança
 independente**, no mesmo padrão do projeto irmão

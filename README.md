@@ -40,9 +40,9 @@ completa dentro de um cliente. Quem opera o servidor ou não quer o aviso deslig
 
 ## Estado do projeto e validação
 
-**Versão 0.9.0 (26/12/2026)**: pipeline semanal, vinte
-ferramentas via stdio (e, ainda não lançado, o modo HTTP protegido opcional
-do item 3 do roadmap) — incluindo histórico com agregados mensais,
+**Versão 0.10.0 (26/12/2026)**: pipeline semanal, vinte
+ferramentas via stdio e o modo HTTP protegido opcional do item 3 do
+roadmap — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
 endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`) e o
@@ -66,7 +66,7 @@ resposta.
   wheel construído com a lista de municípios do IBGE dentro, instalado num
   ambiente limpo, base gerada pelo `preco-na-bomba-atualizar` contra a fonte
   real e as seis ferramentas respondendo via stdio.
-- **HTTP protegido (ainda não lançado):** transporte `streamable-http`
+- **HTTP protegido (0.10.0):** transporte `streamable-http`
   opcional por `MCP_TRANSPORT=http` ou `--transporte http`, com token por
   usuário, token compartilhado e/ou caminho secreto, rota `/health` e
   limites declarados, coberto por testes sem internet

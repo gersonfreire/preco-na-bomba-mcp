@@ -23,8 +23,8 @@ cidade fora da amostra recebe explicação, não erro seco.
 |---|---|---|---|
 | 1 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: o HTTP protegido (restante do item 3) entrou, ainda não
-lançado; o próximo é os arquivos semestrais anteriores a 2023, que
+Em resumo: o HTTP protegido (restante do item 3) entrou na 0.10.0;
+o próximo é os arquivos semestrais anteriores a 2023, que
 alongam a série depois de conferido o schema.
 
 ## Itens, em ordem
@@ -49,8 +49,8 @@ alongam a série depois de conferido o schema.
    internet, README honesto. Pronto quando: o critério do MVP acima passa numa
    instalação limpa. *(Ferramentas implementadas em 24/12/2026, via stdio,
    com testes sobre base sintética e conferência em instalação limpa em
-   24/12/2026; o HTTP protegido entrou depois, ainda não lançado — ver o
-   item 3 no fim da lista. Concluído na 0.1.0, 24/12/2026.)*
+   24/12/2026; o HTTP protegido entrou na 0.10.0 — ver o item 3 no fim
+   da lista. Concluído na 0.1.0, 24/12/2026.)*
 4. **Publicação e citação mútua** — valor 4, complexidade 2, adoção. PyPI,
    registro MCP, tópicos e descrição do repositório, imagem social
    (`docs/social.png`, já gerada) aplicada nas configurações do repositório, e
@@ -97,7 +97,7 @@ alongam a série depois de conferido o schema.
    a cada release. Pronto quando: os comandos do README geram a base num
    volume e sobem o servidor stdio respondendo sobre ela. (O critério
    original citava `/health`, que é do modo HTTP do item 3 — entrou
-   depois, ainda não lançado, opt-in na mesma imagem; a base não vai
+   na 0.10.0, opt-in na mesma imagem; a base não vai
    embutida na imagem enquanto a licença da base derivada não for
    confirmada.) *(Concluído na 0.5.0, 24/12/2026:
    `Dockerfile` no padrão do irmão — `python:3.12-slim`, usuário não-root
@@ -201,8 +201,8 @@ alongam a série depois de conferido o schema.
    com autenticação e os mesmos cuidados do irmão, para quem quiser expor o
    conector a outras pessoas. Pronto quando: o modo HTTP sobe protegido,
    recusa acesso sem credencial e as ferramentas respondem igual ao stdio,
-   com a base local de quem opera. *(Implementado em 26/12/2026, ainda
-   não lançado: transporte `streamable-http` opcional por
+   com a base local de quem opera. *(Concluído na 0.10.0, 26/12/2026:
+   transporte `streamable-http` opcional por
    `MCP_TRANSPORT=http` ou `--transporte http`, token por usuário
    (`MCP_TOKENS_POR_USUARIO`, com arquivo de vigias separado por pessoa e
    revogação individual), token compartilhado (`MCP_TOKEN`) e/ou caminho
@@ -246,6 +246,7 @@ alongam a série depois de conferido o schema.
   — item 14 concluído.
 - **0.9.0 (26/12/2026)**: vigia local de preço publicado — item 15
   concluído.
-- **Não lançado**: HTTP protegido opcional (restante do item 3), com
-  token por usuário, token compartilhado e/ou caminho secreto, rota
-  `/health` e limites declarados; stdio continua o padrão.
+- **0.10.0 (26/12/2026)**: HTTP protegido opcional publicado (restante
+  do item 3), com token por usuário, token compartilhado e/ou caminho
+  secreto, rota `/health` e limites declarados; stdio continua o padrão.
+  A seção de instalação e clientes testados também entrou nesta versão.
