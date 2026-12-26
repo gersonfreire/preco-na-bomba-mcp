@@ -33,8 +33,8 @@ que ele está sendo usado.
 Para quem usa pelo conector e nunca passa por aqui, o servidor inclui esse pedido uma única vez
 por sessão — na quinta resposta com sucesso, num campo separado (`apoio_ao_projeto`), fora dos
 dados e do bloco `fonte`, e nunca dentro de uma exportação em Markdown ou CSV. A exibição à
-pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado nos clientes reais
-(item 12 do [ROADMAP.md](ROADMAP.md)). Quem opera o servidor ou não quer o aviso desliga com
+pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado numa conversa
+completa dentro de um cliente. Quem opera o servidor ou não quer o aviso desliga com
 `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
 
 ## Estado do projeto e validação
@@ -66,8 +66,12 @@ resposta.
   real e as seis ferramentas respondendo via stdio.
 - **Ainda não provado:** o modo HTTP protegido do item 3 ainda não entrou;
   por enquanto o transporte é stdio.
-- **Sem validação em uso contínuo:** nenhum cliente MCP foi testado de verdade
-  ainda; a tabela de compatibilidade só entra com cliente, versão e data reais.
+- **Clientes testados em 26/12/2026** (detalhes em "Instalação e clientes"
+  abaixo): o Codex reconheceu a configuração publicada e o Cursor subiu o
+  servidor e listou as 20 ferramentas; a consulta real de preço foi conferida
+  pelo protocolo MCP com o mesmo comando da configuração. Conversa completa
+  com o modelo, em qualquer cliente, ainda não foi verificada, e o VS Code
+  segue sem teste.
 
 ## Ferramentas
 
@@ -237,6 +241,84 @@ Toda resposta com posto ou revenda traz o bloco `cruzamento_sugerido` com o
 CNPJ e as consultas sugeridas no projeto irmão. Nos projetos novos, as
 respostas com município estão previstas para trazer o mesmo bloco com o
 código IBGE e as consultas sugeridas nos irmãos.
+
+## Instalação e clientes
+
+Primeiro gere a base de preços (baixa os arquivos semanais da ANP e publica
+o SQLite; repita nas semanas seguintes para atualizar):
+
+```bash
+uvx --from preco-na-bomba-mcp preco-na-bomba-atualizar --destino /caminho/para/precos.db
+```
+
+Nas configurações abaixo, troque `/caminho/para/precos.db` pelo caminho da
+base gerada e garanta o `uvx` no PATH que o cliente enxerga. Na primeira
+execução o `uvx` baixa o pacote do PyPI; depois usa o cache local.
+
+### Compatibilidade
+
+Clientes efetivamente testados pelo projeto:
+
+| Cliente | Transporte | Versão e data do teste | O que foi provado | Limitações conhecidas |
+|---|---|---|---|---|
+| Codex | stdio | codex-cli 0.164.0-alpha.9, 26/12/2026 | Reconheceu a configuração `config.toml` abaixo (`codex mcp list`/`get`, servidor habilitado) | Sem sessão autenticada do modelo: a conversa completa não foi verificada (ver abaixo) |
+| Cursor | stdio | Cursor CLI 2026.12.23-045d656, 26/12/2026 | Subiu o servidor pela configuração abaixo e listou as 20 ferramentas (`cursor-agent mcp list-tools`), mesmo sem login | Conversa completa com o modelo não verificada |
+
+A consulta real foi conferida em 26/12/2026 pelo protocolo MCP, com o mesmo
+comando, argumentos e variável das configurações abaixo e a base gerada da
+fonte real: o servidor (versão 0.9.0, via `uvx`) listou as 20 ferramentas e
+os 3 roteiros e respondeu `preco_atual` para gasolina em Vitória/ES —
+mediana de R$ 6,47 na semana de referência de 14/12/2026, amostra de 12
+preços, com o bloco `fonte`. Isso prova o servidor e a configuração; não
+prova a conversa dentro de um cliente, que depende de sessão autenticada de
+cada um.
+
+O VS Code tem configuração pronta abaixo, seguindo a documentação oficial,
+mas ainda **não foi testado** — o CLI headless não sobe servidor MCP sem a
+sessão do Copilot — e por isso não entra na tabela. Se você usar um cliente
+fora da tabela, conte o resultado nas issues: é assim que um cliente entra
+nela, com versão e data reais.
+
+**Codex (stdio, testado).** Em `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.preco-na-bomba]
+command = "uvx"
+args = ["preco-na-bomba-mcp"]
+env = { PRECO_NA_BOMBA_BASE = "/caminho/para/precos.db" }
+```
+
+**Cursor (stdio, testado).** Em `~/.cursor/mcp.json` (todos os projetos) ou
+`.cursor/mcp.json` (um projeto):
+
+```json
+{
+  "mcpServers": {
+    "preco-na-bomba": {
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/caminho/para/precos.db" }
+    }
+  }
+}
+```
+
+**VS Code (stdio, não testado).** O VS Code atual lê o formato portátil
+`mcpServers` de `~/.copilot/mcp-config.json` (todos os espaços de trabalho)
+ou de `.mcp.json` na raiz do projeto (compartilhável com a equipe):
+
+```json
+{
+  "mcpServers": {
+    "preco-na-bomba": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/caminho/para/precos.db" }
+    }
+  }
+}
+```
 
 ## Uso com Docker
 

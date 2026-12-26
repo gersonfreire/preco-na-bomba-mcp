@@ -32,7 +32,7 @@ For people who use the connector and never come here, the server includes this r
 per session — on the fifth successful response, in a separate field (`apoio_ao_projeto`),
 outside the data and the `fonte` audit block, and never inside a Markdown or CSV export.
 Whether it reaches the person depends on the client passing it along, which has not yet been
-verified in real clients (roadmap item 12). Operators who do not want it can turn it off with
+verified in a full conversation inside a client. Operators who do not want it can turn it off with
 `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
 
 ## Project status and validation
@@ -64,9 +64,12 @@ in every answer.
   real source and the six tools answering over stdio.
 - **Not yet proven:** the protected HTTP mode from item 3 has not landed
   yet; transport is stdio for now.
-- **No continuous-use validation yet:** no MCP client has been tested for
-  real; a compatibility table will only list clients actually tested, with
-  version and date.
+- **Clients tested on 2026-12-26** (details under "Install and clients"
+  below): Codex recognized the published configuration and Cursor started
+  the server and listed the 20 tools; a real price query was checked over
+  the MCP protocol with the same command from the configuration. A full
+  model conversation, in any client, has not been verified yet, and VS Code
+  remains untested.
 
 ## Honest limits
 
@@ -131,6 +134,85 @@ Every answer naming a station or retailer carries a `cruzamento_sugerido`
 the sibling project. In the new projects, answers mentioning a
 municipality are planned to carry the same block with the IBGE code and
 suggested queries in the sibling projects.
+
+## Install and clients
+
+First generate the price database (downloads ANP's weekly files and
+publishes the SQLite file; repeat in later weeks to update):
+
+```bash
+uvx --from preco-na-bomba-mcp preco-na-bomba-atualizar --destino /path/to/precos.db
+```
+
+In the configurations below, replace `/path/to/precos.db` with the path of
+the generated database and make sure `uvx` is on the PATH the client sees.
+On first run `uvx` downloads the package from PyPI; afterwards it uses the
+local cache.
+
+### Compatibility
+
+Clients actually tested by the project:
+
+| Client | Transport | Version and test date | What was proven | Known limitations |
+|---|---|---|---|---|
+| Codex | stdio | codex-cli 0.164.0-alpha.9, 2026-12-26 | Recognized the `config.toml` configuration below (`codex mcp list`/`get`, server enabled) | No authenticated model session: a full conversation was not verified (see below) |
+| Cursor | stdio | Cursor CLI 2026.12.23-045d656, 2026-12-26 | Started the server from the configuration below and listed the 20 tools (`cursor-agent mcp list-tools`), even without login | Full model conversation not verified |
+
+The real query was checked on 2026-12-26 over the MCP protocol, with the
+same command, arguments and variable as the configurations below and a
+database generated from the real source: the server (version 0.9.0, via
+`uvx`) listed the 20 tools and 3 prompts and answered `preco_atual` for
+gasoline in Vitória/ES — median R$ 6.47 in the reference week of
+2026-12-14, sample of 12 prices, with the `fonte` (source) block. That
+proves the server and the configuration; it does not prove the conversation
+inside a client, which depends on each client's authenticated session.
+
+VS Code has a ready configuration below, following its official
+documentation, but has **not been tested** yet — the headless CLI does not
+start MCP servers without a Copilot session — so it is not in the table. If
+you use a client outside the table, report the result in the issues: that
+is how a client enters it, with a real version and date.
+
+**Codex (stdio, tested).** In `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.preco-na-bomba]
+command = "uvx"
+args = ["preco-na-bomba-mcp"]
+env = { PRECO_NA_BOMBA_BASE = "/path/to/precos.db" }
+```
+
+**Cursor (stdio, tested).** In `~/.cursor/mcp.json` (all projects) or
+`.cursor/mcp.json` (one project):
+
+```json
+{
+  "mcpServers": {
+    "preco-na-bomba": {
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/path/to/precos.db" }
+    }
+  }
+}
+```
+
+**VS Code (stdio, not tested).** Current VS Code reads the portable
+`mcpServers` format from `~/.copilot/mcp-config.json` (all workspaces) or
+`.mcp.json` at the project root (shareable with the team):
+
+```json
+{
+  "mcpServers": {
+    "preco-na-bomba": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["preco-na-bomba-mcp"],
+      "env": { "PRECO_NA_BOMBA_BASE": "/path/to/precos.db" }
+    }
+  }
+}
+```
 
 ## Development
 

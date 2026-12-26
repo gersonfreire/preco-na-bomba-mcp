@@ -21,13 +21,11 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
-| 2 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
-| 3 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
+| 1 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
+| 2 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: primeiro a validação em clientes de verdade; depois o HTTP
-protegido e os arquivos semestrais anteriores a 2023, que alongam a série
-depois de conferido o schema.
+Em resumo: primeiro o HTTP protegido; depois os arquivos semestrais
+anteriores a 2023, que alongam a série depois de conferido o schema.
 
 ## Itens, em ordem
 
@@ -122,7 +120,15 @@ depois de conferido o schema.
 12. **Testar clientes de verdade** — valor 3, complexidade 3, validação.
     Tabela de compatibilidade só com cliente efetivamente testado, versão e
     data. Pronto quando: nenhuma configuração publicada promete cliente não
-    testado.
+    testado. *(Concluído em 26/12/2026, com limitação registrada: Codex
+    (codex-cli 0.164.0-alpha.9) reconheceu a configuração publicada e o
+    Cursor (CLI 2026.12.23-045d656) subiu o servidor e listou as 20
+    ferramentas; a consulta real foi conferida pelo protocolo MCP com o
+    mesmo comando da configuração, sobre base gerada da fonte real. VS Code
+    segue sem teste — o CLI headless não sobe servidor MCP sem a sessão do
+    Copilot — e a conversa completa com o modelo, em qualquer cliente,
+    ainda não foi verificada; a configuração do VS Code é publicada como
+    não testada, sem promessa.)*
 
 13. **Postos por bairro, rua ou trecho do endereço** (issue #2) — valor 4,
     complexidade 2, usabilidade. A fonte não traz coordenadas e o CEP vem

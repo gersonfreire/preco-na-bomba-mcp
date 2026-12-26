@@ -6,6 +6,16 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Seção "Instalação e clientes" nos dois READMEs, com tabela de
+  compatibilidade só de cliente testado: Codex (codex-cli
+  0.164.0-alpha.9, 26/12/2026) reconheceu a configuração publicada e o
+  Cursor (CLI 2026.12.23-045d656, 26/12/2026) subiu o servidor e listou
+  as 20 ferramentas; consulta real conferida pelo protocolo MCP com o
+  mesmo comando da configuração. Configuração do VS Code publicada como
+  não testada, com a limitação declarada (item 12 do roadmap).
+
 ## [0.9.0] - 2026-12-26
 
 ### Adicionado
