@@ -8,6 +8,18 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- Filtro por bairro, rua ou trecho do endereço (`trecho_endereco`) em
+  `postos_mais_baratos` e em `preco_atual` com cidade: busca textual sem
+  acento nem diferença de maiúsculas sobre o endereço coletado (rua, número,
+  complemento e bairro), com abreviações comuns de logradouro expandidas
+  ("Av." casa com "Avenida"). A resposta declara quantos postos da cidade
+  foram pesquisados e quantos casaram (`filtro_endereco`, `amostra_cidade`),
+  sinaliza amostra pequena do recorte e, sem casamento, devolve os bairros e
+  ruas mais frequentes da amostra como sugestões. Recorte textual, não
+  geográfico: a fonte não traz coordenadas. Em `preco_atual` com trecho, as
+  variações vêm indisponíveis com o motivo, porque os agregados guardados são
+  por cidade, UF e Brasil. Exportação Markdown/CSV inclui o filtro e as
+  sugestões.
 - Pedido de estrela no GitHub na resposta do conector, no padrão do projeto
   irmão: uma única vez por sessão, na quinta resposta com sucesso, num campo
   separado (`apoio_ao_projeto`), fora dos dados e do bloco `fonte`, e nunca

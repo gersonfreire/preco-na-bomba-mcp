@@ -76,7 +76,9 @@ unreleased code.
   reference week. Every answer carries the week and collection dates in a
   `fonte` (source) block.
 - **No official "near me".** The source has address and postal code, not
-  coordinates.
+  coordinates. The neighborhood/street filter (`trecho_endereco`) is textual,
+  over the collected address: it approximates by neighborhood or street name
+  without promising distance.
 - **Simple, unweighted averages.** Means and medians are computed over the
   collected prices, with no volume weighting, and the method is declared.
 - **No station or brand recommendations.** It sorts by collected price and
@@ -123,7 +125,15 @@ Tools: fifteen — the six MVP tools, history and combined tools
 `preco_governo_vs_bomba`, published in 0.2.0) and the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
 `bandeira_vs_branca`, published in 0.3.0) — plus three ready-made prompts.
-See the [Portuguese README](README.md) for the full table. In comparison
+See the [Portuguese README](README.md) for the full table.
+`postos_mais_baratos` and `preco_atual` (the latter with a city) accept
+`trecho_endereco` — a neighborhood, street or address fragment such as
+`"Jardim Camburi"` or `"Av. Paulista"` — matched accent- and
+case-insensitively against the collected address (street, number, complement
+and neighborhood). The answer states how many surveyed stations the city has
+and how many matched; with no match, it returns the sample's most frequent
+neighborhoods and streets as suggestions. Example: "Cheapest gasoline
+stations in Jardim Camburi, Vitória?" In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
 tool also accepts `formato="markdown"` (a report with title, parameters,

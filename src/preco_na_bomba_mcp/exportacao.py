@@ -277,6 +277,9 @@ def _secoes_e_motivos(
             if resposta.get(chave):
                 linha[chave] = resposta[chave]
         secao("Erro", [linha], sempre=True)
+        if resposta.get("filtro_endereco"):
+            secao("Filtro de endereço", [resposta["filtro_endereco"]])
+        secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
         secao("Candidatos", resposta.get("candidatos"))
         secao(
             "Cidades da UF na amostra",
@@ -310,6 +313,7 @@ def _secoes_e_motivos(
                 (
                     "produto", "recorte", "semana_referencia", "media",
                     "mediana", "minimo", "maximo", "amostra_postos",
+                    "amostra_cidade", "filtro_endereco",
                 ),
             ),
             sempre=True,
@@ -322,13 +326,22 @@ def _secoes_e_motivos(
                 resposta,
                 (
                     "produto", "recorte", "semana_referencia",
-                    "amostra_postos", "retornados", "mediana_cidade",
-                    "mais_caro_da_amostra", "observacao",
+                    "amostra_postos", "amostra_cidade", "retornados",
+                    "mediana_cidade", "mais_caro_cidade",
+                    "mais_caro_da_amostra", "mediana_trecho",
+                    "mais_caro_do_trecho", "filtro_endereco", "observacao",
                 ),
             ),
             sempre=True,
         )
         secao("Postos", resposta.get("postos"), sempre=True)
+        secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
+        if resposta.get("filtro_endereco") and not resposta.get("amostra_postos"):
+            motivos.append(
+                "nenhum posto pesquisado na cidade casou com o trecho de "
+                "endereço pedido; as sugestões são os bairros e ruas da "
+                "amostra"
+            )
         if (resposta.get("retornados") or 0) < (resposta.get("amostra_postos") or 0):
             motivos.append(
                 f"ranking cortado pelo limite pedido: "

@@ -41,6 +41,13 @@ Como usar:
 - Médias e medianas são simples, sem peso por volume vendido. Amostra
   pequena vem sinalizada em "alertas" e fica fora dos rankings de
   comparação, que declaram a amostra mínima usada.
+- Bairro ou rua: preco_atual (com cidade) e postos_mais_baratos aceitam
+  trecho_endereco, filtro textual sem acento sobre o endereço coletado
+  (rua, número, complemento e bairro). É aproximação pelo endereço, não
+  recorte geográfico: a fonte não traz coordenadas. A resposta declara
+  quantos postos da cidade foram pesquisados e quantos casaram; sem
+  casamento, traz os bairros e ruas mais frequentes da amostra como
+  sugestões.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -160,10 +167,11 @@ def _com_formato(ferramenta: str):
     name="preco_atual",
     description=(
         "Preço atual de um produto (gasolina_c, gasolina_aditivada, etanol, diesel_s10, "
-        "diesel_s500, gnv, glp_p13) na cidade, na UF ou no Brasil: média, mediana, mínimo, "
-        "máximo e tamanho da amostra da semana. Use para 'quanto está X em Y?'. Não use "
-        "para ranking de postos (postos_mais_baratos). Exemplo: 'Quanto está a gasolina "
-        "em Vitória esta semana?' Aceita formato='markdown' ou 'csv'."
+        "diesel_s500, gnv, glp_p13) na cidade, UF ou Brasil: média, mediana, mínimo, "
+        "máximo e amostra. Com cidade, trecho_endereco filtra por bairro/rua do "
+        "endereço. Use para 'quanto está X em Y?'. Não use para ranking de postos. "
+        "Exemplo: 'Quanto está a gasolina em Jardim Camburi, Vitória?' Aceita "
+        "formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
 )
@@ -173,9 +181,11 @@ def preco_atual(
     cidade: str | None = None,
     uf: str | None = None,
     semana: str | None = None,
+    trecho_endereco: str | None = None,
 ) -> dict[str, Any]:
     return consultas.preco_atual(
-        produto, cidade=cidade, uf=uf, semana=semana, caminho_base=_caminho_base()
+        produto, cidade=cidade, uf=uf, semana=semana,
+        trecho_endereco=trecho_endereco, caminho_base=_caminho_base(),
     )
 
 
@@ -183,10 +193,11 @@ def preco_atual(
     name="postos_mais_baratos",
     description=(
         "Postos pesquisados mais baratos de um produto numa cidade, com nome, bandeira, "
-        "endereço, CNPJ, preço e data de coleta; declara quantos postos a amostra tem. "
-        "Use para 'onde abastecer mais barato em Y?'. Não promete o mais barato da cidade "
-        "inteira, só entre os pesquisados. Exemplo: 'Quais os postos de diesel S10 mais "
-        "baratos em Curitiba?' Aceita formato='markdown' ou 'csv'."
+        "endereço, CNPJ, preço e coleta; declara a amostra. trecho_endereco filtra por "
+        "bairro/rua do endereço coletado, sem acento. Use para 'onde abastecer mais "
+        "barato em Y?'. Não promete o mais barato da cidade. Exemplo: 'Postos de "
+        "gasolina mais baratos em Jardim Camburi, Vitória?' Aceita formato='markdown' "
+        "ou 'csv'."
     ),
     annotations=LEITURA,
 )
@@ -197,10 +208,11 @@ def postos_mais_baratos(
     uf: str | None = None,
     limite: int = 10,
     semana: str | None = None,
+    trecho_endereco: str | None = None,
 ) -> dict[str, Any]:
     return consultas.postos_mais_baratos(
         produto, cidade, uf=uf, limite=limite, semana=semana,
-        caminho_base=_caminho_base(),
+        trecho_endereco=trecho_endereco, caminho_base=_caminho_base(),
     )
 
 

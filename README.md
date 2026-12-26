@@ -74,8 +74,8 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
 | Ferramenta | Responde |
 |---|---|
-| `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil |
-| `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ |
+| `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil; com cidade, filtra por bairro/rua (`trecho_endereco`) |
+| `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ; filtra por bairro/rua (`trecho_endereco`) |
 | `etanol_ou_gasolina` | Paridade na cidade, regra dos 70% como referência e economia por tanque |
 | `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
 | `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
@@ -101,8 +101,18 @@ também funcionam). Cidade aceita nome com ou sem acento e UF
 cidade fora da amostra recebe explicação com as cidades da mesma UF que têm
 dado. Amostra pequena vem sinalizada em `alertas`.
 
+**Bairro ou rua:** `postos_mais_baratos` e `preco_atual` (este com cidade)
+aceitam `trecho_endereco` — por exemplo `"Jardim Camburi"`, `"Av. Paulista"`
+ou um trecho parcial — com busca sem acento nem diferença de maiúsculas
+sobre o endereço coletado (rua, número, complemento e bairro). A resposta
+declara quantos postos da cidade foram pesquisados e quantos casaram com o
+trecho; se nenhum casar, devolve os bairros e ruas mais frequentes da
+amostra como sugestões. É recorte textual pelo endereço, não geográfico: a
+fonte não traz coordenadas.
+
 - "Etanol ou gasolina em Campinas esta semana?"
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
+- "Postos de gasolina mais baratos em Jardim Camburi, Vitória?"
 - "Quanto está o botijão de gás na minha cidade? Subiu?"
 - "Esse posto, pelo CNPJ, cobra quanto e como vem precificando?"
 - "Como o diesel S10 evoluiu em Curitiba no último ano?"
@@ -138,6 +148,8 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
 - **Não é tempo real.** O preço é o da **data de coleta** da semana de
   referência. Toda resposta traz semana e datas de coleta no bloco `fonte`.
 - **Sem "perto de mim" oficial.** A fonte traz endereço e CEP, não coordenadas.
+  O filtro por bairro/rua (`trecho_endereco`) é textual sobre o endereço
+  coletado: aproxima pelo nome do bairro ou da rua, sem prometer distância.
 - **Média simples, não ponderada.** Médias e medianas são calculadas sobre os
   preços coletados, sem peso por volume vendido, e o método é declarado.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os

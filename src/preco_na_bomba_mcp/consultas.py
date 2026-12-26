@@ -15,6 +15,7 @@ import json
 import re
 import sqlite3
 import statistics
+from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -265,6 +266,128 @@ def _validar_limite(limite: int) -> int:
     return limite
 
 
+# Abreviações comuns de logradouro, expandidas dos dois lados da comparação
+# para "Av. Paulista" casar com "AVENIDA PAULISTA" (e vice-versa).
+_ABREVIACOES_ENDERECO = {
+    "AL": "ALAMEDA",
+    "AV": "AVENIDA",
+    "EST": "ESTRADA",
+    "PC": "PRACA",
+    "PCA": "PRACA",
+    "ROD": "RODOVIA",
+    "R": "RUA",
+    "TRAV": "TRAVESSA",
+    "TV": "TRAVESSA",
+}
+
+_CAMPOS_ENDERECO = ("rua", "numero", "complemento", "bairro")
+
+
+def _normalizar_endereco(texto: str) -> str:
+    """Sem acento/caixa/pontuação e com abreviações de logradouro expandidas."""
+    return " ".join(
+        _ABREVIACOES_ENDERECO.get(palavra, palavra)
+        for palavra in normalizar_nome(texto or "").split()
+    )
+
+
+def _validar_trecho_endereco(trecho_endereco: str | None) -> str | None:
+    """Trecho limpo, ou None quando ausente/vazio (sem filtro).
+
+    Trecho só com pontuação não filtra nada de forma previsível, então é
+    erro claro em vez de casar com a cidade inteira ou com posto nenhum.
+    """
+    if trecho_endereco is None:
+        return None
+    if not isinstance(trecho_endereco, str):
+        raise _ErroConsulta(
+            f"Trecho de endereço inválido: {trecho_endereco!r}. Informe um "
+            "bairro, rua ou trecho do endereço, como 'Jardim Camburi'."
+        )
+    trecho = re.sub(r"\s+", " ", trecho_endereco).strip()
+    if not trecho:
+        return None
+    if not _normalizar_endereco(trecho):
+        raise _ErroConsulta(
+            f"Trecho de endereço inválido: {trecho_endereco!r}. Informe um "
+            "bairro, rua ou trecho do endereço, como 'Jardim Camburi'."
+        )
+    return trecho
+
+
+def _endereco_normalizado(linha: dict[str, Any]) -> str:
+    return _normalizar_endereco(
+        " ".join(str(linha.get(campo) or "") for campo in _CAMPOS_ENDERECO)
+    )
+
+
+def _filtrar_por_trecho(
+    linhas: list[dict[str, Any]], trecho: str
+) -> list[dict[str, Any]]:
+    """Postos cujo endereço coletado contém o trecho (busca textual)."""
+    buscado = _normalizar_endereco(trecho)
+    return [linha for linha in linhas if buscado in _endereco_normalizado(linha)]
+
+
+def _sugestoes_endereco(
+    linhas: list[dict[str, Any]], limite: int = 8
+) -> list[dict[str, Any]]:
+    """Bairros e ruas mais frequentes entre os postos pesquisados da cidade."""
+    contagens: Counter[tuple[str, str]] = Counter()
+    grafias: dict[tuple[str, str], Counter[str]] = {}
+    for linha in linhas:
+        for campo, tipo in (("bairro", "bairro"), ("rua", "rua")):
+            valor = re.sub(r"\s+", " ", str(linha.get(campo) or "")).strip()
+            if not valor:
+                continue
+            chave = (tipo, _normalizar_endereco(valor))
+            contagens[chave] += 1
+            grafias.setdefault(chave, Counter())[valor] += 1
+    ordenadas = sorted(
+        contagens.items(),
+        key=lambda item: (-item[1], item[0][0], item[0][1]),
+    )
+    return [
+        {
+            "trecho": grafias[chave].most_common(1)[0][0],
+            "tipo": chave[0],
+            "postos_pesquisados": quantidade,
+        }
+        for chave, quantidade in ordenadas[:limite]
+    ]
+
+
+def _filtro_endereco_dict(
+    trecho: str, linhas_cidade: list[dict[str, Any]],
+    linhas_filtradas: list[dict[str, Any]],
+) -> dict[str, Any]:
+    return {
+        "trecho": trecho,
+        "tipo": "textual",
+        "campos": list(_CAMPOS_ENDERECO),
+        "postos_cidade_pesquisados": len(linhas_cidade),
+        "postos_que_casaram": len(linhas_filtradas),
+        "observacao": (
+            "Recorte textual sobre o endereço coletado (rua, número, "
+            "complemento e bairro), sem acento nem diferença de maiúsculas; "
+            "não é recorte geográfico, pois a fonte não traz coordenadas."
+        ),
+    }
+
+
+def _fonte_recorte(
+    semana: str, linhas_cidade: list[dict[str, Any]],
+    linhas_recorte: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Fonte do recorte: amostra é a que casou; datas, as da cidade lida."""
+    return montar_fonte(
+        semana_referencia=semana,
+        datas_coleta=[linha["data_coleta"] for linha in linhas_cidade],
+        amostra=len(linhas_recorte),
+        metodo=METODO,
+    )
+
+
 # ---------------------------------------------------------------- leitura
 
 
@@ -453,35 +576,94 @@ def preco_atual(
     cidade: str | None = None,
     uf: str | None = None,
     semana: str | None = None,
+    trecho_endereco: str | None = None,
     *,
     caminho_base: Path | None = None,
 ) -> dict[str, Any]:
-    """Média, mediana, mínimo e máximo do produto na cidade, UF ou Brasil."""
+    """Média, mediana, mínimo e máximo do produto na cidade, UF ou Brasil.
+
+    Com `trecho_endereco` (bairro, rua ou trecho do endereço coletado), as
+    estatísticas são só dos postos pesquisados da cidade cujo endereço
+    contém o trecho; a cidade passa a ser obrigatória.
+    """
 
     def consultar(base: _Base) -> dict[str, Any]:
         codigo = _resolver_produto(produto)
+        trecho = _validar_trecho_endereco(trecho_endereco)
+        if trecho and not cidade:
+            raise _ErroConsulta(
+                "Para filtrar por trecho de endereço, informe também a "
+                "cidade (nome com UF, como 'Vitória, ES', ou o código IBGE): "
+                "o mesmo bairro ou rua existe em muitas cidades."
+            )
         recorte, codigo_ibge, uf_recorte = _recorte(cidade, uf)
         semana_pedida = _resolver_semana(base, semana)
-        semana_usada, linhas = _linhas(
+        semana_usada, linhas_cidade = _linhas(
             base, produto=codigo, semana=semana_pedida,
             codigo_ibge=codigo_ibge, uf=uf_recorte,
         )
+        linhas = (
+            _filtrar_por_trecho(linhas_cidade, trecho) if trecho else linhas_cidade
+        )
+        if trecho and not linhas:
+            return {
+                "erro": (
+                    f"Nenhum posto pesquisado em {recorte['municipio']}/"
+                    f"{recorte['uf']} na semana de {semana_usada} tem "
+                    f"{trecho!r} no endereço coletado, então não há preço "
+                    "para este trecho. Veja sugestoes_endereco para os "
+                    "bairros e ruas que a amostra da cidade traz."
+                ),
+                "produto": _produto_dict(codigo),
+                "recorte": recorte,
+                "semana_referencia": semana_usada,
+                "amostra_cidade": len(linhas_cidade),
+                "filtro_endereco": _filtro_endereco_dict(
+                    trecho, linhas_cidade, linhas
+                ),
+                "sugestoes_endereco": _sugestoes_endereco(linhas_cidade),
+                "fonte": _fonte_recorte(semana_usada, linhas_cidade, linhas),
+            }
         estatisticas = _estatisticas(linhas)
-        resposta: dict[str, Any] = {
-            "produto": _produto_dict(codigo),
-            "recorte": recorte,
-            "semana_referencia": semana_usada,
-            **estatisticas,
-            "variacoes": _variacoes_recorte(
+        if trecho:
+            variacoes: dict[str, Any] = {
+                periodo: {
+                    "disponivel": False,
+                    "motivo": (
+                        "Variação não calculada para recorte por trecho de "
+                        "endereço: os agregados guardados são por cidade, UF "
+                        "e Brasil, e a composição da amostra do trecho pode "
+                        "mudar entre semanas."
+                    ),
+                }
+                for periodo in ("semana_anterior", "mes_anterior", "ano_anterior")
+            }
+        else:
+            variacoes = _variacoes_recorte(
                 base,
                 produto=codigo,
                 codigo_ibge=codigo_ibge,
                 uf=uf_recorte,
                 semana_atual=semana_usada,
                 media_atual=estatisticas["media"],
+            )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            **estatisticas,
+            "variacoes": variacoes,
+            "fonte": (
+                _fonte_recorte(semana_usada, linhas_cidade, linhas)
+                if trecho
+                else _fonte(semana_usada, linhas)
             ),
-            "fonte": _fonte(semana_usada, linhas),
         }
+        if trecho:
+            resposta["amostra_cidade"] = len(linhas_cidade)
+            resposta["filtro_endereco"] = _filtro_endereco_dict(
+                trecho, linhas_cidade, linhas
+            )
         alertas = _alertas_amostra(len(linhas))
         if alertas:
             resposta["alertas"] = alertas
@@ -496,40 +678,82 @@ def postos_mais_baratos(
     uf: str | None = None,
     limite: int = 10,
     semana: str | None = None,
+    trecho_endereco: str | None = None,
     *,
     caminho_base: Path | None = None,
 ) -> dict[str, Any]:
-    """Ranking dos postos pesquisados na cidade, do mais barato ao mais caro."""
+    """Ranking dos postos pesquisados na cidade, do mais barato ao mais caro.
+
+    Com `trecho_endereco` (bairro, rua ou trecho do endereço coletado), o
+    ranking é só dos postos pesquisados cujo endereço contém o trecho.
+    """
 
     def consultar(base: _Base) -> dict[str, Any]:
         codigo = _resolver_produto(produto)
         limite_ok = _validar_limite(limite)
+        trecho = _validar_trecho_endereco(trecho_endereco)
         recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
         semana_pedida = _resolver_semana(base, semana)
-        semana_usada, linhas = _linhas(
+        semana_usada, linhas_cidade = _linhas(
             base, produto=codigo, semana=semana_pedida, codigo_ibge=codigo_ibge
         )
+        linhas = (
+            _filtrar_por_trecho(linhas_cidade, trecho) if trecho else linhas_cidade
+        )
         ordenadas = sorted(linhas, key=lambda linha: (linha["preco"], linha["revenda"]))
-        estatisticas = _estatisticas(linhas)
+        estatisticas_cidade = _estatisticas(linhas_cidade)
+        observacao = (
+            "Ranking entre os postos pesquisados pela ANP na semana, não "
+            "entre todos os postos da cidade."
+        )
+        if trecho:
+            observacao += (
+                " Com trecho de endereço, entram só os pesquisados cujo "
+                "endereço coletado contém o trecho."
+            )
         resposta: dict[str, Any] = {
             "produto": _produto_dict(codigo),
             "recorte": recorte,
             "semana_referencia": semana_usada,
             "amostra_postos": len(linhas),
+            "amostra_cidade": len(linhas_cidade),
             "retornados": min(limite_ok, len(ordenadas)),
-            "mediana_cidade": estatisticas["mediana"],
-            "mais_caro_da_amostra": estatisticas["maximo"],
-            "observacao": (
-                "Ranking entre os postos pesquisados pela ANP na semana, não "
-                "entre todos os postos da cidade."
+            "mediana_cidade": estatisticas_cidade["mediana"],
+            "mais_caro_cidade": estatisticas_cidade["maximo"],
+            "mais_caro_da_amostra": (
+                _estatisticas(linhas)["maximo"] if linhas else None
             ),
+            "observacao": observacao,
             "postos": [
                 _posto_dict(linha, posicao)
                 for posicao, linha in enumerate(ordenadas[:limite_ok], start=1)
             ],
-            "fonte": _fonte(semana_usada, linhas),
+            "fonte": (
+                _fonte_recorte(semana_usada, linhas_cidade, linhas)
+                if trecho
+                else _fonte(semana_usada, linhas)
+            ),
         }
-        alertas = _alertas_amostra(len(linhas))
+        if trecho:
+            resposta["filtro_endereco"] = _filtro_endereco_dict(
+                trecho, linhas_cidade, linhas
+            )
+            if linhas:
+                estatisticas = _estatisticas(linhas)
+                resposta["mediana_trecho"] = estatisticas["mediana"]
+                resposta["mais_caro_do_trecho"] = estatisticas["maximo"]
+            else:
+                resposta["sugestoes_endereco"] = _sugestoes_endereco(linhas_cidade)
+        alertas: list[str] = []
+        if trecho and not linhas:
+            alertas.append(
+                f"Nenhum dos {len(linhas_cidade)} postos pesquisados na "
+                f"cidade nesta semana tem {trecho!r} no endereço coletado. "
+                "Veja sugestoes_endereco para os bairros e ruas que a "
+                "amostra traz."
+            )
+        else:
+            alertas.extend(_alertas_amostra(len(linhas)))
         if alertas:
             resposta["alertas"] = alertas
         return resposta
