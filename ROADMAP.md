@@ -21,19 +21,16 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | 13. Postos por bairro, rua ou trecho do endereço (issue #2) | Usabilidade | 4 | 2 |
-| 2 | 14. Cesta mensal de combustíveis da casa (issue #3) | Recurso | 4 | 3 |
-| 3 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
-| 4 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
-| 5 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
-| 6 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
+| 1 | 14. Cesta mensal de combustíveis da casa (issue #3) | Recurso | 4 | 3 |
+| 2 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
+| 3 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 4 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
+| 5 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: primeiro os postos por bairro e endereço, aproximação honesta
-do “perto de mim” que a fonte permite; em seguida a cesta mensal da casa e
-o vigia local de preço, que transformam preço semanal em decisão doméstica;
-depois a validação em clientes de verdade, o HTTP protegido e os arquivos
-semestrais anteriores a 2023, que alongam a série depois de conferido o
-schema.
+Em resumo: primeiro a cesta mensal da casa e o vigia local de preço, que
+transformam preço semanal em decisão doméstica; depois a validação em
+clientes de verdade, o HTTP protegido e os arquivos semestrais anteriores
+a 2023, que alongam a série depois de conferido o schema.
 
 ## Itens, em ordem
 
@@ -147,7 +144,10 @@ schema.
     endereço contém o trecho, ordenados por preço, com CNPJ e cruzamento
     sugerido, nenhuma resposta fala em distância, raio ou “mais perto”, e
     trecho sem correspondência devolve explicação e sugestões reais da
-    amostra.
+    amostra. *(Concluído na 0.7.0, 25/12/2026: parâmetro `trecho_endereco`
+    em `postos_mais_baratos` e em `preco_atual` com cidade, busca textual
+    sem acento sobre o endereço coletado, amostra do recorte declarada,
+    sugestões reais sem casamento e testes sem internet.)*
 14. **Cesta mensal de combustíveis da casa** (issue #3) — valor 4,
     complexidade 3, recurso. As ferramentas respondem preço por produto e
     paridade etanol × gasolina, mas a pergunta doméstica é quanto sai do
@@ -221,3 +221,5 @@ schema.
   item 9 concluído.
 - **0.6.0 (25/12/2026)**: pedido de estrela no GitHub na resposta do
   conector, uma vez por sessão e desligável, no mesmo padrão do irmão.
+- **0.7.0 (25/12/2026)**: postos por bairro, rua ou trecho do endereço
+  publicados — item 13 concluído.

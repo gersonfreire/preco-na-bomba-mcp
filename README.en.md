@@ -36,12 +36,12 @@ verified in real clients (roadmap item 12). Operators who do not want it can tur
 
 ## Project status and validation
 
-**Version 0.6.0 (2026-12-24)**: weekly pipeline, fifteen tools over stdio —
+**Version 0.7.0 (2026-12-25)**: weekly pipeline, fifteen tools over stdio —
 including history with monthly aggregates, combined tools, the
-government-versus-pump comparison, dedicated comparisons and rankings and
-Markdown/CSV export — and a `fonte` (source) block in every answer. The
-Docker image on GHCR (roadmap item 9) is implemented in the current, still
-unreleased code.
+government-versus-pump comparison, dedicated comparisons and rankings,
+Markdown/CSV export and the neighborhood/street address filter
+(`trecho_endereco`) —, a Docker image on GHCR and a `fonte` (source) block
+in every answer.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in

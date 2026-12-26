@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-25
+
 ### Adicionado
 
 - Filtro por bairro, rua ou trecho do endereço (`trecho_endereco`) em
@@ -20,20 +22,6 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   variações vêm indisponíveis com o motivo, porque os agregados guardados são
   por cidade, UF e Brasil. Exportação Markdown/CSV inclui o filtro e as
   sugestões.
-- Pedido de estrela no GitHub na resposta do conector, no padrão do projeto
-  irmão: uma única vez por sessão, na quinta resposta com sucesso, num campo
-  separado (`apoio_ao_projeto`), fora dos dados e do bloco `fonte`, e nunca
-  dentro de uma exportação em Markdown ou CSV — exportações e erros nem
-  contam para a frequência. `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0` desliga. A
-  exibição à pessoa depende de o cliente repassar o aviso, ainda não
-  verificado nos clientes reais (ROADMAP, item 12).
-- Imagem Docker no GHCR a cada release (ROADMAP, item 9), para amd64 e
-  arm64, no padrão do projeto irmão: `python:3.12-slim`, usuário não-root
-  (uid 10001) e ações do workflow fixadas por SHA de commit. Como o
-  servidor é stdio, a imagem não expõe porta nem healthcheck HTTP, e não
-  embute a base de preços: a base é gerada com `preco-na-bomba-atualizar`
-  num volume montado em `/dados` (a imagem já define
-  `PRECO_NA_BOMBA_BASE=/dados/precos.db`), como documentado nos READMEs.
 
 ## [0.6.0] - 2026-12-25
 
@@ -153,7 +141,10 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.4.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.7.0
+[0.6.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.6.0
+[0.5.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.5.0
 [0.4.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.4.0
 [0.3.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.3.0
 [0.2.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.2.0

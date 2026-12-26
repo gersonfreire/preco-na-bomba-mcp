@@ -38,12 +38,12 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado no
 
 ## Estado do projeto e validação
 
-**Versão 0.6.0 (24/12/2026)**: pipeline semanal, quinze ferramentas via
+**Versão 0.7.0 (25/12/2026)**: pipeline semanal, quinze ferramentas via
 stdio — incluindo histórico com agregados mensais, combinadas, a comparação
-governo × bomba, as comparações e rankings dedicados e a exportação
-Markdown/CSV — e bloco `fonte` em toda resposta. No código atual, ainda
-não lançado, entrou a imagem Docker no GHCR (item 9 do
-[ROADMAP.md](ROADMAP.md)), no padrão do projeto irmão.
+governo × bomba, as comparações e rankings dedicados, a exportação
+Markdown/CSV e o filtro por bairro, rua ou trecho do endereço
+(`trecho_endereco`) —, imagem Docker no GHCR e bloco `fonte` em toda
+resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
