@@ -97,27 +97,40 @@ Docker image on GHCR and a `fonte` (source) block in every answer.
 
 ## Sibling projects
 
-This project pairs with
-[mcp-portal-transparencia](https://github.com/gersonfreire/mcp-portal-transparencia):
-market price on one side, price paid by the State on the other, linked by the
-retailer/supplier **CNPJ** (tax ID).
+This project is one of four MCP servers by the same maintainer, linked by
+the **IBGE municipality code** and, where it exists, the retailer or
+supplier **CNPJ** (tax ID). All four cite each other; no server calls
+another — the assistant does the cross-referencing, with the connectors
+installed side by side.
 
 | Project | Answers |
 |---|---|
-| **Preço na Bomba** (this one) | What it costs on the market, by station, city and week (ANP) |
+| **Preço na Bomba** (`preco-na-bomba-mcp`, this one) | What it costs on the market, by station, city and week (ANP) |
 | **[Portal da Transparência](https://github.com/gersonfreire/mcp-portal-transparencia)** | What the federal government paid, to whom, and with what sanctions (CGU) |
+| **[Escola da Minha Cidade](https://github.com/gersonfreire/escola-da-minha-cidade-mcp)** | How the city's schools and IDEB are doing (INEP) |
+| **[SICONFI — minha cidade fiscal](https://github.com/gersonfreire/siconfi-mcp)** | How much the city hall and the state collected and spent (National Treasury) |
 
-With both connectors installed side by side, questions neither answers alone
-become answerable:
+With the connectors installed side by side, questions none of them answers
+alone become answerable:
 
-- "Does this station sell to the government? Is it sanctioned?"
-- "Is the price the agency paid for diesel above the pump price in that city?"
-- "Is the city expensive to fill up in — and for the government to buy in?"
+- "Does this station sell to the government? Is it sanctioned?" (Preço na
+  Bomba + Portal, by CNPJ)
+- "Is the price the agency paid for diesel above the pump price in that
+  city?" (Preço na Bomba + Portal)
+- "Does the city with the cheapest cooking gas also have good schools?"
+  (Preço na Bomba + Escola da Minha Cidade, by IBGE code)
+- "Per-inhabitant spending rose — and the LPG cylinder, over the same
+  period?" (SICONFI + Preço na Bomba, cost-of-living context, no implied
+  causality)
+- "How much did the federal government transfer to education in my city —
+  and how is the municipal network's IDEB?" (Portal + Escola da Minha
+  Cidade)
 
 Every answer naming a station or retailer carries a `cruzamento_sugerido`
-(suggested cross-check) block with the CNPJ and the suggested queries on the
-sibling project. Neither server calls the other: the assistant does the
-crossing, with both installed.
+(suggested cross-check) block with the CNPJ and the suggested queries on
+the sibling project. In the new projects, answers mentioning a
+municipality are planned to carry the same block with the IBGE code and
+suggested queries in the sibling projects.
 
 ## Development
 

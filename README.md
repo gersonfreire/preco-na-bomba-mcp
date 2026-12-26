@@ -206,27 +206,37 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
 
 ## Projetos irmãos
 
-Este projeto faz dupla com o
-[mcp-portal-transparencia](https://github.com/gersonfreire/mcp-portal-transparencia):
-preço de mercado de um lado, preço pago pelo Estado do outro, ligados pelo
-**CNPJ** da revenda/fornecedor.
+Este projeto faz parte de um conjunto de quatro servidores MCP do mesmo
+mantenedor, ligados pelo **código IBGE do município** e, onde existe, pelo
+**CNPJ** da revenda ou do fornecedor. Os quatro citam-se mutuamente;
+nenhum servidor chama o outro — quem cruza é o assistente, com os
+conectores instalados lado a lado.
 
 | Projeto | Responde |
 |---|---|
-| **Preço na Bomba** (este) | Quanto custa no mercado, por posto, cidade e semana (ANP) |
+| **Preço na Bomba** (`preco-na-bomba-mcp`, este) | Quanto custa no mercado, por posto, cidade e semana (ANP) |
 | **[Portal da Transparência](https://github.com/gersonfreire/mcp-portal-transparencia)** | Quanto o governo federal pagou, a quem, e com que sanções (CGU) |
+| **[Escola da Minha Cidade](https://github.com/gersonfreire/escola-da-minha-cidade-mcp)** | Como estão as escolas e o IDEB da cidade (INEP) |
+| **[SICONFI — minha cidade fiscal](https://github.com/gersonfreire/siconfi-mcp)** | Quanto a prefeitura e o estado arrecadaram e gastaram (Tesouro Nacional) |
 
-Com os dois conectores instalados lado a lado, dá para responder perguntas que
-nenhum dos dois responde sozinho:
+Com os conectores instalados lado a lado, dá para responder perguntas que
+nenhum deles responde sozinho:
 
-- "Esse posto vende para o governo? Está sancionado?"
+- "Esse posto vende para o governo? Está sancionado?" (Preço na Bomba +
+  Portal, pelo CNPJ)
 - "O preço que o órgão pagou pelo diesel está acima do preço da bomba na
-  cidade?"
-- "A cidade está cara para abastecer — e para o governo comprar?"
+  cidade?" (Preço na Bomba + Portal)
+- "A cidade onde o botijão é mais barato também tem boas escolas?" (Preço
+  na Bomba + Escola da Minha Cidade, pelo código IBGE)
+- "O gasto por habitante subiu — e o botijão, no mesmo período?" (SICONFI
+  + Preço na Bomba, contexto de custo de vida, sem fingir causalidade)
+- "Quanto a União repassou para a educação da minha cidade — e como está
+  o IDEB da rede municipal?" (Portal + Escola da Minha Cidade)
 
 Toda resposta com posto ou revenda traz o bloco `cruzamento_sugerido` com o
-CNPJ e as consultas sugeridas no projeto irmão. Nenhum servidor chama o outro:
-quem cruza é o assistente, com os dois instalados.
+CNPJ e as consultas sugeridas no projeto irmão. Nos projetos novos, as
+respostas com município estão previstas para trazer o mesmo bloco com o
+código IBGE e as consultas sugeridas nos irmãos.
 
 ## Uso com Docker
 
