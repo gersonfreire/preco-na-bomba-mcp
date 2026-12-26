@@ -37,7 +37,7 @@ verified in real clients (roadmap item 12). Operators who do not want it can tur
 
 ## Project status and validation
 
-**Unreleased (after 0.7.0, 2026-12-25)**: weekly pipeline, sixteen tools
+**Version 0.8.0 (2026-12-25)**: weekly pipeline, sixteen tools
 over stdio — including history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
 Markdown/CSV export, the neighborhood/street address filter

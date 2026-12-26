@@ -21,16 +21,15 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | 14. Cesta mensal de combustíveis da casa (issue #3) | Recurso | 4 | 3 |
-| 2 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
-| 3 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
-| 4 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
-| 5 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
+| 1 | 15. Vigia local de preço (issue #4) | Recurso | 4 | 3 |
+| 2 | 12. Testar clientes MCP de verdade, com versão e data | Validação | 3 | 3 |
+| 3 | 3. HTTP protegido (restante do item 3) | Fundação | 3 | 4 |
+| 4 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
 
-Em resumo: primeiro a cesta mensal da casa e o vigia local de preço, que
-transformam preço semanal em decisão doméstica; depois a validação em
-clientes de verdade, o HTTP protegido e os arquivos semestrais anteriores
-a 2023, que alongam a série depois de conferido o schema.
+Em resumo: primeiro o vigia local de preço, que transforma preço semanal em
+decisão doméstica; depois a validação em clientes de verdade, o HTTP
+protegido e os arquivos semestrais anteriores a 2023, que alongam a série
+depois de conferido o schema.
 
 ## Itens, em ordem
 
@@ -166,6 +165,9 @@ a 2023, que alongam a série depois de conferido o schema.
     premissas. Pronto quando: a conta confere à mão a partir dos preços e
     premissas devolvidos, produto sem amostra sai do cenário com aviso e sem
     preço estimado, e a resposta nunca recomenda combustível ou posto.
+    *(Concluído na 0.8.0, 25/12/2026: ferramenta `cesta_mensal` com
+    premissas declaradas, cenários na mesma semana, comparação entre cidades,
+    variações e testes sem internet.)*
 15. **Vigia local de preço** (issue #4) — valor 4, complexidade 3, recurso.
     Preço de combustível é decisão repetida: muita gente só quer saber quando
     a gasolina da cidade cair abaixo de um valor, ou quando o botijão subir
@@ -223,3 +225,5 @@ a 2023, que alongam a série depois de conferido o schema.
   conector, uma vez por sessão e desligável, no mesmo padrão do irmão.
 - **0.7.0 (25/12/2026)**: postos por bairro, rua ou trecho do endereço
   publicados — item 13 concluído.
+- **0.8.0 (25/12/2026)**: cesta mensal de combustíveis e botijão publicada
+  — item 14 concluído.

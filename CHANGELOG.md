@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-12-25
+
 ### Adicionado
 
 - Cesta mensal da casa (`cesta_mensal`): calculadora de veículo + botijão
@@ -156,7 +158,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.7.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.8.0
 [0.7.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.7.0
 [0.6.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.6.0
 [0.5.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.5.0
