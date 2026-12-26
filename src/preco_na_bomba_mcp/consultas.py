@@ -1478,7 +1478,9 @@ def historico_preco(
                 f"A base guarda {len(pontos)} período(s) neste recorte, menos "
                 f"que os {quantidade} pedidos; a série devolvida é a disponível, "
                 "sem estimar os períodos que faltam. Para alongar, rode "
-                "`preco-na-bomba-atualizar --historico-meses 24`."
+                "`preco-na-bomba-atualizar --historico-meses 24` (mensais "
+                "desde 2023-01) ou `--historico-semestre-desde 2004-S1` "
+                "(semestrais anteriores a 2023)."
             )
         if any(ponto.get("amostra_precos", 0) < AMOSTRA_PEQUENA for ponto in pontos):
             alertas.append(
@@ -4277,6 +4279,24 @@ def cobertura_e_metodologia(
             ]
             if total_hist:
                 historico["periodo_agregado"] = {"desde": mes_min, "ate": mes_max}
+            # Cobertura declarada por origem: mês vindo do arquivo
+            # semestral (anterior a 2023), do mensal ou só do detalhe
+            # retido, sem misturar as três coisas num número só.
+            historico["agregados_por_origem"] = [
+                {
+                    "origem": linha[0],
+                    "meses": linha[1],
+                    "desde": linha[2],
+                    "ate": linha[3],
+                    "agregados_completos": linha[4],
+                }
+                for linha in base.conexao.execute(
+                    "SELECT origem, COUNT(DISTINCT ano_mes), MIN(ano_mes), "
+                    "MAX(ano_mes), SUM(completo) FROM agregados_mensais"
+                    f"{where_hist} GROUP BY origem ORDER BY origem",
+                    parametros_hist,
+                )
+            ]
         return {
             "estado": (
                 "Base de preços gerada pelo pipeline de ingestão a partir dos "
@@ -4307,6 +4327,7 @@ def cobertura_e_metodologia(
                     "total_agregados_mensais",
                     "meses_agregados",
                     "periodo_agregado",
+                    "cobertura_historico",
                 )
                 if chave in metadados
             },

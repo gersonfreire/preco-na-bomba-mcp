@@ -21,11 +21,13 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | Arquivos semestrais anteriores a 2023 | Fundação | 3 | 4 |
+| — | Fila vazia | — | — | — |
 
-Em resumo: o HTTP protegido (restante do item 3) entrou na 0.10.0;
-o próximo é os arquivos semestrais anteriores a 2023, que
-alongam a série depois de conferido o schema.
+Em resumo: os arquivos semestrais anteriores a 2023 entraram depois da
+0.10.0, ainda não lançados; a fila registrada está vazia. Pendências
+honestas fora da fila: conferir a ingestão semestral contra um arquivo
+real da ANP, confirmar a licença para redistribuir a base derivada e a
+visibilidade pública da imagem Docker no GHCR.
 
 ## Itens, em ordem
 
@@ -215,7 +217,15 @@ alongam a série depois de conferido o schema.
   arquivos semestrais anteriores alongam a série, depois de conferido o
   schema deles contra o atual. Pronto quando: os arquivos semestrais entram
   na ingestão com a mesma validação e deduplicação dos mensais, ou a
-  incompatibilidade fica registrada com o motivo.
+  incompatibilidade fica registrada com o motivo. *(Implementado depois
+  da 0.10.0, ainda não lançado: descoberta dos semestrais desde 2004 nos
+  dois grupos oficiais, opções `--historico-semestres`,
+  `--historico-semestre-desde` e `--historico-semestre-ate`, leitura
+  defensiva de ZIP/codificação legada/cabeçalho acentuado, grafias
+  antigas de produto, faixa de preço da era, agregados com origem
+  declarada e testes offline. Limite honesto: nenhum arquivo semestral
+  real foi baixado nem medido ainda; a conferência contra a fonte real
+  fica pendente.)*
 
 ## Já feito
 

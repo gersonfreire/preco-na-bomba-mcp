@@ -6,6 +6,21 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Arquivos semestrais anteriores a 2023 na ingestão histórica:
+  `--historico-semestres N`, `--historico-semestre-desde AAAA-S1/S2` e
+  `--historico-semestre-ate` baixam os agrupamentos semestrais oficiais
+  (desde 2004, combustíveis automotivos e GLP P13; semestre incompleto
+  aborta a carga), e `--historico-desde` anterior a 2023-01 combina
+  semestrais e mensais numa carga só. Leitura defensiva de ZIP com CSV,
+  codificação legada, cabeçalho com acento, grafias antigas de produto
+  e faixa de preço da era; mesma deduplicação e descartes contados.
+  Agregados antigos ganham origem declarada (`arquivo_semestral`) e
+  `cobertura_e_metodologia` declara agregados por origem e a cobertura
+  do histórico. Limite honesto: ainda sem conferência contra um
+  arquivo semestral real da ANP; testes offline.
+
 ## [0.10.0] - 2026-12-26
 
 ### Adicionado

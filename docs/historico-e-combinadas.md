@@ -1,29 +1,43 @@
 # Histórico e ferramentas combinadas: método e critérios
 
 Como a série longa é guardada, como as combinadas respondem e quando a
-comparação governo × bomba se recusa a dar um número. Vale para o código
-atual, ainda não lançado; a versão publicada é a 0.1.1.
+comparação governo × bomba se recusa a dar um número.
 
 ## Histórico: detalhe recente, agregado mensal antigo
 
 A ANP publica três agrupamentos dos mesmos preços semanais: as quatro
 últimas semanas, os arquivos mensais (na página oficial, desde janeiro de
-2023) e os arquivos semestrais mais antigos. O pipeline usa os dois
-primeiros:
+2023) e os arquivos semestrais mais antigos (desde 2004). O pipeline usa
+os três:
 
 ```bash
 preco-na-bomba-atualizar --historico-meses 24
 preco-na-bomba-atualizar --historico-desde 2023-01 --historico-ate 2026-11
+preco-na-bomba-atualizar --historico-semestre-desde 2004-S1
+preco-na-bomba-atualizar --historico-semestres 10
 ```
 
 - A descoberta lê a página oficial e localiza os arquivos mensais pelo mês e
   pela família de produtos (diesel/GNV, gasolina/etanol e GLP). Mês
   selecionado sem os três grupos aborta a carga: histórico parcial em
   silêncio é pior que nenhum histórico.
-- Os arquivos semestrais anteriores a 2023 **não** são ingeridos: o schema
-  antigo ainda não foi conferido (ver
-  [validacao-fonte-anp.md](validacao-fonte-anp.md)). Pedir mês anterior a
-  2023-01 devolve erro explicativo.
+- Os arquivos semestrais anteriores a 2023 entram com
+  `--historico-semestres N`, `--historico-semestre-desde AAAA-S1/S2` e
+  `--historico-semestre-ate`; `--historico-desde` anterior a 2023-01
+  puxa os semestrais do trecho antigo e os mensais de 2023 em diante
+  numa carga só. São dois grupos por semestre (combustíveis automotivos
+  e GLP P13); semestre incompleto aborta a carga. A leitura aceita ZIP
+  com CSV dentro, codificação legada como alternativa ao UTF-8 e
+  cabeçalho casado ignorando acento e caixa; coluna a mais, a menos ou
+  renomeada aborta tudo, como nos mensais. Grafias antigas de produto
+  (`ALCOOL`, `OLEO DIESEL` e afins) apontam para o mesmo vocabulário
+  fechado, e a faixa de preço plausível usa piso largo por produto para
+  coleta anterior a 2023, para não descartar preço nominal antigo
+  legítimo. Mesma deduplicação e mesmos descartes contados por motivo
+  em qualquer era.
+- Limite honesto: nenhum arquivo semestral real foi baixado nem medido
+  ainda; a ingestão foi desenhada defensivamente e os testes são
+  offline. A conferência contra a fonte real fica pendente.
 - A sobreposição entre arquivo mensal e janela semanal é deduplicada pela
   chave CNPJ + produto + data da coleta; a leitura mais recente vence.
 - **Retenção:** o detalhe por revenda guarda as 52 semanas mais recentes da
@@ -35,10 +49,14 @@ preco-na-bomba-atualizar --historico-desde 2023-01 --historico-ate 2026-11
   semana de referência, média e mediana simples sem peso por volume — o
   mesmo método das consultas semanais, para a série mensal conferir com as
   semanas individuais.
-- Agregado calculado do arquivo mensal oficial é marcado `completo` e nunca
-  é substituído por um parcial calculado do detalhe retido. Os meses do
-  detalhe também ganham agregado (parcial, declarado), para a série mensal
-  ser uniforme até o mês corrente.
+- Agregado calculado de arquivo oficial é marcado `completo`, com a
+  origem declarada por era (`arquivo_semestral` antes de 2023-01,
+  `arquivo_mensal` depois), e nunca é substituído por um parcial
+  calculado do detalhe retido. Os meses do detalhe também ganham
+  agregado (parcial, declarado), para a série mensal ser uniforme até o
+  mês corrente. Os metadados da carga registram `cobertura_historico`
+  (arquivos por tipo e períodos lidos), e `cobertura_e_metodologia`
+  declara os agregados por origem.
 - As cargas semanais seguintes preservam detalhe e agregados; a poda do
   detalhe que envelhece acontece na publicação, depois de agregar.
 

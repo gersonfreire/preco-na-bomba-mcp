@@ -447,23 +447,39 @@ na própria base e são impressos em JSON. Schema diferente do esperado aborta
 a carga inteira — publicar base de arquivo que mudou de layout é pior que
 manter a semana anterior.
 
-Para alongar a série, rode uma vez com os arquivos mensais oficiais:
+Para alongar a série, rode uma vez com os arquivos oficiais agrupados:
 
 ```bash
 preco-na-bomba-atualizar --historico-meses 24
 # ou um intervalo: --historico-desde 2023-01 --historico-ate 2026-11
+# antes de 2023, os arquivos semestrais (desde 2004):
+preco-na-bomba-atualizar --historico-semestre-desde 2004-S1
+# ou os últimos semestres: --historico-semestres 10
 ```
 
 O modo histórico baixa os arquivos mensais (a página agrupa mensalmente
-desde janeiro de 2023; os semestrais anteriores ainda não tiveram o schema
-conferido e não são ingeridos), deduplica a sobreposição com a janela
+desde janeiro de 2023) e, quando pedido, os semestrais anteriores a 2023
+(desde 2004, nos dois grupos oficiais — combustíveis automotivos e GLP
+P13; semestre incompleto aborta a carga). `--historico-desde` anterior a
+2023-01 puxa os semestrais do trecho antigo e os mensais de 2023 em
+diante numa carga só. A ingestão deduplica a sobreposição com a janela
 semanal e guarda o detalhe por revenda só das 52 semanas mais recentes
 (`--semanas-detalhe` ajusta). Antes do corte, ficam agregados mensais por
 produto e recorte (município, UF e Brasil): média, mediana, mínimo, máximo,
 amostra, revendas e semanas, calculados de um preço por revenda e semana,
-com o mês da semana de referência. Agregado vindo do arquivo mensal é
-marcado completo e nunca é rebaixado por um parcial calculado do detalhe.
-As cargas semanais seguintes preservam detalhe e agregados.
+com o mês da semana de referência. Agregado vindo de arquivo oficial
+(mensal ou semestral) é marcado completo, com a origem declarada
+(`arquivo_mensal` ou `arquivo_semestral`), e nunca é rebaixado por um
+parcial calculado do detalhe. As cargas semanais seguintes preservam
+detalhe e agregados, e `cobertura_e_metodologia` declara os agregados
+por origem e a cobertura do histórico da carga.
+
+Limite honesto: a ingestão semestral foi desenhada defensivamente
+(arquivo em ZIP ou CSV, codificação legada, cabeçalho com acento, grafias
+antigas de produto e faixa de preço da era) e coberta por testes
+offline; a conferência contra um arquivo semestral real da ANP ainda
+está pendente. Schema diferente do esperado aborta a carga inteira,
+como nos mensais.
 
 Uma rotina semanal no GitHub Actions
 (`.github/workflows/ingestao-semanal.yml`) roda a ingestão real toda sexta,

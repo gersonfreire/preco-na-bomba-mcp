@@ -280,8 +280,14 @@ source and warning in `#` header lines and a `secao` column on combined
 answers); partial exports are flagged in the `parcial` field and inside the
 content itself. Run
 `preco-na-bomba-atualizar --historico-meses 24` once to load the official
-monthly files: recent weeks stay as station-level detail, older months as
-monthly aggregates.
+monthly files, and
+`preco-na-bomba-atualizar --historico-semestre-desde 2004-S1` to extend
+the series with the pre-2023 semester files (back to 2004): recent weeks
+stay as station-level detail, older months as monthly aggregates with
+their origin declared (`arquivo_mensal` or `arquivo_semestral`).
+Honest limit: semester ingestion is covered by offline tests; checking
+it against a real ANP semester file is still pending, and an unexpected
+schema aborts the whole load, as with the monthly files.
 
 ## Running with Docker
 

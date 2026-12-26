@@ -8,7 +8,10 @@ da coleta e carga em SQLite com publicação atômica: a base nova só substitui
 a vigente depois de validar; falha mantém a anterior intacta.
 
 Além da janela semanal, o modo histórico baixa os arquivos mensais oficiais
-(desde janeiro de 2023 na página atual). As semanas recentes ficam no
+(desde janeiro de 2023 na página atual) e, quando pedido, os arquivos
+semestrais anteriores a 2023 (a página os lista desde 2004, em dois grupos:
+combustíveis automotivos e GLP P13; parte deles vem em ZIP). As semanas
+recentes ficam no
 detalhe por revenda; os meses mais antigos viram agregados mensais por
 produto e recorte (município, UF e Brasil), sem guardar a série longa linha
 a linha. Agregados e detalhe preservados sobrevivem às cargas semanais.
@@ -38,6 +41,7 @@ import sys
 import tempfile
 import unicodedata
 import urllib.request
+import zipfile
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -80,6 +84,20 @@ FAIXA_PLAUSIVEL: dict[str, tuple[float, float]] = {
     "diesel_s10": (2.0, 15.0),
     "gnv": (1.0, 15.0),
     "glp_p13": (40.0, 300.0),
+}
+
+# Antes de 2023 os preços nominais eram bem menores (a série semestral vai a
+# 2004): o piso atual descartaria a história legítima como erro de coleta.
+# Para coleta anterior a 2023 vale um piso largo por produto, ainda capaz de
+# barrar zero, negativo e erro grosseiro de casa decimal; o teto é o mesmo.
+FAIXA_PLAUSIVEL_ANTES_2023: dict[str, tuple[float, float]] = {
+    "gasolina_c": (0.8, 15.0),
+    "gasolina_aditivada": (0.8, 15.0),
+    "etanol": (0.4, 12.0),
+    "diesel_s500": (0.6, 15.0),
+    "diesel_s10": (0.6, 15.0),
+    "gnv": (0.3, 15.0),
+    "glp_p13": (8.0, 300.0),
 }
 
 UFS = {
@@ -211,9 +229,7 @@ _MESES_PT = {
 }
 
 # A página oficial agrupa mensalmente a partir de janeiro de 2023; antes
-# disso só há arquivos semestrais, cujo schema antigo ainda não foi validado
-# (docs/validacao-fonte-anp.md). O histórico mensal não promete o que não
-# conferiu.
+# disso há os arquivos semestrais (ver descobrir_arquivos_semestrais).
 PRIMEIRO_MES_HISTORICO = "2023-01"
 
 
@@ -249,9 +265,10 @@ def descobrir_arquivos_historicos(
         raise IngestaoError("historico_desde é posterior a historico_ate.")
     if desde and desde < PRIMEIRO_MES_HISTORICO:
         raise IngestaoError(
-            "O histórico mensal validado começa em "
-            f"{PRIMEIRO_MES_HISTORICO}; arquivos semestrais anteriores ainda "
-            "não tiveram o schema conferido e não são ingeridos."
+            "O histórico mensal começa em "
+            f"{PRIMEIRO_MES_HISTORICO}; para meses anteriores use os "
+            "arquivos semestrais (--historico-semestre-desde 2004-S1) ou "
+            "peça o intervalo mensal a partir de 2023-01."
         )
 
     por_mes: dict[str, dict[str, ArquivoFonte]] = defaultdict(dict)
@@ -312,6 +329,126 @@ def descobrir_arquivos_historicos(
             )
         arquivos.extend(por_mes[periodo][grupo] for grupo in sorted(por_mes[periodo]))
     return arquivos
+
+# A página oficial lista os semestrais desde 2004, em dois grupos
+# (combustíveis automotivos e GLP P13). Só os anteriores a 2023 entram por
+# aqui: de 2023 em diante os mensais já cobrem, com os três grupos.
+PRIMEIRO_SEMESTRE_HISTORICO = "2004-S1"
+ULTIMO_SEMESTRE_HISTORICO = "2022-S2"
+
+
+def _validar_semestre(valor: str | None, campo: str) -> str | None:
+    if valor is None:
+        return None
+    texto = str(valor).strip().upper()
+    if not re.fullmatch(r"\d{4}-S[12]", texto):
+        raise IngestaoError(
+            f"{campo} inválido: {valor!r}. Use AAAA-S1 ou AAAA-S2, como 2022-S2."
+        )
+    if texto > ULTIMO_SEMESTRE_HISTORICO:
+        raise IngestaoError(
+            "Arquivos semestrais só são ingeridos até "
+            f"{ULTIMO_SEMESTRE_HISTORICO}; de 2023 em diante use os mensais "
+            "(--historico-desde 2023-01)."
+        )
+    if texto < PRIMEIRO_SEMESTRE_HISTORICO:
+        raise IngestaoError(
+            "A página oficial lista arquivos semestrais desde "
+            f"{PRIMEIRO_SEMESTRE_HISTORICO}; nada anterior é prometido."
+        )
+    return texto
+
+
+def _semestre_de_mes(ano_mes: str) -> str:
+    ano, mes = ano_mes.split("-")
+    return f"{ano}-S{1 if int(mes) <= 6 else 2}"
+
+
+def descobrir_arquivos_semestrais(
+    html: str,
+    url_pagina: str = URL_FONTE_OFICIAL,
+    *,
+    desde: str | None = None,
+    ate: str | None = None,
+    semestres: int | None = None,
+) -> list[ArquivoFonte]:
+    """Localiza os CSVs/ZIPs semestrais anteriores a 2023 na página oficial.
+
+    A seção é "Dados semanais agrupados por semestre", com os grupos
+    "Combustíveis automotivos" e "GLP P13" e links como "2º semestre de
+    2022" (a página mistura º e °). Semestre selecionado sem os dois
+    grupos falha alto, como no mensal. Sem intervalo, entram todos os
+    semestrais anteriores a 2023 listados.
+    """
+    desde = _validar_semestre(desde, "historico_semestre_desde")
+    ate = _validar_semestre(ate, "historico_semestre_ate")
+    if semestres is not None and not 1 <= int(semestres) <= 80:
+        raise IngestaoError("historico_semestres fora da faixa: use de 1 a 80.")
+    if desde and ate and desde > ate:
+        raise IngestaoError(
+            "historico_semestre_desde é posterior a historico_semestre_ate."
+        )
+    por_semestre: dict[str, dict[str, ArquivoFonte]] = defaultdict(dict)
+    for link in _links_pagina(html):
+        if "semestre" not in _normalizar_texto(link["secao"]):
+            continue
+        casamento = re.fullmatch(
+            r"([12])[ºo°]? semestre de (\d{4})",
+            _normalizar_texto(link["texto"]),
+        )
+        if not casamento:
+            continue
+        periodo = f"{casamento.group(2)}-S{casamento.group(1)}"
+        if periodo > ULTIMO_SEMESTRE_HISTORICO:
+            continue
+        url = urljoin(url_pagina, link["href"])
+        nome = Path(urlparse(url).path).name
+        if not nome.lower().endswith((".csv", ".zip")):
+            continue
+        grupo = link["grupo"].strip()
+        if not grupo:
+            continue
+        por_semestre[periodo][grupo] = ArquivoFonte(
+            nome=nome, url=url, tipo="semestral", periodo=periodo, grupo=grupo
+        )
+    if not por_semestre:
+        raise IngestaoError(
+            "Nenhum arquivo semestral anterior a 2023 encontrado na página "
+            f"oficial ({url_pagina}). O layout pode ter mudado; nada foi "
+            "publicado."
+        )
+    disponiveis = sorted(por_semestre)
+    if semestres is not None:
+        selecionados = disponiveis[-int(semestres):]
+    else:
+        selecionados = [
+            periodo
+            for periodo in disponiveis
+            if (desde is None or periodo >= desde)
+            and (ate is None or periodo <= ate)
+        ]
+    if not selecionados:
+        raise IngestaoError(
+            "Nenhum semestre do histórico pedido está na página oficial. "
+            f"Semestres disponíveis: {disponiveis[0]} a {disponiveis[-1]}."
+        )
+    grupos_esperados: set[str] = set()
+    for periodo in disponiveis:
+        grupos_esperados.update(por_semestre[periodo])
+    arquivos: list[ArquivoFonte] = []
+    for periodo in selecionados:
+        faltantes = grupos_esperados - set(por_semestre[periodo])
+        if faltantes:
+            raise IngestaoError(
+                f"Histórico semestral incompleto para {periodo}: faltam os "
+                f"grupos {', '.join(sorted(faltantes))} na página oficial. "
+                "Nada foi publicado."
+            )
+        arquivos.extend(
+            por_semestre[periodo][grupo] for grupo in sorted(por_semestre[periodo])
+        )
+    return arquivos
+
 
 def _baixar(url: str, tentativas: int = 3) -> bytes:
     erro: Exception | None = None
@@ -414,7 +551,9 @@ def _normalizar_linha(linha: dict[str, str], descartes: Counter) -> dict[str, An
         descartes["linha_incompleta"] += 1
         return None
 
-    produto = POR_NOME_ANP.get((linha["Produto"] or "").strip().upper())
+    produto = POR_NOME_ANP.get(
+        _normalizar_texto(linha["Produto"] or "").upper()
+    )
     if produto is None:
         descartes["produto_desconhecido"] += 1
         return None
@@ -424,18 +563,21 @@ def _normalizar_linha(linha: dict[str, str], descartes: Counter) -> dict[str, An
         descartes["cnpj_invalido"] += 1
         return None
 
+    coleta = _data_coleta(linha["Data da Coleta"])
+    if coleta is None:
+        descartes["data_invalida"] += 1
+        return None
+
     preco = _preco(linha["Valor de Venda"])
     if preco is None or preco <= 0:
         descartes["preco_invalido"] += 1
         return None
-    minimo, maximo = FAIXA_PLAUSIVEL[produto]
+    faixa = (
+        FAIXA_PLAUSIVEL_ANTES_2023 if coleta.year < 2023 else FAIXA_PLAUSIVEL
+    )
+    minimo, maximo = faixa[produto]
     if not minimo <= preco <= maximo:
         descartes["preco_fora_da_faixa"] += 1
-        return None
-
-    coleta = _data_coleta(linha["Data da Coleta"])
-    if coleta is None:
-        descartes["data_invalida"] += 1
         return None
 
     municipio = resolver_municipio(municipio_bruto, uf)
@@ -466,31 +608,62 @@ def _normalizar_linha(linha: dict[str, str], descartes: Counter) -> dict[str, An
     }
 
 
-def ler_arquivo(nome: str, conteudo: bytes, resultado: ResultadoLeitura) -> None:
-    """Valida o schema e normaliza as linhas de um CSV da ANP.
+def _decodificar(conteudo: bytes) -> str:
+    """UTF-8 com BOM nos arquivos atuais; arquivos antigos podem vir em
+    codificação legada (cp1252/latin-1). Tenta UTF-8 e só então o legado,
+    para acento antigo não virar erro de leitura nem texto quebrado."""
+    try:
+        return conteudo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return conteudo.decode("cp1252")
 
-    Schema diferente do esperado aborta a ingestão inteira: publicar base
-    de arquivo que mudou de layout é pior que manter a semana anterior.
-    Linha inválida é descartada e contada por motivo.
+
+def _mapear_colunas(cabecalho: list[str] | None) -> dict[str, str] | None:
+    """Casa o cabeçalho do arquivo com as 16 colunas esperadas.
+
+    A comparação ignora acento, caixa e espaços das pontas — os metadados
+    oficiais listam as mesmas 16 colunas para toda a série, mas a grafia
+    antiga pode acentuar ("Município", "CEP"). Coluna a mais, a menos ou
+    renomeada de verdade não casa e aborta a carga.
     """
-    texto = conteudo.decode("utf-8-sig")  # a fonte publica UTF-8 com BOM
-    leitor = csv.DictReader(io.StringIO(texto), delimiter=";")
-    if leitor.fieldnames != COLUNAS_ESPERADAS:
+    if not cabecalho or len(cabecalho) != len(COLUNAS_ESPERADAS):
+        return None
+    esperado = {
+        _normalizar_texto(coluna): coluna for coluna in COLUNAS_ESPERADAS
+    }
+    mapa: dict[str, str] = {}
+    for nome in cabecalho:
+        alvo = esperado.get(_normalizar_texto(nome or ""))
+        if alvo is None or alvo in mapa.values():
+            return None
+        mapa[nome] = alvo
+    return mapa
+
+
+def _ler_csv(
+    nome: str, conteudo: bytes, resultado: ResultadoLeitura,
+    relatorio: RelatorioArquivo,
+) -> None:
+    texto = _decodificar(conteudo)
+    primeira = texto.splitlines()[0] if texto.splitlines() else ""
+    delimitador = "\t" if "\t" in primeira and ";" not in primeira else ";"
+    leitor = csv.DictReader(io.StringIO(texto), delimiter=delimitador)
+    mapa = _mapear_colunas(leitor.fieldnames)
+    if mapa is None:
         raise IngestaoError(
             f"Schema inesperado em {nome}: {leitor.fieldnames!r}. "
             "Nada foi publicado; a base vigente foi mantida."
         )
-    relatorio = RelatorioArquivo(
-        nome=nome, url=None, sha256=hashlib.sha256(conteudo).hexdigest()
-    )
-    for linha in leitor:
+    for bruta in leitor:
         relatorio.linhas_lidas += 1
         resultado.linhas_lidas += 1
+        linha = {mapa[chave]: (valor or "") for chave, valor in bruta.items()
+                 if chave in mapa}
         registro = _normalizar_linha(linha, resultado.descartes)
         if registro is None:
             continue
         if resultado.acumulador is not None:
-            # Sobreposição entre arquivo mensal e de quatro semanas, ou
+            # Sobreposição entre semestral, mensal e janela semanal, ou
             # repetição dentro do conjunto: a leitura mais recente vence,
             # pela chave primária da tabela de passagem.
             resultado.acumulador.adicionar(registro)
@@ -499,6 +672,44 @@ def ler_arquivo(nome: str, conteudo: bytes, resultado: ResultadoLeitura) -> None
         if chave in resultado.registros:
             resultado.duplicadas += 1
         resultado.registros[chave] = registro
+
+
+def ler_arquivo(nome: str, conteudo: bytes, resultado: ResultadoLeitura) -> None:
+    """Valida o schema e normaliza as linhas de um arquivo da ANP.
+
+    Aceita CSV direto e ZIP com CSV(s) dentro — parte dos arquivos
+    semestrais antigos é publicada compactada. Schema diferente do
+    esperado aborta a ingestão inteira: publicar base de arquivo que
+    mudou de layout é pior que manter a anterior. Linha inválida é
+    descartada e contada por motivo, com as mesmas regras em qualquer era.
+    """
+    relatorio = RelatorioArquivo(
+        nome=nome, url=None, sha256=hashlib.sha256(conteudo).hexdigest()
+    )
+    if conteudo[:2] == b"PK" or nome.lower().endswith(".zip"):
+        try:
+            pacote = zipfile.ZipFile(io.BytesIO(conteudo))
+        except zipfile.BadZipFile as erro:
+            raise IngestaoError(
+                f"Arquivo ZIP ilegível em {nome}: {erro}. Nada foi publicado."
+            ) from erro
+        membros = [
+            item for item in pacote.infolist()
+            if not item.is_dir() and item.filename.lower().endswith(".csv")
+        ]
+        if not membros:
+            raise IngestaoError(
+                f"Nenhum CSV dentro do ZIP {nome}. Nada foi publicado."
+            )
+        for membro in sorted(membros, key=lambda item: item.filename):
+            _ler_csv(
+                f"{nome}!{membro.filename}",
+                pacote.read(membro),
+                resultado,
+                relatorio,
+            )
+    else:
+        _ler_csv(nome, conteudo, resultado, relatorio)
     resultado.arquivos.append(relatorio)
 
 
@@ -969,6 +1180,23 @@ def _metadados(
         "periodo_agregado": (
             {"desde": mes_minimo, "ate": mes_maximo} if meses else None
         ),
+        "cobertura_historico": {
+            "arquivos_por_tipo": dict(sorted(Counter(
+                arquivo.tipo for arquivo in resultado.arquivos
+            ).items())),
+            "periodos_semestrais_lidos": sorted({
+                arquivo.periodo for arquivo in resultado.arquivos
+                if arquivo.tipo == "semestral" and arquivo.periodo
+            }),
+            "periodos_mensais_lidos": sorted({
+                arquivo.periodo for arquivo in resultado.arquivos
+                if arquivo.tipo == "mensal" and arquivo.periodo
+            }),
+            "meses_agregados_desde": mes_minimo,
+            "meses_agregados_ate": mes_maximo,
+            "origem_historico": resultado.origem_historico,
+            "historico_completo": resultado.historico_completo,
+        },
     }
 
 def publicar_base(
@@ -1055,15 +1283,26 @@ def publicar_base(
                         [tuple(linha) for linha in antigos], substituir=False
                     )
                 resultado.acumulador.preparar_indices()
-                _mesclar_agregados(
-                    conexao,
-                    _agregados_meses_antigos(
-                        resultado.acumulador.conexao,
-                        antes_de=detalhe_desde,
-                        origem=resultado.origem_historico,
-                        completo=resultado.historico_completo,
-                    ),
+                agregados_historico = _agregados_meses_antigos(
+                    resultado.acumulador.conexao,
+                    antes_de=detalhe_desde,
+                    origem=resultado.origem_historico,
+                    completo=resultado.historico_completo,
                 )
+                if resultado.origem_historico in {
+                    "arquivo_mensal",
+                    "arquivo_semestral",
+                    "arquivo_mensal_e_semestral",
+                }:
+                    # Origem declarada por era: mês anterior a 2023 veio do
+                    # arquivo semestral; de 2023 em diante, do mensal.
+                    for agregado in agregados_historico:
+                        agregado["origem"] = (
+                            "arquivo_semestral"
+                            if agregado["ano_mes"] < PRIMEIRO_MES_HISTORICO
+                            else "arquivo_mensal"
+                        )
+                _mesclar_agregados(conexao, agregados_historico)
             if detalhe_desde:
                 # Agrega e poda o detalhe anterior ao corte; depois agrega os
                 # meses retidos. Agregado completo já guardado não é rebaixado
@@ -1141,6 +1380,9 @@ def executar_ingestao(
     historico_desde: str | None = None,
     historico_ate: str | None = None,
     historico_meses: int | None = None,
+    historico_semestres: int | None = None,
+    historico_semestre_desde: str | None = None,
+    historico_semestre_ate: str | None = None,
     semanas_detalhe: int = SEMANAS_DETALHE_PADRAO,
 ) -> dict[str, Any]:
     """Descobre (ou recebe) os arquivos, lê, valida e publica a base nova.
@@ -1151,11 +1393,24 @@ def executar_ingestao(
     oficiais e agrega os meses antigos. Com arquivos locais e
     `historico=True`, os CSVs dados são tratados do mesmo jeito.
     """
+    pede_semestral = (
+        historico_semestres is not None
+        or historico_semestre_desde is not None
+        or historico_semestre_ate is not None
+    )
+    # Intervalo mensal que começa antes de 2023 puxa os semestrais do
+    # trecho anterior e os mensais de 2023 em diante, numa carga só.
+    desde_antigo = (
+        historico_desde is not None
+        and _validar_ano_mes(historico_desde, "historico_desde")
+        < PRIMEIRO_MES_HISTORICO
+    )
     pede_historico = (
         historico
         or historico_desde is not None
         or historico_ate is not None
         or historico_meses is not None
+        or pede_semestral
     )
     if historico_meses is not None and (
         historico_desde is not None or historico_ate is not None
@@ -1184,14 +1439,59 @@ def executar_ingestao(
             pagina = _baixar(url_pagina).decode("utf-8", errors="replace")
             fontes = descobrir_arquivos(pagina, url_pagina)
             if pede_historico:
-                fontes = descobrir_arquivos_historicos(
-                    pagina,
-                    url_pagina,
-                    desde=historico_desde,
-                    ate=historico_ate,
-                    meses=historico_meses,
-                ) + fontes
-                resultado.origem_historico = "arquivo_mensal"
+                historicos: list[ArquivoFonte] = []
+                if pede_semestral or desde_antigo:
+                    if pede_semestral:
+                        sem_desde, sem_ate = (
+                            historico_semestre_desde,
+                            historico_semestre_ate,
+                        )
+                        sem_qtd = historico_semestres
+                    else:
+                        sem_desde = _semestre_de_mes(historico_desde or "")
+                        sem_ate = (
+                            _semestre_de_mes(historico_ate)
+                            if historico_ate
+                            and historico_ate < PRIMEIRO_MES_HISTORICO
+                            else ULTIMO_SEMESTRE_HISTORICO
+                        )
+                        sem_qtd = None
+                    historicos += descobrir_arquivos_semestrais(
+                        pagina,
+                        url_pagina,
+                        desde=sem_desde,
+                        ate=sem_ate,
+                        semestres=sem_qtd,
+                    )
+                pede_mensal = (
+                    historico_meses is not None
+                    or historico_desde is not None
+                    or historico_ate is not None
+                ) and not (
+                    historico_ate is not None
+                    and historico_ate < PRIMEIRO_MES_HISTORICO
+                )
+                if pede_mensal:
+                    historicos += descobrir_arquivos_historicos(
+                        pagina,
+                        url_pagina,
+                        desde=(
+                            max(historico_desde, PRIMEIRO_MES_HISTORICO)
+                            if historico_desde
+                            else None
+                        ),
+                        ate=historico_ate,
+                        meses=historico_meses,
+                    )
+                fontes = historicos + fontes
+                tipos = {fonte.tipo for fonte in historicos}
+                resultado.origem_historico = (
+                    "arquivo_mensal_e_semestral"
+                    if tipos == {"mensal", "semestral"}
+                    else "arquivo_semestral"
+                    if tipos == {"semestral"}
+                    else "arquivo_mensal"
+                )
                 resultado.historico_completo = True
         for fonte in fontes:
             conteudo = (
@@ -1251,11 +1551,30 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--historico-desde",
-        help="primeiro mês do histórico mensal oficial, AAAA-MM (desde 2023-01)",
+        help=(
+            "primeiro mês do histórico oficial, AAAA-MM; antes de 2023-01, "
+            "os semestrais cobrem o trecho anterior e os mensais o restante"
+        ),
     )
     parser.add_argument(
         "--historico-ate",
         help="último mês do histórico mensal oficial, AAAA-MM",
+    )
+    parser.add_argument(
+        "--historico-semestres",
+        type=int,
+        help=(
+            "baixa os N semestres oficiais mais recentes anteriores a 2023 "
+            "(1 a 80; a página lista desde 2004-S1)"
+        ),
+    )
+    parser.add_argument(
+        "--historico-semestre-desde",
+        help="primeiro semestre anterior a 2023, AAAA-S1/S2 (desde 2004-S1)",
+    )
+    parser.add_argument(
+        "--historico-semestre-ate",
+        help="último semestre anterior a 2023, AAAA-S1/S2 (até 2022-S2)",
     )
     parser.add_argument(
         "--historico-local",
@@ -1301,6 +1620,9 @@ def main(argv: list[str] | None = None) -> int:
             historico_desde=args.historico_desde,
             historico_ate=args.historico_ate,
             historico_meses=args.historico_meses,
+            historico_semestres=args.historico_semestres,
+            historico_semestre_desde=args.historico_semestre_desde,
+            historico_semestre_ate=args.historico_semestre_ate,
             semanas_detalhe=args.semanas_detalhe,
         )
     except IngestaoError as erro:
