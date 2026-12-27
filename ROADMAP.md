@@ -21,12 +21,12 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| — | Fila vazia | — | — | — |
+| 1 | 16. Vale a pena desviar? Economia líquida até o posto mais barato (issue #5) | recurso | 5 | 2 |
 
 Em resumo: os arquivos semestrais anteriores a 2023 entraram na
 0.11.0, a coleta dos testes foi corrigida na 0.11.1 e o apoio pelo
-Patreon foi ativado na 0.11.2; a fila
-registrada está vazia. Pendências
+Patreon foi ativado na 0.11.2; a fila tem um item, o 16, sugerido na
+issue #5. Pendências
 honestas fora da fila: conferir a ingestão semestral contra um arquivo
 real da ANP, confirmar a licença para redistribuir a base derivada e a
 visibilidade pública da imagem Docker no GHCR.
@@ -228,6 +228,30 @@ visibilidade pública da imagem Docker no GHCR.
   declarada e testes offline. Limite honesto: nenhum arquivo semestral
   real foi baixado nem medido ainda; a conferência contra a fonte real
   fica pendente.)*
+
+16. **Vale a pena desviar? Economia líquida e distância de equilíbrio**
+    (issue #5) — valor 5, complexidade 2, recurso.
+    `postos_mais_baratos` diz onde o litro está mais barato na amostra,
+    mas não se compensa desviar até lá: o desvio de ida e volta queima
+    combustível e pode comer a economia, sobretudo em abastecimento
+    pequeno. Nova ferramenta `vale_a_pena_desviar` sobre os mesmos
+    candidatos e a mesma semana, com litros pretendidos, consumo do
+    carro e desvio extra em quilômetros informado por quem consulta —
+    a fonte não traz coordenadas, então distância nunca é calculada nem
+    prometida — e preço de referência declarado à escolha: mediana da
+    cidade (padrão), posto habitual pelo CNPJ ou preço informado. Para
+    cada posto mais barato pesquisado (com `trecho_endereco` opcional):
+    economia bruta, custo do combustível do desvio, economia líquida,
+    distância de equilíbrio (quantos quilômetros extras aquele posto
+    suporta antes de a economia zerar) e veredito vale / não vale /
+    empata sempre com números e premissas; GLP fora, com recusa
+    explicada, porque botijão costuma ser entregue em casa. Pronto
+    quando: a conta confere à mão a partir dos preços e premissas
+    devolvidos, desvio além da distância de equilíbrio devolve economia
+    líquida negativa sem esconder o posto, referência por CNPJ sem preço
+    na semana falha de forma declarada sem cair para a mediana, e
+    exportação Markdown/CSV leva premissas, semana e fonte dentro do
+    conteúdo, com exemplos nos dois READMEs e testes sem internet.
 
 ## Já feito
 
