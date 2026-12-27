@@ -25,7 +25,7 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 Em resumo: os arquivos semestrais anteriores a 2023 entraram na
 0.11.0, a coleta dos testes foi corrigida na 0.11.1 e o apoio pelo
-Patreon foi ativado depois da 0.11.1, ainda não lançado; a fila
+Patreon foi ativado na 0.11.2; a fila
 registrada está vazia. Pendências
 honestas fora da fila: conferir a ingestão semestral contra um arquivo
 real da ANP, confirmar a licença para redistribuir a base derivada e a
@@ -268,10 +268,9 @@ visibilidade pública da imagem Docker no GHCR.
   ainda sem conferência contra um arquivo semestral real da ANP.
 - **0.11.1 (26/12/2026)**: correção da coleta dos testes dos arquivos
   semestrais no CI, sem mudança de comportamento do servidor.
-- Apoio pelo Patreon ativado depois da 0.11.1 (27/12/2026, ainda não
-  lançado): botão Sponsor do GitHub via `.github/FUNDING.yml`
+- **0.11.2 (27/12/2026)**: apoio pelo Patreon ativado — botão Sponsor
+  do GitHub via `.github/FUNDING.yml`
   (`patreon: gersonamorim`) e link nos READMEs para
   <https://www.patreon.com/gersonamorim>, com o registro de que o apoio
   é voluntário e nenhuma funcionalidade depende dele. Conferência
-  pendente depois do commit na `main`: o botão Sponsor aparecer no
-  repositório e levar à página.
+  pendente: o botão Sponsor aparecer no repositório e levar à página.

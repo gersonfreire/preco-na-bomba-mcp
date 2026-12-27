@@ -6,14 +6,16 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.11.2] - 2026-12-27
+
 ### Adicionado
 
 - Apoio pelo Patreon ativado: botão Sponsor do GitHub via
   `.github/FUNDING.yml` (`patreon: gersonamorim`) e link nos READMEs
   para <https://www.patreon.com/gersonamorim>. O apoio é voluntário e
   nenhuma funcionalidade depende dele; o servidor continua gratuito e
-  completo para quem não apoiar. A conferência do botão Sponsor segue
-  pendente depois do commit na `main`.
+  completo para quem não apoiar. A conferência de que o botão Sponsor
+  aparece no repositório e leva à página segue pendente.
 
 ## [0.11.1] - 2026-12-26
 
@@ -242,7 +244,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.11.1...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.2
 [0.11.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.1
 [0.11.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.0
 [0.10.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.10.0

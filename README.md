@@ -48,8 +48,9 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.11.1 (26/12/2026)**: correção da coleta dos testes no CI;
-pipeline semanal, vinte
+**Versão 0.11.2 (27/12/2026)**: apoio pelo Patreon ativado
+(botão Sponsor e link nos READMEs, voluntário e sem funcionalidade
+dependente dele); pipeline semanal, vinte
 ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap e os arquivos semestrais anteriores a 2023 na ingestão
 histórica — incluindo histórico com agregados mensais,
