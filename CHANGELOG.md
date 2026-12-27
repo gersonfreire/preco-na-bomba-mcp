@@ -6,6 +6,15 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Apoio pelo Patreon ativado: botão Sponsor do GitHub via
+  `.github/FUNDING.yml` (`patreon: gersonamorim`) e link nos READMEs
+  para <https://www.patreon.com/gersonamorim>. O apoio é voluntário e
+  nenhuma funcionalidade depende dele; o servidor continua gratuito e
+  completo para quem não apoiar. A conferência do botão Sponsor segue
+  pendente depois do commit na `main`.
+
 ## [0.11.1] - 2026-12-26
 
 ### Corrigido

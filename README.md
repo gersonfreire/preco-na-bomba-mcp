@@ -38,6 +38,14 @@ pessoa depende de o cliente repassar o aviso, o que ainda não foi verificado nu
 completa dentro de um cliente. Quem opera o servidor ou não quer o aviso desliga com
 `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
 
+## Apoie a manutenção pelo Patreon
+
+Quem quiser apoiar a manutenção com um valor mensal pode fazê-lo pelo
+Patreon: <https://www.patreon.com/gersonamorim>. O apoio é voluntário e
+nenhuma funcionalidade depende dele: o servidor continua gratuito e
+completo para quem não apoiar, e a estrela acima segue sendo a forma
+imediata de ajudar.
+
 ## Estado do projeto e validação
 
 **Versão 0.11.1 (26/12/2026)**: correção da coleta dos testes no CI;

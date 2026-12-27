@@ -37,6 +37,14 @@ Whether it reaches the person depends on the client passing it along, which has 
 verified in a full conversation inside a client. Operators who do not want it can turn it off with
 `PRECO_NA_BOMBA_PEDIDO_ESTRELA=0`.
 
+## Support the maintenance on Patreon
+
+Anyone who wants to support the maintenance with a monthly amount can do
+so on Patreon: <https://www.patreon.com/gersonamorim>. Support is
+voluntary and no feature depends on it: the server stays free and
+complete for everyone, and the star above remains the immediate way to
+help.
+
 ## Project status and validation
 
 **Version 0.11.1 (2026-12-26)**: test-collection fix for CI; weekly
