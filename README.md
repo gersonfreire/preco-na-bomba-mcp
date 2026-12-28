@@ -48,11 +48,11 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.11.2 (27/12/2026)**: apoio pelo Patreon ativado
-(botão Sponsor e link nos READMEs, voluntário e sem funcionalidade
-dependente dele); pipeline semanal, vinte
-ferramentas via stdio e, na main ainda não lançada, a 21ª
-(`vale_a_pena_desviar`), o modo HTTP protegido opcional do item 3 do
+**Versão 0.12.0 (27/12/2026)**: `vale_a_pena_desviar` publicada
+(21ª ferramenta, item 16 do roadmap, issue #5) — economia líquida,
+distância de equilíbrio e veredito com premissas declaradas, com o
+desvio sempre informado por quem consulta; pipeline semanal, vinte e uma
+ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap e os arquivos semestrais anteriores a 2023 na ingestão
 histórica — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
@@ -93,7 +93,7 @@ resposta.
 
 ## Ferramentas
 
-Vinte e uma ferramentas (a `vale_a_pena_desviar` ainda não lançada), todas
+Vinte e uma ferramentas, todas
 com o bloco `fonte` (semana de referência, datas de coleta, tamanho da
 amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
@@ -116,7 +116,7 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
-| `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas (ainda não lançada) |
+| `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas |
 | `criar_vigia` | Cria uma vigia local de preço por produto e cidade ou UF, com limite e direção |
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
@@ -159,7 +159,7 @@ do cenário com aviso, sem preço estimado de outra cidade ou semana, e a
 resposta não indica combustível nem posto: apresenta os cenários e a
 paridade etanol × gasolina com as ressalvas da regra dos 70%.
 
-**Vale a pena desviar:** `vale_a_pena_desviar` (ainda não lançada) pega os
+**Vale a pena desviar:** `vale_a_pena_desviar` pega os
 postos pesquisados mais baratos da cidade — os mesmos candidatos de
 `postos_mais_baratos`, com `trecho_endereco` opcional — e faz a conta que
 decide o abastecimento: com a quantidade pretendida (litros, ou m³ no GNV),

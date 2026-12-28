@@ -47,11 +47,11 @@ help.
 
 ## Project status and validation
 
-**Version 0.11.2 (2026-12-27)**: Patreon support activated
-(Sponsor button and README links, voluntary, with no feature depending
-on it); weekly pipeline, twenty tools
-over stdio and, on main but not yet released, the 21st
-(`vale_a_pena_desviar`), the optional protected HTTP mode from roadmap
+**Version 0.12.0 (2026-12-27)**: `vale_a_pena_desviar` published
+(21st tool, roadmap item 16, issue #5) — net saving, break-even
+distance and a verdict with declared assumptions, with the detour
+always supplied by whoever asks; weekly pipeline, twenty-one tools
+over stdio, the optional protected HTTP mode from roadmap
 item 3 and the pre-2023 semester files in the historical ingestion — including
 history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
@@ -255,7 +255,7 @@ Tools: twenty-one — the six MVP tools, history and combined tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
 `bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
 (`cesta_mensal`, published in 0.8.0), the detour check
-(`vale_a_pena_desviar`, on main, not yet released) and the local price watch
+(`vale_a_pena_desviar`, published in 0.12.0) and the local price watch
 (`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
 published in 0.9.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
