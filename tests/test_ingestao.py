@@ -241,6 +241,12 @@ def test_resolver_municipio_sem_acento() -> None:
     # A ANP grafa sem apóstrofo o que o IBGE grafa "Sant'Ana do Livramento".
     livramento = resolver_municipio("SANTANA DO LIVRAMENTO", "RS")
     assert livramento is not None and livramento.nome == "Sant'Ana do Livramento"
+    # Grafias dos semestrais antigos da ANP (medidas em 2004-S1) que não
+    # casam com o IBGE nem normalizando: "DO" por "de" e por "D'".
+    leverger = resolver_municipio("SANTO ANTONIO DO LEVERGER", "MT")
+    assert leverger is not None and leverger.codigo_ibge == "5107800"
+    espigao = resolver_municipio("ESPIGAO DO OESTE", "RO")
+    assert espigao is not None and espigao.codigo_ibge == "1100098"
 
 
 HTML_HISTORICO = """

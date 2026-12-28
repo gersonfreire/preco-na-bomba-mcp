@@ -6,6 +6,16 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Corrigido
+
+- Resolução de município dos arquivos semestrais antigos: aliases para as
+  grafias da ANP `SANTO ANTONIO DO LEVERGER` (MT) e `ESPIGAO DO OESTE`
+  (RO), que não casavam com o IBGE (Santo Antônio de Leverger e Espigão
+  D'Oeste) e descartavam linhas como `municipio_nao_resolvido` — medido
+  na ingestão real de 2004-S1 (89 linhas) e 2013-S1 (264 linhas); após o
+  ajuste, as duas cargas reexecutadas fecharam com zero descartes
+  (issue #6, ver docs/validacao-fonte-anp.md).
+
 ## [0.12.0] - 2026-12-27
 
 ### Adicionado

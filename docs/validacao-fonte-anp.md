@@ -181,8 +181,60 @@ ingestão completa, que segue pendente (ver fim desta seção).
   licença, este repositório continua sem embutir a base bruta nem a
   tratada — o pipeline baixa e gera a base onde o servidor roda.
 
-O que segue sem prova depois desta rodada: a ingestão semestral completa
-ponta a ponta (descoberta na página, leitura, resolução de município para
-código IBGE com a contagem de `municipio_nao_resolvido`, agregados e
-publicação da base) contra esses arquivos reais, e as décadas entre 2004
-e 2022 arquivo a arquivo. Até lá, a issue #6 permanece aberta.
+O que ficou sem prova depois daquela rodada — a ingestão semestral
+completa ponta a ponta — foi executado em seguida, ainda em 28/12/2026,
+como registrado na seção abaixo.
+
+## Ingestão semestral ponta a ponta (28/12/2026)
+
+Três cargas reais e completas, uma por semestre amostrado de cada década
+da série, com o comando publicado
+(`preco-na-bomba-atualizar --historico-semestre-desde AAAA-Sn
+--historico-semestre-ate AAAA-Sn --recriar`, destino temporário fora do
+repositório): descoberta dos arquivos na página oficial, download dos
+dois grupos semestrais mais os três arquivos das quatro últimas semanas,
+leitura, validação, resolução de município para código IBGE, agregados
+mensais e publicação da base SQLite. Números do relatório de cada carga:
+
+| Semestre | Linhas semestrais | Linhas totais (com 4 semanas) | Descartes | Agregados mensais |
+|---|---:|---:|---:|---:|
+| 2022-S2 | 445.449 | 523.785 | 0 | 19.948 |
+| 2013-S1 | 873.632 | 951.968 | 0 após o ajuste abaixo | 26.532 |
+| 2004-S1 | 327.456 | 405.792 | 0 após o ajuste abaixo | 10.655 |
+
+- **2022-S2** (ca-2022-02.zip com 378.078 linhas e glp-2022-02.csv com
+  67.371): nenhum descarte de nenhum motivo, nenhuma duplicada, 523.785
+  registros aceitos. Agregados de 2022-06 a 2022-12 (junho só com a
+  semana de referência de 27/06, coleta de 01/07) mais os meses do
+  detalhe recente.
+- **2004-S1 e 2013-S1** expuseram o único descarte que a medição anterior
+  não cobria: `municipio_nao_resolvido`, 89 linhas em 2004-S1 e 264 em
+  2013-S1, todas de duas grafias da ANP que não casam com o IBGE nem
+  normalizando acentos e pontuação — `SANTO ANTONIO DO LEVERGER` (MT;
+  IBGE: Santo Antônio de Leverger, 5107800) e `ESPIGAO DO OESTE` (RO;
+  IBGE: Espigão D'Oeste, 1100098). O resolvedor ganhou esses dois
+  aliases medidos, com teste, e as duas cargas foram reexecutadas do
+  zero: **zero descartes de qualquer motivo** nos três semestres, com os
+  agregados dos dois municípios recuperados entrando na base (2004-S1
+  passou de 10.641 para 10.655 agregados e 2013-S1, de 26.505 para
+  26.532).
+- **Consulta de prova** sobre a base gerada de 2022-S2, pela própria
+  ferramenta `historico_preco` (gasolina, agregação mensal, Brasil):
+  2022-07 com mediana de R$ 5,97, média de R$ 6,058, amostra de 21.892
+  preços e 8.792 revendas; 2022-12 com mediana de R$ 4,90 e amostra de
+  13.184 preços, todos os meses do semestre marcados `completo` e com
+  origem `arquivo_semestral`. Na base de 2004-S1, o agregado nacional de
+  gasolina de 2004-06 tem mediana de R$ 2,069 e amostra de 50.002
+  preços.
+- As bases geradas ficaram entre 30 MB e 34 MB (detalhe das quatro
+  semanas recentes mais agregados do semestre), fora do repositório.
+
+Com isso, os três pontos da issue #6 estão provados contra a fonte real:
+ingestão semestral pré-2023 ponta a ponta (2022-S2, 2013-S1 e 2004-S1,
+zero descartes após os aliases medidos), visibilidade pública da imagem
+no GHCR sem autenticação e a base oficial de licença para redistribuir a
+base derivada creditando a ANP/LPC. O que continua sem prova é apenas o
+que nenhuma amostragem prova: cada um dos demais semestres entre 2004 e
+2022 arquivo a arquivo — a descoberta, o schema e as regras são os
+mesmos medidos aqui, e um schema diferente aborta a carga sem publicar
+base nova.

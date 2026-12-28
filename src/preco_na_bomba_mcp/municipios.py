@@ -28,6 +28,16 @@ def normalizar_nome(nome: str) -> str:
     return re.sub(r"\s+", " ", sem_pontuacao).strip().upper()
 
 
+# Grafias da ANP que não casam com o nome do IBGE nem normalizando acentos
+# e pontuação, medidas nos arquivos semestrais antigos (2004-S1): a ANP
+# grafa "SANTO ANTONIO DO LEVERGER" e "ESPIGAO DO OESTE"; o IBGE, "Santo
+# Antônio de Leverger" e "Espigão D'Oeste". Chave e valor já normalizados.
+_ALIASES_ANP: dict[tuple[str, str], str] = {
+    ("SANTO ANTONIO DO LEVERGER", "MT"): "SANTO ANTONIO DE LEVERGER",
+    ("ESPIGAO DO OESTE", "RO"): "ESPIGAO DOESTE",
+}
+
+
 @dataclass(frozen=True)
 class Municipio:
     codigo_ibge: str
@@ -98,6 +108,7 @@ def resolver_municipio(nome: str, uf: str) -> Municipio | None:
     exato, sem_espacos = _indices()
     uf = (uf or "").strip().upper()
     normalizado = normalizar_nome(nome)
+    normalizado = _ALIASES_ANP.get((normalizado, uf), normalizado)
     candidatos = exato.get((normalizado, uf), [])
     if len(candidatos) == 1:
         return candidatos[0]
