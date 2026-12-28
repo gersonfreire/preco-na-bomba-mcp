@@ -4,7 +4,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui, no formato
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões
 seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.13.0] - 2026-12-28
 
 ### Adicionado
 
@@ -40,6 +40,14 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   na ingestão real de 2004-S1 (89 linhas) e 2013-S1 (264 linhas); após o
   ajuste, as duas cargas reexecutadas fecharam com zero descartes
   (issue #6, ver docs/validacao-fonte-anp.md).
+
+### Documentação
+
+- Badges e seção "Onde o projeto aparece" nos dois READMEs, e registro
+  das validações reais da issue #6: ingestão semestral completa ponta a
+  ponta contra arquivos reais da ANP, visibilidade pública da imagem no
+  GHCR sem autenticação e a base oficial de licença para redistribuir a
+  base derivada creditando a fonte (docs/validacao-fonte-anp.md).
 
 ## [0.12.0] - 2026-12-27
 
@@ -303,7 +311,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.12.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.13.0
 [0.12.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.12.0
 [0.11.2]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.2
 [0.11.1]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.1

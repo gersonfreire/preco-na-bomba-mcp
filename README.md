@@ -50,19 +50,21 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.12.0 (27/12/2026)**: `vale_a_pena_desviar` publicada
-(21ª ferramenta, item 16 do roadmap, issue #5) — economia líquida,
-distância de equilíbrio e veredito com premissas declaradas, com o
-desvio sempre informado por quem consulta; pipeline semanal, vinte e uma
-ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+**Versão 0.13.0 (28/12/2026)**: OAuth 2.1 no modo HTTP com provedor de
+identidade externo (item 17 do roadmap, issue #7), sem cobrança — o
+stdio local continua gratuito e completo, com as vinte e uma
+ferramentas, e quem se autentica no HTTP usa as mesmas vinte e uma —, e
+aliases de município dos arquivos semestrais antigos validados ponta a
+ponta contra arquivos reais da ANP (issue #6); pipeline semanal, vinte e
+uma ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap e os arquivos semestrais anteriores a 2023 na ingestão
-histórica — incluindo histórico com agregados mensais,
-combinadas, a comparação governo × bomba, as comparações e rankings
-dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho do
-endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`) e o
-vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
-`conferir_vigias`) —, imagem Docker no GHCR e bloco `fonte` em toda
-resposta.
+histórica — incluindo histórico com agregados mensais, combinadas, a
+comparação governo × bomba, as comparações e rankings dedicados, a
+exportação Markdown/CSV, o filtro por bairro, rua ou trecho do endereço
+(`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`), o vigia
+local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
+`conferir_vigias`) e se vale a pena desviar (`vale_a_pena_desviar`,
+0.12.0) —, imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em

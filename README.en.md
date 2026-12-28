@@ -49,19 +49,21 @@ help.
 
 ## Project status and validation
 
-**Version 0.12.0 (2026-12-27)**: `vale_a_pena_desviar` published
-(21st tool, roadmap item 16, issue #5) — net saving, break-even
-distance and a verdict with declared assumptions, with the detour
-always supplied by whoever asks; weekly pipeline, twenty-one tools
-over stdio, the optional protected HTTP mode from roadmap
-item 3 and the pre-2023 semester files in the historical ingestion — including
-history with monthly aggregates, combined tools, the
-government-versus-pump comparison, dedicated comparisons and rankings,
-Markdown/CSV export, the neighborhood/street address filter
-(`trecho_endereco`), the monthly household basket (`cesta_mensal`) and the
-local price watch (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
-`conferir_vigias`) —, a Docker image on GHCR and a `fonte` (source) block
-in every answer.
+**Version 0.13.0 (2026-12-28)**: OAuth 2.1 in HTTP mode with an external
+identity provider (roadmap item 17, issue #7), with no charge — local
+stdio stays free and complete, with all twenty-one tools, and whoever
+authenticates over HTTP uses the same twenty-one —, and municipality
+aliases for the old semester files validated end to end against real
+ANP files (issue #6); weekly pipeline, twenty-one tools over stdio, the
+optional protected HTTP mode from roadmap item 3 and the pre-2023
+semester files in the historical ingestion — including history with
+monthly aggregates, combined tools, the government-versus-pump
+comparison, dedicated comparisons and rankings, Markdown/CSV export, the
+neighborhood/street address filter (`trecho_endereco`), the monthly
+household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
+`listar_vigias`, `apagar_vigia`, `conferir_vigias`) and the detour check
+(`vale_a_pena_desviar`, 0.12.0) —, a Docker image on GHCR and a `fonte`
+(source) block in every answer.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in

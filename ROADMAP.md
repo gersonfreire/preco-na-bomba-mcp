@@ -26,16 +26,16 @@ cidade fora da amostra recebe explicação, não erro seco.
 Em resumo: os arquivos semestrais anteriores a 2023 entraram na
 0.11.0, a coleta dos testes foi corrigida na 0.11.1, o apoio pelo
 Patreon foi ativado na 0.11.2 e o item 16 (issue #5,
-`vale_a_pena_desviar`, 21ª ferramenta) foi publicado na 0.12.0;
-a fila registrada está vazia. As validações
-reais da issue #6 foram concluídas em 28/12/2026 (ver
-docs/validacao-fonte-anp.md): ingestão semestral completa ponta a ponta
-contra arquivos reais da ANP (2022-S2, 2013-S1 e 2004-S1, zero descartes
-após dois aliases de município medidos), visibilidade pública da imagem
-no GHCR sem autenticação e a base oficial de licença para redistribuir a
-base derivada creditando a fonte. O item 17 (issue #7, OAuth com
-provedor externo, sem cobrança) entrou na main em 28/12/2026, ainda sem
-release. Sem pendência honesta fora da fila.
+`vale_a_pena_desviar`, 21ª ferramenta) foi publicado na 0.12.0 e o item
+17 (issue #7, OAuth com provedor externo, sem cobrança) foi publicado na
+0.13.0 (28/12/2026), junto com os aliases de município dos semestrais
+antigos; a fila registrada está vazia. As validações reais da issue #6
+foram concluídas em 28/12/2026 (ver docs/validacao-fonte-anp.md):
+ingestão semestral completa ponta a ponta contra arquivos reais da ANP
+(2022-S2, 2013-S1 e 2004-S1, zero descartes após dois aliases de
+município medidos), visibilidade pública da imagem no GHCR sem
+autenticação e a base oficial de licença para redistribuir a base
+derivada creditando a fonte. Sem pendência honesta fora da fila.
 
 ## Itens, em ordem
 
@@ -278,7 +278,7 @@ release. Sem pendência honesta fora da fila.
     pessoa. Pronto quando: token válido entra, token expirado, de outro
     emissor/audiência, adulterado ou com algoritmo inseguro é recusado,
     escopo faltante recebe 403, e os limites estão declarados.
-    *(Concluído na main em 28/12/2026, ainda sem release: validação JWT
+    *(Concluído na 0.13.0, 28/12/2026: validação JWT
     RS256/ES256 (configurável até RS512/ES512/EdDSA), descoberta e
     metadados RFC 9728, coexistência com os tokens estáticos e recusa de
     OAuth com caminho secreto, com testes sem internet. Limite honesto:
@@ -335,3 +335,8 @@ release. Sem pendência honesta fora da fila.
   ferramenta) — item 16 concluído: economia líquida, distância de
   equilíbrio e veredito com premissas, desvio sempre informado por
   quem consulta.
+- **0.13.0 (28/12/2026)**: OAuth 2.1 com provedor externo no modo HTTP
+  publicado (item 17, issue #7), sem cobrança — stdio local gratuito e
+  completo, vinte e uma ferramentas —, com os aliases de município dos
+  semestrais antigos validados ponta a ponta (issue #6) e badges/seção
+  "Onde o projeto aparece" nos READMEs.
