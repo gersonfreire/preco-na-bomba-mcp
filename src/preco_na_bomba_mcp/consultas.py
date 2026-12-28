@@ -3502,6 +3502,505 @@ def cesta_mensal(
     return _com_base(caminho_base, consultar)
 
 
+# ------------------------------------------------------- vale a pena desviar
+
+# Margem declarada do veredito "empata": economia líquida dentro dela, para
+# mais ou para menos, não decide o desvio só pela conta de combustível.
+_MARGEM_EMPATE_PADRAO_RS = 0.50
+
+
+def vale_a_pena_desviar(
+    produto: str,
+    cidade: str,
+    quantidade_abastecimento: float,
+    consumo_km_por_unidade: float,
+    uf: str | None = None,
+    desvio_ida_volta_km: float | None = None,
+    referencia: str | None = None,
+    cnpj_referencia: str | None = None,
+    preco_referencia: float | None = None,
+    margem_empate_rs: float | None = _MARGEM_EMPATE_PADRAO_RS,
+    limite: int = 10,
+    semana: str | None = None,
+    trecho_endereco: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Economia líquida de desviar até os postos pesquisados mais baratos.
+
+    Mesmos candidatos e mesma semana de `postos_mais_baratos`. A distância
+    do desvio é informada por quem consulta — a fonte não traz coordenadas
+    e o servidor não calcula nem estima rota. Sem desvio informado, cada
+    posto devolve a distância de equilíbrio para a pessoa comparar com o
+    próprio trajeto. A referência é declarada: mediana da cidade (padrão),
+    posto habitual pelo CNPJ ou preço informado; referência por CNPJ sem
+    preço na semana falha de forma declarada, sem cair para a mediana.
+    GLP fica fora, com recusa explicada.
+    """
+    # A recusa do GLP não depende da base nem da amostra da cidade.
+    try:
+        codigo_pedido = _resolver_produto(produto)
+    except _ErroConsulta as erro:
+        return {"erro": erro.mensagem, **erro.extras, "fonte": montar_fonte()}
+    if codigo_pedido == "glp_p13":
+        return {
+            "erro": (
+                "vale_a_pena_desviar não se aplica ao GLP P13: o botijão "
+                "costuma ser entregue em casa, então não há desvio de ida "
+                "e volta comparável ao abastecimento do veículo e a conta "
+                "de economia líquida por quilômetro não se aplica do mesmo "
+                "jeito. Nenhum número foi estimado."
+            ),
+            "produto": _produto_dict(codigo_pedido),
+            "alternativa": (
+                "Para o preço do botijão use botijao_glp; para as revendas "
+                "pesquisadas mais baratas, postos_mais_baratos com "
+                "produto='glp_p13'."
+            ),
+            "fonte": montar_fonte(),
+        }
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = codigo_pedido
+        limite_ok = _validar_limite(limite)
+        trecho = _validar_trecho_endereco(trecho_endereco)
+        unidade_quantidade = "m³" if codigo == "gnv" else "litro"
+        unidade_consumo = "km/m³" if codigo == "gnv" else "km/l"
+        quantidade = _numero_cesta(
+            "quantidade_abastecimento", quantidade_abastecimento, 1000
+        )
+        consumo = _numero_cesta(
+            "consumo_km_por_unidade", consumo_km_por_unidade, 100
+        )
+        desvio = (
+            _numero_cesta(
+                "desvio_ida_volta_km", desvio_ida_volta_km, 1000,
+                permitir_zero=True,
+            )
+            if desvio_ida_volta_km is not None else None
+        )
+        if margem_empate_rs is None:
+            margem = _MARGEM_EMPATE_PADRAO_RS
+            origem_margem = "padrão declarado da ferramenta"
+        else:
+            margem = _numero_cesta(
+                "margem_empate_rs", margem_empate_rs, 100,
+                permitir_zero=True,
+            )
+            origem_margem = (
+                "padrão declarado da ferramenta"
+                if margem == _MARGEM_EMPATE_PADRAO_RS
+                else "informado na consulta"
+            )
+        premissas: dict[str, Any] = {
+            "quantidade_abastecimento": quantidade,
+            "unidade_quantidade": unidade_quantidade,
+            "origem_quantidade_abastecimento": "informado na consulta",
+            "consumo_km_por_unidade": consumo,
+            "unidade_consumo": unidade_consumo,
+            "origem_consumo_km_por_unidade": "informado na consulta",
+            "desvio_ida_volta_km": desvio,
+            "origem_desvio_ida_volta_km": (
+                "informado na consulta; o servidor não calcula nem estima "
+                "distância, pois a fonte não traz coordenadas"
+                if desvio is not None else
+                "não informado; compare o seu desvio de ida e volta com a "
+                "distância de equilíbrio de cada posto"
+            ),
+            "margem_empate_rs": margem,
+            "origem_margem_empate_rs": origem_margem,
+            "formula": (
+                "economia bruta = quantidade × (preço de referência − "
+                "preço do posto); custo do desvio = (desvio de ida e "
+                "volta em km ÷ consumo) × preço do posto; economia "
+                "líquida = economia bruta − custo do desvio; distância "
+                "de equilíbrio = economia bruta × consumo ÷ preço do "
+                "posto (zero quando não há economia bruta)."
+            ),
+            "observacao": (
+                "Conta só de combustível: tempo, trânsito e desgaste do "
+                "carro não entram. O mesmo desvio informado é aplicado a "
+                "cada candidato como cenário; o desvio real até cada "
+                "posto pode ser outro — por isso cada posto traz também a "
+                "própria distância de equilíbrio."
+            ),
+        }
+
+        # Referência declarada: sem escolha explícita, o parâmetro
+        # informado decide (CNPJ ou preço); sem nenhum, a mediana.
+        referencia_norm = (
+            normalizar_nome(referencia or "").lower()
+            .replace(" ", "_").replace("-", "_")
+        )
+        apelidos_referencia = {
+            "": None,
+            "mediana": "mediana",
+            "mediana_cidade": "mediana",
+            "mediana_da_cidade": "mediana",
+            "cnpj": "cnpj",
+            "posto_habitual": "cnpj",
+            "cnpj_referencia": "cnpj",
+            "preco_informado": "preco_informado",
+            "preco": "preco_informado",
+            "informado": "preco_informado",
+        }
+        if referencia_norm not in apelidos_referencia:
+            raise _ErroConsulta(
+                f"Referência desconhecida: {referencia!r}. Use 'mediana' "
+                "(padrão), 'cnpj' com cnpj_referencia, ou "
+                "'preco_informado' com preco_referencia.",
+                premissas=premissas,
+            )
+        tipo_referencia = apelidos_referencia[referencia_norm]
+        if tipo_referencia is None:
+            if cnpj_referencia and preco_referencia is not None:
+                raise _ErroConsulta(
+                    "Foram informados cnpj_referencia e preco_referencia; "
+                    "escolha uma referência só com referencia='cnpj' ou "
+                    "referencia='preco_informado'.",
+                    premissas=premissas,
+                )
+            tipo_referencia = (
+                "cnpj" if cnpj_referencia
+                else "preco_informado" if preco_referencia is not None
+                else "mediana"
+            )
+        elif tipo_referencia == "mediana" and (
+            cnpj_referencia or preco_referencia is not None
+        ):
+            raise _ErroConsulta(
+                "referencia='mediana' não combina com cnpj_referencia nem "
+                "preco_referencia; retire o parâmetro extra ou escolha a "
+                "referência dele.",
+                premissas=premissas,
+            )
+        elif tipo_referencia == "cnpj" and preco_referencia is not None:
+            raise _ErroConsulta(
+                "referencia='cnpj' não combina com preco_referencia; "
+                "informe uma referência só.",
+                premissas=premissas,
+            )
+        elif tipo_referencia == "preco_informado" and cnpj_referencia:
+            raise _ErroConsulta(
+                "referencia='preco_informado' não combina com "
+                "cnpj_referencia; informe uma referência só.",
+                premissas=premissas,
+            )
+
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        semana_pedida = _resolver_semana(base, semana)
+        try:
+            semana_usada, linhas_cidade = _linhas(
+                base, produto=codigo, semana=semana_pedida,
+                codigo_ibge=codigo_ibge,
+            )
+        except _ErroConsulta as erro:
+            raise _ErroConsulta(
+                erro.mensagem,
+                premissas=premissas,
+                produto=_produto_dict(codigo),
+                recorte=recorte,
+                **erro.extras,
+            ) from erro
+        linhas = (
+            _filtrar_por_trecho(linhas_cidade, trecho) if trecho
+            else linhas_cidade
+        )
+        estatisticas_cidade = _estatisticas(linhas_cidade)
+
+        posto_referencia: dict[str, Any] | None = None
+        if tipo_referencia == "mediana":
+            preco_ref = estatisticas_cidade["mediana"]
+            referencia_dict: dict[str, Any] = {
+                "tipo": "mediana_cidade",
+                "preco": preco_ref,
+                "unidade": _produto_dict(codigo)["unidade"],
+                "semana_referencia": semana_usada,
+                "amostra_cidade": len(linhas_cidade),
+                "descricao": (
+                    "Mediana simples dos preços pesquisados na cidade "
+                    "inteira na semana, sem peso por volume vendido."
+                ),
+            }
+        elif tipo_referencia == "preco_informado":
+            if preco_referencia is None:
+                raise _ErroConsulta(
+                    "referencia='preco_informado' pede preco_referencia "
+                    f"(preço por {unidade_quantidade} que você pagaria sem "
+                    "desviar).",
+                    premissas=premissas,
+                    produto=_produto_dict(codigo),
+                    recorte=recorte,
+                    semana_referencia=semana_usada,
+                )
+            preco_ref = _numero_cesta(
+                "preco_referencia", preco_referencia, 1000
+            )
+            minimo, maximo = FAIXA_PLAUSIVEL[codigo]
+            if not minimo <= preco_ref <= maximo:
+                raise _ErroConsulta(
+                    f"preco_referencia fora da faixa plausível de "
+                    f"{_produto_dict(codigo)['rotulo']} "
+                    f"(R$ {_fmt_cesta(minimo)} a R$ {_fmt_cesta(maximo)} "
+                    f"por {unidade_quantidade}): {preco_referencia!r}. "
+                    "Confira se é o preço por unidade, sem erro de casa "
+                    "decimal; nenhum número foi estimado.",
+                    premissas=premissas,
+                    produto=_produto_dict(codigo),
+                    recorte=recorte,
+                    semana_referencia=semana_usada,
+                )
+            referencia_dict = {
+                "tipo": "preco_informado",
+                "preco": round(preco_ref, 3),
+                "unidade": _produto_dict(codigo)["unidade"],
+                "semana_referencia": None,
+                "descricao": (
+                    "Preço informado por quem consulta, não conferido na "
+                    "amostra da ANP; os preços dos postos são os da semana "
+                    "de referência."
+                ),
+            }
+            preco_ref = referencia_dict["preco"]
+        else:  # cnpj
+            digitos = re.sub(r"\D", "", cnpj_referencia or "")
+            if not cnpj_valido(digitos):
+                raise _ErroConsulta(
+                    f"CNPJ de referência inválido: {cnpj_referencia!r}. "
+                    "Informe os 14 dígitos do posto habitual, com ou sem "
+                    "pontuação.",
+                    premissas=premissas,
+                    produto=_produto_dict(codigo),
+                    recorte=recorte,
+                    semana_referencia=semana_usada,
+                )
+            registros = [
+                dict(linha)
+                for linha in base.conexao.execute(
+                    "SELECT * FROM precos WHERE cnpj = ? AND produto = ? "
+                    "AND semana = ? ORDER BY data_coleta DESC",
+                    (digitos, codigo, semana_usada),
+                )
+            ]
+            if not registros:
+                raise _ErroConsulta(
+                    f"O posto habitual de CNPJ {digitos} não tem preço de "
+                    f"{_produto_dict(codigo)['rotulo']} na semana de "
+                    f"{semana_usada} na amostra da ANP, então a conta não "
+                    "foi feita e a referência não caiu para a mediana. "
+                    "Informe outro CNPJ, um preco_referencia, ou peça "
+                    "referencia='mediana' explicitamente.",
+                    premissas=premissas,
+                    produto=_produto_dict(codigo),
+                    recorte=recorte,
+                    semana_referencia=semana_usada,
+                    referencia={
+                        "tipo": "cnpj",
+                        "cnpj": digitos,
+                        "disponivel": False,
+                        "semana_referencia": semana_usada,
+                    },
+                    cruzamento_sugerido=cruzamento_sugerido(digitos),
+                )
+            linha_ref = registros[0]
+            posto_referencia = _posto_dict(linha_ref)
+            preco_ref = round(linha_ref["preco"], 3)
+            referencia_dict = {
+                "tipo": "cnpj",
+                "preco": preco_ref,
+                "unidade": _produto_dict(codigo)["unidade"],
+                "semana_referencia": semana_usada,
+                "descricao": (
+                    "Preço do posto habitual pelo CNPJ, coletado na mesma "
+                    "semana dos candidatos."
+                ),
+                "posto": posto_referencia,
+            }
+            if linha_ref["codigo_ibge"] != codigo_ibge:
+                referencia_dict["observacao"] = (
+                    "O posto habitual fica em "
+                    f"{linha_ref['municipio']}/{linha_ref['uf']}, fora da "
+                    "cidade dos candidatos; o preço usado é o dele na "
+                    "mesma semana, declarado aqui."
+                )
+
+        ordenadas = sorted(
+            linhas, key=lambda linha: (linha["preco"], linha["revenda"])
+        )
+        postos: list[dict[str, Any]] = []
+        for posicao, linha in enumerate(ordenadas[:limite_ok], start=1):
+            preco = round(linha["preco"], 3)
+            diferenca = preco_ref - preco
+            bruta = quantidade * diferenca
+            equilibrio = (
+                bruta * consumo / preco if bruta > 0 else 0.0
+            )
+            if desvio is None:
+                combustivel_desvio = None
+                custo_desvio = None
+                liquida = None
+                if bruta < -margem:
+                    veredito = "nao_vale"
+                    explicacao = (
+                        "Mesmo sem desvio já sai mais caro que a "
+                        f"referência: economia bruta de R$ "
+                        f"{_fmt_cesta(round(bruta, 2))} no abastecimento."
+                    )
+                elif bruta <= margem:
+                    veredito = "depende_do_desvio"
+                    explicacao = (
+                        "Sem desvio informado não há veredito fechado: a "
+                        f"economia bruta é R$ {_fmt_cesta(round(bruta, 2))} "
+                        "e a distância de equilíbrio é "
+                        f"{_fmt_cesta(round(equilibrio, 2))} km de ida e "
+                        "volta; desvio maior que isso consome a economia."
+                    )
+                else:
+                    veredito = "depende_do_desvio"
+                    explicacao = (
+                        "Sem desvio informado não há veredito fechado: "
+                        "compensa, só na conta de combustível, se o seu "
+                        "desvio de ida e volta ficar abaixo da distância "
+                        f"de equilíbrio de {_fmt_cesta(round(equilibrio, 2))} "
+                        "km (com a margem de empate declarada, a faixa do "
+                        "empate fica em torno dela)."
+                    )
+            else:
+                combustivel_desvio = desvio / consumo
+                custo_desvio = combustivel_desvio * preco
+                liquida = bruta - custo_desvio
+                if liquida > margem:
+                    veredito = "vale"
+                elif liquida < -margem:
+                    veredito = "nao_vale"
+                else:
+                    veredito = "empata"
+                explicacao = (
+                    f"Economia bruta de R$ {_fmt_cesta(round(bruta, 2))} "
+                    f"menos R$ {_fmt_cesta(round(custo_desvio, 2))} do "
+                    f"combustível do desvio informado de "
+                    f"{_fmt_cesta(desvio)} km: economia líquida de R$ "
+                    f"{_fmt_cesta(round(liquida, 2))}, "
+                    + (
+                        "acima da margem de empate declarada."
+                        if veredito == "vale" else
+                        "abaixo da margem de empate declarada; o desvio "
+                        "passa da distância de equilíbrio."
+                        if veredito == "nao_vale" else
+                        "dentro da margem de empate declarada."
+                    )
+                )
+            postos.append(
+                {
+                    **_posto_dict(linha, posicao),
+                    "diferenca_referencia_menos_posto_rs_por_unidade": (
+                        round(diferenca, 3)
+                    ),
+                    "economia_bruta_rs": round(bruta, 2),
+                    "combustivel_desvio_quantidade": (
+                        round(combustivel_desvio, 3)
+                        if combustivel_desvio is not None else None
+                    ),
+                    "combustivel_desvio_unidade": unidade_quantidade,
+                    "custo_desvio_rs": (
+                        round(custo_desvio, 2)
+                        if custo_desvio is not None else None
+                    ),
+                    "economia_liquida_rs": (
+                        round(liquida, 2) if liquida is not None else None
+                    ),
+                    "distancia_equilibrio_km": round(equilibrio, 2),
+                    "veredito": veredito,
+                    "veredito_explicacao": explicacao,
+                }
+            )
+
+        cruzamentos: dict[str, dict[str, Any]] = {
+            posto["cnpj"]: posto["cruzamento_sugerido"] for posto in postos
+        }
+        if posto_referencia:
+            cruzamentos[posto_referencia["cnpj"]] = (
+                posto_referencia["cruzamento_sugerido"]
+            )
+        datas_coleta = [linha["data_coleta"] for linha in linhas_cidade]
+        if posto_referencia:
+            datas_coleta.append(posto_referencia["data_coleta"])
+        metodo = (
+            "Candidatos: postos pesquisados mais baratos da cidade na "
+            "semana (mesmos de postos_mais_baratos"
+            + (", filtrados pelo trecho de endereço" if trecho else "")
+            + f"), referência {referencia_dict['tipo']} de R$ "
+            f"{_fmt_cesta(preco_ref)} por {unidade_quantidade}; "
+            f"quantidade de {_fmt_cesta(quantidade)} "
+            f"{unidade_quantidade} e consumo de {_fmt_cesta(consumo)} "
+            f"{unidade_consumo} informados; desvio de ida e volta "
+            + (
+                f"de {_fmt_cesta(desvio)} km informado por quem consulta "
+                "(nunca calculado nem estimado pelo servidor, pois a "
+                "fonte não traz coordenadas)"
+                if desvio is not None else
+                "não informado, então cada posto devolve a distância de "
+                "equilíbrio em vez de economia líquida"
+            )
+            + f"; margem de empate de R$ {_fmt_cesta(margem)} declarada. "
+            "Economia líquida = quantidade × (referência − posto) − "
+            "(km extras ÷ consumo) × preço do posto; distância de "
+            "equilíbrio = economia bruta × consumo ÷ preço do posto. "
+            "Conta só de combustível, sem tempo, trânsito ou desgaste; "
+            "preço da data de coleta, que pode ter mudado desde então."
+        )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            "amostra_postos": len(linhas),
+            "amostra_cidade": len(linhas_cidade),
+            "retornados": len(postos),
+            "mediana_cidade": estatisticas_cidade["mediana"],
+            "referencia": referencia_dict,
+            "premissas": premissas,
+            "postos": postos,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "Veredito só da conta de combustível, sempre com os "
+                "números e as premissas ao lado — não é recomendação de "
+                "posto. Os candidatos são os pesquisados pela ANP na "
+                "semana, não todos os postos da cidade, e o preço é o da "
+                "coleta, que pode ter mudado desde então."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=datas_coleta,
+                amostra=len(linhas),
+                metodo=metodo,
+            ),
+        }
+        if trecho:
+            resposta["filtro_endereco"] = _filtro_endereco_dict(
+                trecho, linhas_cidade, linhas
+            )
+            if not linhas:
+                resposta["sugestoes_endereco"] = _sugestoes_endereco(
+                    linhas_cidade
+                )
+        alertas: list[str] = []
+        if trecho and not linhas:
+            alertas.append(
+                f"Nenhum dos {len(linhas_cidade)} postos pesquisados na "
+                f"cidade nesta semana tem {trecho!r} no endereço coletado, "
+                "então nenhum candidato foi avaliado. Veja "
+                "sugestoes_endereco para os bairros e ruas que a amostra "
+                "traz."
+            )
+        else:
+            alertas.extend(_alertas_amostra(len(linhas)))
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
 # ---------------------------------------------------------------- combinadas
 
 

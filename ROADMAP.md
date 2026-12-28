@@ -21,12 +21,12 @@ cidade fora da amostra recebe explicação, não erro seco.
 
 | Ordem | Item | Tipo | Valor | Complexidade |
 |---|---|---|---|
-| 1 | 16. Vale a pena desviar? Economia líquida até o posto mais barato (issue #5) | recurso | 5 | 2 |
+| — | Fila vazia | — | — | — |
 
 Em resumo: os arquivos semestrais anteriores a 2023 entraram na
-0.11.0, a coleta dos testes foi corrigida na 0.11.1 e o apoio pelo
-Patreon foi ativado na 0.11.2; a fila tem um item, o 16, sugerido na
-issue #5. Pendências
+0.11.0, a coleta dos testes foi corrigida na 0.11.1, o apoio pelo
+Patreon foi ativado na 0.11.2 e o item 16 (issue #5) entrou na main,
+ainda não lançado; a fila registrada está vazia. Pendências
 honestas fora da fila: conferir a ingestão semestral contra um arquivo
 real da ANP, confirmar a licença para redistribuir a base derivada e a
 visibilidade pública da imagem Docker no GHCR.
@@ -252,6 +252,11 @@ visibilidade pública da imagem Docker no GHCR.
     na semana falha de forma declarada sem cair para a mediana, e
     exportação Markdown/CSV leva premissas, semana e fonte dentro do
     conteúdo, com exemplos nos dois READMEs e testes sem internet.
+    *(Concluído na main em 27/12/2026, ainda não lançado: ferramenta
+    `vale_a_pena_desviar` com referência mediana/CNPJ/preço informado,
+    desvio informado por quem consulta, distância de equilíbrio sem
+    desvio, recusa explicada do GLP, exportação Markdown/CSV e testes
+    sem internet cobrindo vale, empata, não vale, GNV e sem amostra.)*
 
 ## Já feito
 
@@ -298,3 +303,5 @@ visibilidade pública da imagem Docker no GHCR.
   <https://www.patreon.com/gersonamorim>, com o registro de que o apoio
   é voluntário e nenhuma funcionalidade depende dele. Conferência
   pendente: o botão Sponsor aparecer no repositório e levar à página.
+- **Na main, ainda não lançado (27/12/2026)**: `vale_a_pena_desviar`
+  (21ª ferramenta) — item 16 concluído, aguardando a próxima release.

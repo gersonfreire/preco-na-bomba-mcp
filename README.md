@@ -12,8 +12,8 @@ Preços de Combustíveis (LPC) da ANP — hoje arquivos CSV semanais para downlo
 em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
 comparação entre cidades, rankings de capitais e UFs, dispersão local,
-bandeira branca contra bandeiradas, a cesta mensal da casa e o vigia local
-de preço.
+bandeira branca contra bandeiradas, a cesta mensal da casa, se vale a pena
+desviar até o posto mais barato e o vigia local de preço.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
 não pede credencial nenhuma. No modo HTTP opcional, quem opera o servidor pode
@@ -51,7 +51,8 @@ imediata de ajudar.
 **Versão 0.11.2 (27/12/2026)**: apoio pelo Patreon ativado
 (botão Sponsor e link nos READMEs, voluntário e sem funcionalidade
 dependente dele); pipeline semanal, vinte
-ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+ferramentas via stdio e, na main ainda não lançada, a 21ª
+(`vale_a_pena_desviar`), o modo HTTP protegido opcional do item 3 do
 roadmap e os arquivos semestrais anteriores a 2023 na ingestão
 histórica — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
@@ -92,8 +93,9 @@ resposta.
 
 ## Ferramentas
 
-Vinte ferramentas, todas com o bloco `fonte` (semana de
-referência, datas de coleta, tamanho da amostra, método e limitações) e, nas
+Vinte e uma ferramentas (a `vale_a_pena_desviar` ainda não lançada), todas
+com o bloco `fonte` (semana de referência, datas de coleta, tamanho da
+amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
 | Ferramenta | Responde |
@@ -114,6 +116,7 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
+| `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas (ainda não lançada) |
 | `criar_vigia` | Cria uma vigia local de preço por produto e cidade ou UF, com limite e direção |
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
@@ -156,6 +159,29 @@ do cenário com aviso, sem preço estimado de outra cidade ou semana, e a
 resposta não indica combustível nem posto: apresenta os cenários e a
 paridade etanol × gasolina com as ressalvas da regra dos 70%.
 
+**Vale a pena desviar:** `vale_a_pena_desviar` (ainda não lançada) pega os
+postos pesquisados mais baratos da cidade — os mesmos candidatos de
+`postos_mais_baratos`, com `trecho_endereco` opcional — e faz a conta que
+decide o abastecimento: com a quantidade pretendida (litros, ou m³ no GNV),
+o consumo do carro (km/l, ou km/m³ no GNV) e, se informado, o desvio extra
+de ida e volta em quilômetros, cada posto devolve economia bruta, custo do
+combustível queimado no desvio, **economia líquida**, **distância de
+equilíbrio** (quantos quilômetros extras aquele posto suporta antes de a
+economia zerar) e veredito vale / não vale / empata dentro de uma margem
+declarada (R$ 0,50 por padrão, editável). O preço de referência é declarado
+e escolhido por quem consulta: mediana da cidade (padrão), posto habitual
+pelo CNPJ ou preço informado; referência por CNPJ sem preço do produto na
+semana falha de forma declarada, sem cair silenciosamente para a mediana.
+Sem desvio informado, não há veredito fechado: a distância de equilíbrio de
+cada posto é o limite para comparar com o próprio trajeto. A distância é
+**sempre informada por quem consulta** — a fonte não traz coordenadas e o
+servidor não calcula nem estima rota — e o mesmo desvio informado é
+aplicado a cada candidato como cenário. A conta é só de combustível: tempo,
+trânsito e desgaste não entram, e isso é declarado na resposta. GLP fica
+fora, com recusa explicada: o botijão costuma ser entregue em casa.
+Exemplo: "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em
+Vitória, com o carro fazendo 12 km/l?".
+
 **Vigia local:** `criar_vigia` guarda um limite de preço por produto e
 cidade ou UF — por exemplo, gasolina abaixo de R$ 6,20 em Vitória, ou o
 botijão acima de R$ 125 na UF — num arquivo JSON desta máquina
@@ -186,6 +212,7 @@ apaga todas, e nenhum dado de vigia entra na base de preços.
 - "Qual capital tem a gasolina mais cara do país?"
 - "Posto sem bandeira é mais barato em Recife?"
 - "Quanto minha casa gasta por mês com combustível e botijão em Vitória, rodando 800 km?"
+- "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em Vitória?"
 - "Me avise quando a gasolina em Vitória cair abaixo de R$ 6,20"
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
@@ -219,6 +246,11 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   coletado: aproxima pelo nome do bairro ou da rua, sem prometer distância.
 - **Média simples, não ponderada.** Médias e medianas são calculadas sobre os
   preços coletados, sem peso por volume vendido, e o método é declarado.
+- **Desvio informado, nunca calculado.** Em `vale_a_pena_desviar`, a
+  distância do desvio vem de quem consulta; sem ela, a resposta devolve a
+  distância de equilíbrio de cada posto em vez de um veredito fechado. A
+  conta é só de combustível — tempo, trânsito e desgaste ficam fora, de
+  forma declarada.
 - **Vigia sem notificação.** O vigia local só confere quando a pessoa
   pergunta (ou na atualização da base, com a opção ligada); ele não vigia
   em segundo plano nem envia aviso por conta própria.
@@ -381,7 +413,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 Por padrão ele escuta só em `127.0.0.1:8000`, com o endpoint MCP em
 `/mcp` e a rota aberta `GET /health` (status, versão e se a base está no
-lugar — nunca caminho nem credencial). As vinte ferramentas respondem
+lugar — nunca caminho nem credencial). As vinte e uma ferramentas respondem
 igual ao stdio, sobre a base local de quem opera.
 
 **Proteção.** Fora da máquina local (`MCP_HOST` diferente de `127.0.0.1`),

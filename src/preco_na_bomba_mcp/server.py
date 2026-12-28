@@ -30,7 +30,9 @@ Consulta os preços de combustíveis e do botijão de GLP P13 do Levantamento de
 Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, botijão, histórico e variação, comparação entre cidades,
 rankings de capitais e UFs, dispersão local, bandeira branca contra
-bandeiradas, cesta mensal da casa, dossiê do posto, raio-X da cidade e a comparação governo × bomba com recusa quando não comparável.
+bandeiradas, cesta mensal da casa, se vale a pena desviar até o posto mais
+barato, dossiê do posto, raio-X da cidade e a comparação governo × bomba com
+recusa quando não comparável.
 
 Como usar:
 - Os dados são uma amostra semanal da ANP em cerca de 459 localidades, não um
@@ -58,6 +60,17 @@ Como usar:
   base_preco="mais_barato_pesquisado", a revenda mais barata pesquisada —
   os dois custos aparecem. Produto sem amostra sai do cenário com aviso,
   sem preço estimado, e a resposta não indica combustível nem posto.
+- Vale a pena desviar: vale_a_pena_desviar avalia os postos pesquisados
+  mais baratos com quantidade, consumo e, se informado, o desvio extra de
+  ida e volta em quilômetros — distância sempre informada por quem
+  consulta, nunca calculada nem estimada, pois a fonte não traz
+  coordenadas. Referência declarada: mediana da cidade (padrão), posto
+  habitual pelo CNPJ ou preço informado; CNPJ sem preço na semana falha
+  sem cair para a mediana. Sem desvio, cada posto devolve a distância de
+  equilíbrio. Veredito vale / não vale / empata dentro da margem
+  declarada, só na conta de combustível (tempo, trânsito e desgaste
+  fora), sempre com números e premissas. GLP fica fora, com recusa
+  explicada: botijão costuma ser entregue em casa.
 - Vigia local: criar_vigia guarda um limite de preço por produto e cidade
   ou UF num arquivo desta máquina (fora da base; apagar o arquivo apaga
   tudo), listar_vigias e apagar_vigia gerenciam, e conferir_vigias compara
@@ -637,6 +650,52 @@ def cesta_mensal(
         cidade_comparacao=cidade_comparacao,
         uf_comparacao=uf_comparacao,
         semana=semana,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="vale_a_pena_desviar",
+    description=(
+        "Calcula se desviar ao posto mais barato pesquisado compensa: "
+        "economia bruta/líquida, custo do desvio informado e distância de "
+        "equilíbrio, com referência mediana, CNPJ habitual ou preço informado. "
+        "Use para 'vale a pena desviar 6 km para abastecer 40 litros?'. Não "
+        "calcula distância nem aceita GLP. Exemplo: gasolina em Vitória, 40 "
+        "litros, 12 km/l, desvio de 6 km. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("vale_a_pena_desviar")
+def vale_a_pena_desviar(
+    produto: str,
+    cidade: str,
+    quantidade_abastecimento: float,
+    consumo_km_por_unidade: float,
+    uf: str | None = None,
+    desvio_ida_volta_km: float | None = None,
+    referencia: str | None = None,
+    cnpj_referencia: str | None = None,
+    preco_referencia: float | None = None,
+    margem_empate_rs: float | None = 0.5,
+    limite: int = 10,
+    semana: str | None = None,
+    trecho_endereco: str | None = None,
+) -> dict[str, Any]:
+    return consultas.vale_a_pena_desviar(
+        produto,
+        cidade,
+        quantidade_abastecimento,
+        consumo_km_por_unidade,
+        uf=uf,
+        desvio_ida_volta_km=desvio_ida_volta_km,
+        referencia=referencia,
+        cnpj_referencia=cnpj_referencia,
+        preco_referencia=preco_referencia,
+        margem_empate_rs=margem_empate_rs,
+        limite=limite,
+        semana=semana,
+        trecho_endereco=trecho_endereco,
         caminho_base=_caminho_base(),
     )
 

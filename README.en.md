@@ -10,8 +10,8 @@ weekly fuel price survey (Levantamento de Preços de Combustíveis) — today a
 set of weekly CSV downloads — into plain-language questions: current price by
 city, cheapest stations, ethanol or gasoline, the LPG canister price, history,
 weekly change, city comparisons, state-capital rankings, local price
-dispersion, unbranded versus branded stations and the monthly household
-basket.
+dispersion, unbranded versus branded stations, the monthly household
+basket and whether a detour to the cheapest surveyed station pays off.
 
 **No key, no sign-up, no cost to use:** the source is open data and asks for
 no credential at all. In the optional HTTP mode, whoever operates the server
@@ -50,8 +50,9 @@ help.
 **Version 0.11.2 (2026-12-27)**: Patreon support activated
 (Sponsor button and README links, voluntary, with no feature depending
 on it); weekly pipeline, twenty tools
-over stdio, the optional protected HTTP mode from roadmap item 3 and
-the pre-2023 semester files in the historical ingestion — including
+over stdio and, on main but not yet released, the 21st
+(`vale_a_pena_desviar`), the optional protected HTTP mode from roadmap
+item 3 and the pre-2023 semester files in the historical ingestion — including
 history with monthly aggregates, combined tools, the
 government-versus-pump comparison, dedicated comparisons and rankings,
 Markdown/CSV export, the neighborhood/street address filter
@@ -99,6 +100,10 @@ in every answer.
 - **Not real time.** Each price is from the **collection date** of its
   reference week. Every answer carries the week and collection dates in a
   `fonte` (source) block.
+- **Detour supplied, never computed.** In `vale_a_pena_desviar`, the
+  detour distance comes from whoever asks; without it, the answer returns
+  each station's break-even distance instead of a closed verdict. The math
+  is fuel only — time, traffic and wear stay out, declared as such.
 - **No official "near me".** The source has address and postal code, not
   coordinates. The neighborhood/street filter (`trecho_endereco`) is textual,
   over the collected address: it approximates by neighborhood or street name
@@ -244,12 +249,13 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty — the six MVP tools, history and combined tools
+Tools: twenty-one — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
 `bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
-(`cesta_mensal`, published in 0.8.0) and the local price watch
+(`cesta_mensal`, published in 0.8.0), the detour check
+(`vale_a_pena_desviar`, on main, not yet released) and the local price watch
 (`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
 published in 0.9.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
@@ -277,7 +283,28 @@ no sample leaves the scenario with a warning, with no price estimated from
 another city or week, and the answer does not point to a fuel or station:
 it presents the scenarios and ethanol-versus-gasoline parity with the 70%
 rule caveats. Example: "How much does my household spend per month on fuel
-and the canister in Vitória, driving 800 km?" The local price watch
+and the canister in Vitória, driving 800 km?" `vale_a_pena_desviar` takes
+the cheapest surveyed stations in the city — the same candidates as
+`postos_mais_baratos`, with optional `trecho_endereco` — and, from the
+intended amount (litres, or m³ for CNG), the car's consumption (km/l, or
+km/m³ for CNG) and, when supplied, the extra round-trip detour in
+kilometres, returns per station the gross saving, the fuel cost of the
+detour, the **net saving**, the **break-even distance** (how many extra
+kilometres that station can absorb before the saving hits zero) and a
+worth-it / not-worth-it / break-even verdict within a declared margin
+(R$ 0.50 by default, editable). The reference price is declared and chosen
+by whoever asks: city median (default), a usual station by CNPJ, or a
+supplied price; a CNPJ reference with no price that week fails openly,
+never silently falling back to the median. With no detour supplied there
+is no closed verdict: each station's break-even distance is the limit to
+compare against your own route. The distance is **always supplied by
+whoever asks** — the source has no coordinates and the server never
+computes or estimates a route — and the same supplied detour is applied
+to each candidate as a scenario. The math is fuel only: time, traffic and
+wear are out, declared in the answer. LPG is out, with an explained
+refusal: the canister is usually delivered at home. Example: "Is a 6 km
+detour worth it to buy 40 litres of gasoline in Vitória, at 12 km/l?"
+The local price watch
 (`criar_vigia` / `conferir_vigias`) stores a limit per product and city or
 state — for example, gasoline below R$ 6.20 in Vitória — and reports the
 crossing once, when asked. Example: "Let me know when gasoline in Vitória
@@ -343,7 +370,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 By default it listens only on `127.0.0.1:8000`, with the MCP endpoint at
 `/mcp` and an open `GET /health` route (status, version and whether the
-database is in place — never a path or a credential). All twenty tools
+database is in place — never a path or a credential). All twenty-one tools
 answer exactly as over stdio, on the operator's local database.
 
 **Protection.** Outside the local machine (`MCP_HOST` other than

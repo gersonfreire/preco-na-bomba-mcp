@@ -6,6 +6,28 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Vale a pena desviar? (`vale_a_pena_desviar`, 21ª ferramenta, issue #5):
+  economia bruta e líquida, custo do combustível do desvio e distância de
+  equilíbrio para cada posto pesquisado mais barato da cidade (mesmos
+  candidatos e mesma semana de `postos_mais_baratos`, com
+  `trecho_endereco` opcional), a partir da quantidade pretendida
+  (litros, ou m³ no GNV), do consumo do carro (km/l, ou km/m³ no GNV) e,
+  quando informado, do desvio extra de ida e volta em quilômetros —
+  distância sempre informada por quem consulta, nunca calculada nem
+  estimada, pois a fonte não traz coordenadas. Sem desvio informado, cada
+  posto devolve a distância de equilíbrio em vez de veredito fechado.
+  Preço de referência declarado à escolha: mediana da cidade (padrão),
+  posto habitual pelo CNPJ ou preço informado; referência por CNPJ sem
+  preço do produto na semana falha de forma declarada, sem cair para a
+  mediana. Veredito vale / não vale / empata dentro de margem declarada
+  (R$ 0,50 por padrão, editável), sempre com números e premissas; conta só
+  de combustível, sem tempo, trânsito ou desgaste. GLP fora, com recusa
+  explicada (botijão costuma ser entregue em casa). Exportação
+  Markdown/CSV com premissas, semana e fonte dentro do conteúdo, no padrão
+  atual. Total: 21 ferramentas e 3 roteiros.
+
 ## [0.11.2] - 2026-12-27
 
 ### Adicionado

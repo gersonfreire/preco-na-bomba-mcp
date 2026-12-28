@@ -35,6 +35,7 @@ TITULOS = {
     "dispersao_local": "Preço na Bomba — dispersão local",
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
     "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
+    "vale_a_pena_desviar": "Preço na Bomba — vale a pena desviar?",
     "criar_vigia": "Preço na Bomba — vigia local criada",
     "listar_vigias": "Preço na Bomba — vigias locais de preço",
     "apagar_vigia": "Preço na Bomba — vigia local apagada",
@@ -278,10 +279,16 @@ def _secoes_e_motivos(
 
     if "erro" in resposta:
         linha = {"erro": resposta["erro"]}
-        for chave in ("instrucao", "estado"):
+        for chave in ("instrucao", "estado", "alternativa"):
             if resposta.get(chave):
                 linha[chave] = resposta[chave]
         secao("Erro", [linha], sempre=True)
+        if resposta.get("produto"):
+            secao("Produto", [resposta["produto"]])
+        if resposta.get("recorte"):
+            secao("Recorte", [resposta["recorte"]])
+        if resposta.get("referencia"):
+            secao("Referência", [resposta["referencia"]])
         if resposta.get("premissas"):
             secao("Premissas", [resposta["premissas"]])
         secao("Produtos sem amostra", resposta.get("produtos_sem_amostra"))
@@ -709,6 +716,34 @@ def _secoes_e_motivos(
                 if variacao.get("diferenca_botijao") else [],
             )
         falhas()
+    elif ferramenta == "vale_a_pena_desviar":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "produto", "recorte", "semana_referencia",
+                    "amostra_postos", "amostra_cidade", "retornados",
+                    "mediana_cidade", "referencia", "premissas",
+                    "filtro_endereco", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao("Postos avaliados", resposta.get("postos"), sempre=True)
+        secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
+        if resposta.get("filtro_endereco") and not resposta.get("amostra_postos"):
+            motivos.append(
+                "nenhum posto pesquisado na cidade casou com o trecho de "
+                "endereço pedido; nenhum candidato foi avaliado e as "
+                "sugestões são os bairros e ruas da amostra"
+            )
+        if (resposta.get("retornados") or 0) < (resposta.get("amostra_postos") or 0):
+            motivos.append(
+                f"candidatos cortados pelo limite pedido: "
+                f"{resposta.get('retornados')} de "
+                f"{resposta.get('amostra_postos')} postos da amostra"
+            )
     elif ferramenta in ("criar_vigia", "apagar_vigia"):
         chave = "vigia_criada" if ferramenta == "criar_vigia" else "vigia_apagada"
         secao(
