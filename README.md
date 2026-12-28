@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.gersonfreire/preco-na-bomba-mcp -->
 
+[![PyPI](https://img.shields.io/pypi/v/preco-na-bomba-mcp)](https://pypi.org/project/preco-na-bomba-mcp/) [![Downloads](https://img.shields.io/pypi/dm/preco-na-bomba-mcp)](https://pypi.org/project/preco-na-bomba-mcp/) [![Estrelas no GitHub](https://img.shields.io/github/stars/gersonfreire/preco-na-bomba-mcp)](https://github.com/gersonfreire/preco-na-bomba-mcp) [![Licença MIT](https://img.shields.io/github/license/gersonfreire/preco-na-bomba-mcp)](LICENSE)
+
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/preco-na-bomba-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/preco-na-bomba-mcp)
 
 **Pergunte ao seu assistente quanto custa abastecer e cozinhar na sua cidade —
@@ -256,6 +258,16 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   em segundo plano nem envia aviso por conta própria.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
+
+## Onde o projeto aparece
+
+- **Registro oficial de servidores MCP:** `io.github.gersonfreire/preco-na-bomba-mcp` (versão atual publicada)
+- **Glama:** nota A na avaliação do diretório — https://glama.ai/mcp/servers/gersonfreire/preco-na-bomba-mcp
+- **LightNow:** https://lightnow.ai/servers/io.github.gersonfreire/preco-na-bomba-mcp
+
+Downloads e clones incluem automação de diretórios e instaladores;
+não são contagem de usuários.
+
 
 ## Projetos irmãos
 

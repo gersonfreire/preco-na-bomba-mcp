@@ -1,5 +1,7 @@
 # Preço na Bomba
 
+[![PyPI](https://img.shields.io/pypi/v/preco-na-bomba-mcp)](https://pypi.org/project/preco-na-bomba-mcp/) [![Downloads](https://img.shields.io/pypi/dm/preco-na-bomba-mcp)](https://pypi.org/project/preco-na-bomba-mcp/) [![GitHub stars](https://img.shields.io/github/stars/gersonfreire/preco-na-bomba-mcp)](https://github.com/gersonfreire/preco-na-bomba-mcp) [![MIT license](https://img.shields.io/github/license/gersonfreire/preco-na-bomba-mcp)](LICENSE)
+
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gersonfreire/preco-na-bomba-mcp/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gersonfreire/preco-na-bomba-mcp)
 
 **Ask your assistant what it costs to fill up and cook in your city — with
@@ -120,6 +122,16 @@ in every answer.
   current week is declared as such, never treated as a crossing.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
+
+## Where this project is listed
+
+- **Official MCP server registry:** `io.github.gersonfreire/preco-na-bomba-mcp` (current published version)
+- **Glama:** grade A in the directory's evaluation — https://glama.ai/mcp/servers/gersonfreire/preco-na-bomba-mcp
+- **LightNow:** https://lightnow.ai/servers/io.github.gersonfreire/preco-na-bomba-mcp
+
+Downloads and clones include automation from directories and installers;
+they are not a user count.
+
 
 ## Sibling projects
 
