@@ -21,7 +21,8 @@ versão e o relato é creditado a quem o enviou, se essa pessoa quiser.
 
 A fonte não pede chave nem cadastro: é o levantamento público da ANP. No
 modo HTTP opcional, quem opera o servidor pode exigir token de quem chama
-(`MCP_TOKENS_POR_USUARIO`, `MCP_TOKEN` ou `MCP_SEGREDO_URL`); esses valores
+(`MCP_TOKENS_POR_USUARIO`, `MCP_TOKEN`, `MCP_SEGREDO_URL` ou OAuth com
+provedor externo, `MCP_OAUTH_ISSUER`); esses valores
 são segredos de quem opera — gere-os aleatórios, guarde-os só no ambiente do
 servidor e nunca os inclua em código, issues, pull requests ou logs. O
 detalhe está em [docs/seguranca-http.md](docs/seguranca-http.md).

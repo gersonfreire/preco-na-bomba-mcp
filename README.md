@@ -431,7 +431,7 @@ igual ao stdio, sobre a base local de quem opera.
 **Proteção.** Fora da máquina local (`MCP_HOST` diferente de `127.0.0.1`),
 o servidor **se recusa a iniciar** sem uma destas proteções, salvo
 dispensa explícita (`MCP_PERMITIR_SEM_AUTENTICACAO=1`, para quem já
-protege de outro jeito, como OAuth num proxy ou rede privada):
+protege de outro jeito, como autenticação num proxy ou rede privada):
 
 - `MCP_TOKENS_POR_USUARIO`: um token por pessoa, no formato
   `nome=token,outra=token`, exigido como `Authorization: Bearer <token>`.
@@ -447,9 +447,36 @@ protege de outro jeito, como OAuth num proxy ou rede privada):
   `/mcp/<segredo>`, para clientes que não enviam cabeçalho de
   autenticação próprio. Trate a URL completa como uma senha. Também sem
   identidade por pessoa: as vigias são as do arquivo padrão.
+- **OAuth 2.1 com provedor externo** (`MCP_OAUTH_ISSUER`): para quem já
+  tem um provedor de identidade (Keycloak, Auth0, Google, Microsoft
+  Entra etc.), o servidor valida o access token JWT de quem chama
+  contra as chaves públicas do provedor (JWKS), conferindo emissor,
+  audiência e validade, e serve os metadados de descoberta do recurso
+  protegido (RFC 9728) para o cliente achar o provedor sozinho. O `sub`
+  do token separa as vigias por pessoa. É só validação: sem contas
+  próprias, sem tela de login e sem cobrança — o stdio local continua
+  gratuito e completo, e no HTTP quem se autentica usa as vinte e uma
+  ferramentas. Configuração mínima:
+
+  ```bash
+  MCP_TRANSPORT=http MCP_HOST=0.0.0.0 \
+    MCP_OAUTH_ISSUER=https://provedor.exemplo.com.br \
+    MCP_OAUTH_RESOURCE=https://mcp.exemplo.com.br/mcp \
+    preco-na-bomba-mcp
+  ```
+
+  `MCP_OAUTH_RESOURCE` é a URL pública do endpoint e vira a audiência
+  esperada do token (ou defina `MCP_OAUTH_AUDIENCE` com o identificador
+  deste serviço no provedor). Opcionais: `MCP_OAUTH_SCOPES` (escopos
+  exigidos), `MCP_OAUTH_JWKS_URL` e `MCP_OAUTH_ALGORITHMS` (padrão
+  `RS256,ES256`; só algoritmos assimétricos). Token opaco não é aceito,
+  e a validação ainda não foi testada contra um provedor real nem num
+  cliente MCP com OAuth — detalhe e limites em
+  [docs/seguranca-http.md](docs/seguranca-http.md).
 
 Token e caminho secreto podem ser usados juntos; nesse caso, os dois são
-exigidos. Cada valor precisa ter pelo menos 16 caracteres, mas para uso
+exigidos. OAuth pode coexistir com os tokens (qualquer credencial válida
+entra), mas não com o caminho secreto. Cada valor precisa ter pelo menos 16 caracteres, mas para uso
 público gere pelo menos 32 bytes aleatórios —
 `python -c "import secrets; print(secrets.token_urlsafe(32))"` —; valores
 mais curtos geram aviso na inicialização. Com caminho secreto, o log de
@@ -457,8 +484,8 @@ acesso do processo fica desligado para o segredo não ir parar nos logs.
 
 **Limites declarados:** no máximo 1.000 sessões HTTP, 30 minutos de
 ociosidade por sessão, corpo de requisição MCP de até 4 MiB e 100 tokens
-nomeados. Não há limite de taxa nem cota por pessoa, nem OAuth próprio:
-quem expõe o servidor publicamente termina HTTPS num proxy confiável,
+nomeados. Não há limite de taxa nem cota por pessoa, nem contas
+próprias: quem expõe o servidor publicamente termina HTTPS num proxy confiável,
 aplica limite de taxa e alertas nele e define `MCP_ALLOWED_HOSTS` com o
 domínio público (validação de Host/Origin contra DNS rebinding). O
 detalhe, com o plano de resposta a incidentes, está em

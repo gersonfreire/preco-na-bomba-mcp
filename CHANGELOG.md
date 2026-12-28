@@ -6,6 +6,31 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- OAuth 2.1 no modo HTTP com provedor de identidade externo (issue #7):
+  este servidor como *resource server* — validação de access token JWT
+  contra o JWKS do provedor (descoberta OpenID Connect ou
+  `MCP_OAUTH_JWKS_URL`, com cache e acompanhamento de rotação de
+  chave), conferindo emissor (`MCP_OAUTH_ISSUER`), audiência obrigatória
+  (`MCP_OAUTH_AUDIENCE` ou `MCP_OAUTH_RESOURCE`), validade e escopos
+  opcionais (`MCP_OAUTH_SCOPES`); só algoritmos assimétricos
+  (`MCP_OAUTH_ALGORITHMS`, padrão RS256/ES256 — `none` e HMAC sempre
+  recusados). Metadados do recurso protegido (RFC 9728) em
+  `/.well-known/oauth-protected-resource` e `WWW-Authenticate` com
+  `resource_metadata` no 401, para o cliente descobrir o provedor; 403
+  `insufficient_scope` sem os escopos exigidos e 503 se o provedor
+  estiver inacessível. O `sub` do token separa as vigias por pessoa.
+  Sem contas próprias e sem cobrança: o stdio local continua gratuito e
+  completo, e no HTTP quem se autentica usa as vinte e uma ferramentas.
+  OAuth coexiste com os tokens estáticos, mas não com o caminho secreto.
+  Limites honestos: token opaco não é aceito, revogação antes do
+  vencimento é do provedor, e a validação foi testada sem internet
+  (chaves geradas no teste, provedor falso), ainda não contra um
+  provedor real nem num cliente MCP com OAuth. Nova dependência:
+  `cryptography` (verificação de assinatura). Ver
+  docs/seguranca-http.md.
+
 ### Corrigido
 
 - Resolução de município dos arquivos semestrais antigos: aliases para as

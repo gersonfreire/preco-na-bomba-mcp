@@ -4,7 +4,7 @@ Expõe as ferramentas do MVP, do histórico, das comparações e das combinadas 
 gerada pelo pipeline de ingestão. A lógica de consulta vive em
 `consultas.py`; aqui ficam só as descrições e os transportes: stdio (padrão,
 clientes locais) e HTTP protegido opcional (`servidor_http.py`, com token
-por usuário, token compartilhado e/ou caminho secreto). Nada aqui inventa
+por usuário, token compartilhado, caminho secreto e/ou OAuth). Nada aqui inventa
 preço: sem base gerada, cada ferramenta diz isso e como gerar.
 """
 
@@ -96,7 +96,8 @@ Como usar:
   e como alongar com preco-na-bomba-atualizar --historico-meses.
 - A fonte é dado aberto e não pede chave nem cadastro. No modo HTTP
   opcional, quem opera o servidor pode exigir um token de quem chama
-  (um por pessoa, compartilhado, ou caminho secreto); isso protege o
+  (um por pessoa, compartilhado, caminho secreto ou OAuth com provedor
+  externo); isso protege o
   servidor de quem opera, não é cadastro na fonte. Sem base gerada, as
   ferramentas explicam como gerar com o comando preco-na-bomba-atualizar.
 - Raramente (uma vez por sessão) a resposta traz o campo "apoio_ao_projeto", um pedido curto de
@@ -133,7 +134,7 @@ def _caminho_base() -> Path | None:
 def _caminho_vigias() -> Path | None:
     """Arquivo de vigias de quem chamou.
 
-    No HTTP com token nomeado, cada pessoa tem o seu arquivo, ao lado do
+    No HTTP com token nomeado ou OAuth, cada pessoa tem o seu arquivo, ao lado do
     padrão: `dados/vigias.json` vira `dados/vigias-<nome>.json` (o nome já
     foi validado na configuração, sem separador de caminho). No stdio, com
     token compartilhado, só com caminho secreto ou sem autenticação, vale
@@ -916,6 +917,8 @@ def _rodar_http(host: str, porta: int, caminho: str) -> None:
         )
     if protecao.token:
         protecoes.append("token compartilhado")
+    if protecao.oauth:
+        protecoes.append(f"OAuth ({protecao.oauth.issuer})")
     if protecao.segredo:
         protecoes.append("caminho secreto")
     print(
@@ -945,8 +948,8 @@ def main(argv: list[str] | None = None) -> None:
         default=None,
         help=(
             "stdio (padrão, clientes locais) ou http (streamable-http "
-            "protegido; ver MCP_TOKEN, MCP_TOKENS_POR_USUARIO e "
-            "MCP_SEGREDO_URL)."
+            "protegido; ver MCP_TOKEN, MCP_TOKENS_POR_USUARIO, "
+            "MCP_SEGREDO_URL e MCP_OAUTH_ISSUER)."
         ),
     )
     parser.add_argument(

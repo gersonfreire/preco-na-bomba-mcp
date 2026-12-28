@@ -1,4 +1,4 @@
-"""Modo HTTP protegido: app streamable-http com token e/ou caminho secreto.
+"""Modo HTTP protegido: token, caminho secreto e/ou OAuth.
 
 O transporte padrão continua stdio. Este módulo só entra quando quem opera
 pede HTTP (`MCP_TRANSPORT=http` ou `--transporte http`), no mesmo padrão do
@@ -13,9 +13,16 @@ projeto irmão mcp-portal-transparencia:
   trocar o token das outras.
 - `MCP_SEGREDO_URL`: caminho secreto; o endpoint vira `/mcp/<segredo>`,
   para clientes que não enviam cabeçalho de autenticação próprio.
+- `MCP_OAUTH_ISSUER` (+ audiência/recurso): OAuth 2.1 com provedor de
+  identidade externo; este servidor é o *resource server* e valida o
+  access token JWT contra o JWKS do provedor. Sem contas próprias e
+  sem cobrança: o stdio local segue gratuito e completo. Ver
+  `oauth.py`.
 
 Token e caminho secreto podem ser usados juntos; nesse caso, os dois são
-exigidos. Fora da máquina local, o servidor se recusa a iniciar sem alguma
+exigidos. OAuth pode coexistir com os tokens estáticos (qualquer
+credencial válida entra), mas não com o caminho secreto: cliente OAuth
+envia cabeçalho, e o segredo não deve vazar nos metadados de descoberta. Fora da máquina local, o servidor se recusa a iniciar sem alguma
 proteção, salvo dispensa explícita de quem opera
 (`MCP_PERMITIR_SEM_AUTENTICACAO=1`, por já ter outra proteção na frente).
 
@@ -35,9 +42,12 @@ import logging
 import os
 import re
 import sys
+import json
 import traceback
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+
+from . import oauth as _oauth
 
 ENV_TOKEN = "MCP_TOKEN"
 ENV_TOKENS_POR_USUARIO = "MCP_TOKENS_POR_USUARIO"
@@ -88,10 +98,14 @@ class Protecao:
     # Tokens nomeados: pares (nome, token), um por pessoa.
     tokens_por_usuario: tuple[tuple[str, str], ...] = ()
     segredo: str | None = None
+    # OAuth com provedor externo (resource server; ver oauth.py).
+    oauth: _oauth.ConfigOAuth | None = None
+    # Validador injetável (testes sem internet); criado sob demanda.
+    validador_oauth: Any = field(default=None, repr=False, compare=False)
 
     @property
     def exige_token(self) -> bool:
-        return bool(self.token or self.tokens_por_usuario)
+        return bool(self.token or self.tokens_por_usuario or self.oauth)
 
     @property
     def ativa(self) -> bool:
@@ -111,6 +125,13 @@ class Protecao:
                     f"{nome} tem menos de {TAMANHO_RECOMENDADO} caracteres; "
                     "para uso público, gere um valor aleatório mais longo."
                 )
+        if self.oauth is not None and self.oauth.recurso is None:
+            avisos.append(
+                f"{_oauth.ENV_RECURSO} não foi definido; a URL do recurso "
+                "nos metadados OAuth será derivada do cabeçalho Host de "
+                "cada requisição, o que atrás de proxy pode sair errado. "
+                "Defina a URL pública do endpoint MCP."
+            )
         return avisos
 
     def identificar(self, credencial: bytes) -> tuple[bool, str | None]:
@@ -144,10 +165,22 @@ class Protecao:
                 raise ConfiguracaoInvalida(
                     f"{ENV_SEGREDO} só pode ter letras, números, '-' e '_'."
                 )
+        try:
+            config_oauth = _oauth.ConfigOAuth.do_ambiente()
+        except _oauth.ConfiguracaoOAuthInvalida as exc:
+            raise ConfiguracaoInvalida(str(exc)) from None
+        if config_oauth is not None and segredo is not None:
+            raise ConfiguracaoInvalida(
+                f"{_oauth.ENV_ISSUER} e {ENV_SEGREDO} não podem ser usados "
+                "juntos: cliente OAuth envia cabeçalho Authorization, e o "
+                "caminho secreto vazaria nos metadados de descoberta do "
+                "recurso. Escolha um dos dois."
+            )
         return cls(
             token=token,
             tokens_por_usuario=_tokens_por_usuario_do_ambiente(),
             segredo=segredo,
+            oauth=config_oauth,
         )
 
 
@@ -259,22 +292,100 @@ def caminho_mcp(base: str, protecao: Protecao) -> str:
     return f"{base.rstrip('/')}/{protecao.segredo}" if protecao.segredo else base
 
 
-class ExigirToken:
-    """Middleware ASGI: exige 'Authorization: Bearer <token>' no endpoint MCP.
+_HOST_VALIDO = re.compile(r"^[A-Za-z0-9.\-:\[\]]+$")
 
-    Com token nomeado, o nome do usuário fica disponível para as
-    ferramentas durante a requisição (arquivo de vigias próprio). A
-    resposta 401 não mostra token nenhum, não guarda cache e não detalha
-    se o problema foi ausência, esquema ou valor do cabeçalho.
+
+class ExigirToken:
+    """Middleware ASGI: exige credencial Bearer válida no endpoint MCP.
+
+    Aceita token compartilhado, token nomeado e — com OAuth configurado
+    — access token JWT do provedor externo; qualquer credencial válida
+    entra. Com identidade (token nomeado ou `sub` do OAuth), o nome do
+    usuário fica disponível para as ferramentas durante a requisição
+    (arquivo de vigias próprio). A resposta 401 não mostra credencial
+    nenhuma, não guarda cache e não detalha o motivo da recusa; com
+    OAuth, ela aponta os metadados do recurso protegido (RFC 9728)
+    para o cliente descobrir o provedor. Token OAuth válido sem os
+    escopos exigidos recebe 403 `insufficient_scope` (RFC 6750).
     """
 
     def __init__(self, app: Any, protecao: Protecao, caminho: str):
         self.app = app
         self._protecao = protecao
         self._caminho = caminho.rstrip("/")
+        self._validador = protecao.validador_oauth
+        if self._validador is None and protecao.oauth is not None:
+            self._validador = _oauth.ValidadorOAuth(protecao.oauth)
+
+    def _recurso_url(self, scope) -> str | None:
+        config = self._protecao.oauth
+        if config is None:
+            return None
+        if config.recurso:
+            return config.recurso
+        host = ""
+        for nome, valor in scope.get("headers", []):
+            if nome.lower() == b"host":
+                host = valor.decode("latin-1").strip()
+                break
+        if not host or not _HOST_VALIDO.match(host):
+            return None
+        esquema = scope.get("scheme") or "http"
+        return f"{esquema}://{host}{self._caminho}"
+
+    async def _responder_json(self, send, status, documento, extras=()):
+        corpo = json.dumps(documento, ensure_ascii=False).encode()
+        cabecalhos = [
+            (b"content-type", b"application/json"),
+            (b"cache-control", b"no-store"),
+            (b"x-content-type-options", b"nosniff"),
+            (b"content-length", str(len(corpo)).encode()),
+        ]
+        cabecalhos += list(extras)
+        await send(
+            {"type": "http.response.start", "status": status, "headers": cabecalhos}
+        )
+        await send({"type": "http.response.body", "body": corpo})
+
+    def _desafio_bearer(self, scope, erro: str | None = None) -> bytes:
+        partes = ['Bearer realm="preco-na-bomba-mcp"']
+        if erro:
+            partes.append(f'error="{erro}"')
+        config = self._protecao.oauth
+        recurso = self._recurso_url(scope)
+        if config is not None and recurso:
+            partes.append(
+                f'resource_metadata="{_oauth.url_metadados(recurso)}"'
+            )
+            if erro == "insufficient_scope" and config.escopos:
+                partes.append(f'scope="{" ".join(config.escopos)}"')
+        return ", ".join(partes).encode()
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope.get("path", "").rstrip("/") != self._caminho:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        caminho = scope.get("path", "").rstrip("/")
+        config = self._protecao.oauth
+        if config is not None and scope.get("method") in ("GET", "HEAD"):
+            metadados = (
+                "/.well-known/oauth-protected-resource",
+                f"/.well-known/oauth-protected-resource{self._caminho}",
+            )
+            if caminho in metadados:
+                recurso = self._recurso_url(scope)
+                if recurso is None:
+                    await self._responder_json(
+                        send, 400, {"erro": "cabecalho Host inválido"}
+                    )
+                    return
+                await self._responder_json(
+                    send,
+                    200,
+                    _oauth.metadados_recurso_protegido(config, recurso),
+                )
+                return
+        if caminho != self._caminho:
             await self.app(scope, receive, send)
             return
         recebido = b""
@@ -283,9 +394,50 @@ class ExigirToken:
                 recebido = valor
                 break
         esquema, _, credencial = recebido.partition(b" ")
+        credencial = credencial.strip()
         aceita, usuario = (False, None)
-        if esquema.lower() == b"bearer":
-            aceita, usuario = self._protecao.identificar(credencial.strip())
+        if esquema.lower() == b"bearer" and credencial:
+            aceita, usuario = self._protecao.identificar(credencial)
+            if not aceita and self._validador is not None:
+                try:
+                    texto = credencial.decode("ascii")
+                except UnicodeDecodeError:
+                    texto = ""
+                if texto.count(".") == 2:
+                    try:
+                        identidade = await self._validador.validar(texto)
+                        aceita, usuario = True, identidade.usuario
+                    except _oauth.ProvedorOAuthIndisponivel:
+                        await self._responder_json(
+                            send,
+                            503,
+                            {
+                                "erro": "provedor de identidade "
+                                "indisponível no momento; tente de novo"
+                            },
+                            extras=[(b"retry-after", b"60")],
+                        )
+                        return
+                    except _oauth.TokenSemEscopo:
+                        await self._responder_json(
+                            send,
+                            403,
+                            {
+                                "erro": "escopo insuficiente para este "
+                                "recurso"
+                            },
+                            extras=[
+                                (
+                                    b"www-authenticate",
+                                    self._desafio_bearer(
+                                        scope, "insufficient_scope"
+                                    ),
+                                )
+                            ],
+                        )
+                        return
+                    except _oauth.TokenOAuthInvalido:
+                        aceita, usuario = False, None
         if aceita:
             marca = _usuario_http.set(usuario)
             try:
@@ -293,23 +445,12 @@ class ExigirToken:
             finally:
                 _usuario_http.reset(marca)
             return
-        corpo = (
-            b'{"erro":"nao autorizado: envie Authorization: Bearer <token>"}'
+        await self._responder_json(
+            send,
+            401,
+            {"erro": "nao autorizado: envie Authorization: Bearer <token>"},
+            extras=[(b"www-authenticate", self._desafio_bearer(scope))],
         )
-        await send(
-            {
-                "type": "http.response.start",
-                "status": 401,
-                "headers": [
-                    (b"content-type", b"application/json"),
-                    (b"www-authenticate", b'Bearer realm="preco-na-bomba-mcp"'),
-                    (b"cache-control", b"no-store"),
-                    (b"x-content-type-options", b"nosniff"),
-                    (b"content-length", str(len(corpo)).encode()),
-                ],
-            }
-        )
-        await send({"type": "http.response.body", "body": corpo})
 
 
 def criar_app(
@@ -328,6 +469,11 @@ def criar_app(
     tamanho de corpo são os declarados no topo deste módulo.
     """
     protecao = protecao or Protecao()
+    if protecao.oauth is not None and protecao.segredo:
+        raise ConfiguracaoInvalida(
+            "OAuth e caminho secreto não podem ser usados juntos: o "
+            "segredo vazaria nos metadados de descoberta do recurso."
+        )
     caminho = caminho_mcp(caminho_base, protecao)
     app = mcp.streamable_http_app(
         streamable_http_path=caminho,
@@ -379,8 +525,9 @@ def verificar_exposicao(host: str, protecao: Protecao) -> None:
     ):
         print(
             f"Aviso: servindo em {host} sem {ENV_TOKEN}, "
-            f"{ENV_TOKENS_POR_USUARIO} nem {ENV_SEGREDO}. Quem souber a "
-            "URL usa o servidor e o arquivo de vigias de quem opera.",
+            f"{ENV_TOKENS_POR_USUARIO}, {ENV_SEGREDO} nem OAuth "
+            f"({_oauth.ENV_ISSUER}). Quem souber a URL usa o servidor e "
+            "o arquivo de vigias de quem opera.",
             file=sys.stderr,
         )
         return
@@ -389,7 +536,8 @@ def verificar_exposicao(host: str, protecao: Protecao) -> None:
         "que achar a URL usaria o servidor e o arquivo de vigias de quem "
         f"opera. Defina {ENV_TOKENS_POR_USUARIO} (um token por pessoa) "
         f"e/ou {ENV_TOKEN} (token compartilhado), para clientes que "
-        f"mandam cabeçalho Authorization, e/ou {ENV_SEGREDO} (caminho "
+        f"mandam cabeçalho Authorization, {_oauth.ENV_ISSUER} (OAuth "
+        f"com provedor externo) e/ou {ENV_SEGREDO} (caminho "
         "secreto, para clientes que não mandam cabeçalho). Para servir "
         f"assim mesmo, defina {ENV_SEM_AUTENTICACAO}=1."
     )

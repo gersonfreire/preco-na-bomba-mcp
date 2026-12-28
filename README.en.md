@@ -389,7 +389,7 @@ answer exactly as over stdio, on the operator's local database.
 `127.0.0.1`), the server **refuses to start** without one of these
 protections, unless explicitly waived
 (`MCP_PERMITIR_SEM_AUTENTICACAO=1`, for operators who already protect it
-another way, such as OAuth in a proxy or a private network):
+another way, such as authentication in a proxy or a private network):
 
 - `MCP_TOKENS_POR_USUARIO`: one token per person, as
   `name=token,other=token`, required as `Authorization: Bearer <token>`.
@@ -405,8 +405,36 @@ another way, such as OAuth in a proxy or a private network):
   for clients that cannot send their own authentication header. Treat
   the full URL as a password. Also no per-person identity: price watches
   live in the default file.
+- **OAuth 2.1 with an external provider** (`MCP_OAUTH_ISSUER`): if you
+  already run an identity provider (Keycloak, Auth0, Google, Microsoft
+  Entra, etc.), the server validates each caller's JWT access token
+  against the provider's public keys (JWKS), checking issuer, audience
+  and expiry, and serves the protected-resource metadata (RFC 9728) so
+  clients can discover the provider on their own. The token `sub`
+  separates price watches per person. Validation only: no built-in
+  accounts, no login screen and no charging — local stdio stays free and
+  complete, and over HTTP anyone authenticated uses all twenty-one
+  tools. Minimal setup:
 
-Token and secret path can be combined; then both are required. Each value
+  ```bash
+  MCP_TRANSPORT=http MCP_HOST=0.0.0.0 \
+    MCP_OAUTH_ISSUER=https://provider.example.com \
+    MCP_OAUTH_RESOURCE=https://mcp.example.com/mcp \
+    preco-na-bomba-mcp
+  ```
+
+  `MCP_OAUTH_RESOURCE` is the public endpoint URL and doubles as the
+  expected token audience (or set `MCP_OAUTH_AUDIENCE` to this service's
+  identifier at the provider). Optional: `MCP_OAUTH_SCOPES` (required
+  scopes), `MCP_OAUTH_JWKS_URL` and `MCP_OAUTH_ALGORITHMS` (default
+  `RS256,ES256`; asymmetric algorithms only). Opaque tokens are not
+  accepted, and validation has not been tested against a real provider
+  or an OAuth-capable MCP client yet — details and limits in
+  [docs/seguranca-http.md](docs/seguranca-http.md) (in Portuguese).
+
+Token and secret path can be combined; then both are required. OAuth can
+coexist with the static tokens (any valid credential gets in), but not
+with the secret path. Each value
 must be at least 16 characters, but for public use generate at least 32
 random bytes —
 `python -c "import secrets; print(secrets.token_urlsafe(32))"` — shorter
@@ -415,7 +443,7 @@ turned off so the secret does not land in logs.
 
 **Declared limits:** at most 1,000 HTTP sessions, 30 minutes of session
 idle time, MCP request bodies up to 4 MiB and 100 named tokens. There is
-no rate limit, no per-person quota and no built-in OAuth: whoever exposes
+no rate limit, no per-person quota and no built-in accounts: whoever exposes
 the server publicly terminates HTTPS in a trusted proxy, applies rate
 limiting and alerts there, and sets `MCP_ALLOWED_HOSTS` to the public
 domain (Host/Origin validation against DNS rebinding). Details and the

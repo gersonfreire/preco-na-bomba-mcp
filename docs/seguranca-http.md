@@ -13,19 +13,23 @@ para expor o conector a outras pessoas sobre a base local de quem opera.
 A fonte (ANP) continua sem chave nem cadastro: o token protege o servidor
 de quem opera, não é credencial da fonte.
 
-O servidor não implementa OAuth próprio nem contas. No modo HTTP, o acesso
-é protegido por token por usuário, por token compartilhado, por caminho
-secreto, ou por combinação de token com caminho secreto. Quem conhece um
-desses valores é tratado como autorizado. Para um grupo maior, coloque
-autenticação por usuário — por exemplo, OAuth — num proxy na frente e
-mantenha o servidor acessível somente por esse proxy.
+O servidor não tem contas próprias nem cobrança: o modo local/stdio é
+gratuito e completo, sem autenticação nenhuma, e no HTTP todas as
+ferramentas respondem igual para quem se autentica — não há recurso pago
+nem plano. No modo HTTP, o acesso é protegido por token por usuário, por
+token compartilhado, por caminho secreto, por combinação de token com
+caminho secreto, ou por OAuth 2.1 com um provedor de identidade externo
+(este servidor como *resource server*, item 17 do roadmap, issue #7).
+Quem conhece um dos valores estáticos é tratado como autorizado; no
+OAuth, quem apresenta um access token válido do provedor configurado.
 
 ## Superfícies revisadas
 
 ### Token por usuário, token compartilhado e caminho secreto
 
 - Fora da máquina local, o servidor se recusa a iniciar sem
-  `MCP_TOKENS_POR_USUARIO`, `MCP_TOKEN` ou `MCP_SEGREDO_URL`, salvo se
+  `MCP_TOKENS_POR_USUARIO`, `MCP_TOKEN`, `MCP_SEGREDO_URL` ou OAuth
+  (`MCP_OAUTH_ISSUER`), salvo se
   quem opera definir explicitamente `MCP_PERMITIR_SEM_AUTENTICACAO=1`
   por já ter outra proteção na frente. Nesse caso, quem souber a URL usa
   o servidor e o arquivo de vigias padrão de quem opera.
@@ -76,6 +80,66 @@ Verificação: `tests/test_http.py` cobre token ausente e errado, token por
 usuário com vigias separadas, caminho secreto, uso cumulativo dos dois,
 recusa de exposição sem proteção, valores curtos ou inválidos e avisos de
 configuração.
+
+### OAuth 2.1 com provedor externo (resource server)
+
+- Configuração: `MCP_OAUTH_ISSUER` (URL https do provedor; http só em
+  localhost, para desenvolvimento) e audiência obrigatória —
+  `MCP_OAUTH_AUDIENCE` (identificador deste serviço no provedor) ou
+  `MCP_OAUTH_RESOURCE` (URL pública do endpoint MCP, que também vira a
+  audiência). Sem conferir a audiência, token emitido para outro serviço
+  do mesmo provedor entraria aqui; por isso a inicialização recusa OAuth
+  sem audiência. Opcionais: `MCP_OAUTH_JWKS_URL` (sem ela, as chaves são
+  descobertas pelo documento OpenID Connect do provedor, com o `issuer`
+  do documento conferido contra o configurado), `MCP_OAUTH_SCOPES`
+  (escopos exigidos, todos) e `MCP_OAUTH_ALGORITHMS` (padrão
+  `RS256,ES256`).
+- Descoberta pelo cliente: `GET /.well-known/oauth-protected-resource`
+  (e a variante com o caminho do endpoint) serve os metadados do recurso
+  protegido (RFC 9728) apontando o provedor, e a resposta 401 leva
+  `WWW-Authenticate` com `resource_metadata`, como pede a especificação
+  de autorização do MCP. Os metadados são públicos por desenho e não
+  contêm segredo nenhum. Sem `MCP_OAUTH_RESOURCE`, a URL do recurso é
+  derivada do cabeçalho `Host` — atrás de proxy isso pode sair errado, e
+  a inicialização avisa.
+- Validação do token: só access token JWT, com assinatura conferida
+  contra o JWKS do provedor (cache de 1 hora; `kid` desconhecido força
+  uma busca nova, no máximo uma por minuto, para acompanhar rotação de
+  chave sem virar vetor de abuso). São conferidos emissor, audiência,
+  `exp` (obrigatório), `nbf`/`iat` quando presentes, com 60 segundos de
+  tolerância de relógio, e os escopos exigidos. Só algoritmos
+  assimétricos (RS256/384/512, ES256/384/512, EdDSA): `none` e HMAC são
+  recusados sempre, inclusive se listados na configuração, para não
+  haver confusão entre chave pública e segredo compartilhado. Token
+  válido sem os escopos exigidos recebe 403 `insufficient_scope`
+  (RFC 6750); provedor inacessível para buscar as chaves recebe 503 com
+  `Retry-After`, sem culpar a credencial de quem chamou.
+- Identidade: o `sub` do token separa o arquivo de vigias por pessoa,
+  como o token nomeado. `sub` fora do formato de nome de arquivo vira
+  `oauth-<hash>` estável, sem dado pessoal no nome do arquivo.
+- Combinações: OAuth pode coexistir com token compartilhado e tokens
+  nomeados (qualquer credencial válida entra — útil para migração e para
+  clientes que não fazem OAuth). OAuth com caminho secreto é recusado na
+  inicialização: cliente OAuth envia cabeçalho, e o segredo vazaria nos
+  metadados de descoberta.
+- Limites: este servidor **não** é um authorization server — não tem
+  contas, senhas, tela de login, registro dinâmico de clientes nem
+  cobrança; quem emite token é o provedor de quem opera. Token opaco
+  (que exigiria introspecção RFC 7662) não é aceito. Revogação antes do
+  vencimento é do provedor: aqui, token revogado mas ainda válido e com
+  assinatura boa entra até expirar — vida curta do access token é a
+  mitigação usual. Não há papéis nem permissão por ferramenta. A
+  validação foi verificada por testes sem internet com chaves geradas no
+  teste e provedor falso em memória; **não** foi testada contra um
+  provedor real nem numa conversa completa de um cliente MCP com OAuth.
+
+Verificação: `tests/test_oauth.py` cobre token RS256/ES256 válido,
+expirado, emissor/audiência errados, assinatura adulterada, `none`/HS256
+recusados, `kid` desconhecido e cache do JWKS, descoberta com emissor
+divergente, escopo insuficiente (403), metadados RFC 9728, 401 apontando
+os metadados, coexistência com token estático, vigias separadas por
+`sub`, provedor indisponível (503) e configurações inválidas recusadas
+na inicialização.
 
 ### Host, Origin e DNS rebinding
 
@@ -136,14 +200,17 @@ ligadas e a ausência dos segredos na resposta.
 
 ## O que não existe
 
-- OAuth próprio, contas, papéis ou permissões por ferramenta.
+- Authorization server próprio, contas, senhas, registro dinâmico de
+  clientes, cobrança, papéis ou permissões por ferramenta. O OAuth aqui
+  é só validação de token de provedor externo (resource server).
 - Auditoria de segurança independente.
 - Garantia de disponibilidade, de limite de abuso por pessoa ou de
-  identificação do autor de uma chamada além do nome do token nomeado,
-  dentro do processo.
+  identificação do autor de uma chamada além do nome do token nomeado
+  ou do `sub` do token OAuth, dentro do processo.
 - Teste numa conversa completa dentro de um cliente HTTP de verdade: o
-  modo HTTP foi verificado por testes sem internet sobre o app ASGI, não
-  num cliente com sessão autenticada.
+  modo HTTP (inclusive o OAuth) foi verificado por testes sem internet
+  sobre o app ASGI, não num cliente com sessão autenticada nem contra
+  um provedor de identidade real.
 - Proteção contra quem já conhece um token ou o caminho secreto, além da
   revogação e dos limites descritos acima.
 
@@ -184,6 +251,18 @@ captura de tela ou registro do incidente.
    repetição. Falha de segurança do projeto deve ser relatada pelo canal
    privado descrito em [SECURITY.md](../SECURITY.md), não em issue
    pública.
+
+### Acesso OAuth indevido
+
+Contenha no provedor: desabilite a conta ou o cliente, revogue as
+sessões/refresh tokens e, se a chave de assinatura do provedor vazou,
+rotacione o JWKS no provedor — este servidor busca as chaves novas pelo
+`kid` desconhecido (no máximo uma busca por minuto) e o cache vence em
+1 hora. Access token já emitido continua válido aqui até expirar, mesmo
+revogado no provedor; se isso não for aceitável durante o incidente,
+tire o servidor do ar no proxy até os tokens vencerem ou troque a
+audiência configurada. Confira as vigias dos arquivos `vigias-*.json`
+como nos demais modos.
 
 ### Token ou caminho secreto vazado
 

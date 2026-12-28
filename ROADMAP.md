@@ -33,7 +33,9 @@ docs/validacao-fonte-anp.md): ingestão semestral completa ponta a ponta
 contra arquivos reais da ANP (2022-S2, 2013-S1 e 2004-S1, zero descartes
 após dois aliases de município medidos), visibilidade pública da imagem
 no GHCR sem autenticação e a base oficial de licença para redistribuir a
-base derivada creditando a fonte. Sem pendência honesta fora da fila.
+base derivada creditando a fonte. O item 17 (issue #7, OAuth com
+provedor externo, sem cobrança) entrou na main em 28/12/2026, ainda sem
+release. Sem pendência honesta fora da fila.
 
 ## Itens, em ordem
 
@@ -261,6 +263,28 @@ base derivada creditando a fonte. Sem pendência honesta fora da fila.
     desvio informado por quem consulta, distância de equilíbrio sem
     desvio, recusa explicada do GLP, exportação Markdown/CSV e testes
     sem internet cobrindo vale, empata, não vale, GNV e sem amostra.)*
+
+17. **OAuth 2.1 com provedor externo, sem cobrança** (issue #7) — valor
+    3, complexidade 5, autenticação. Por último na fila registrada, como
+    pedido: o modo local/stdio continua gratuito e completo, sem
+    autenticação, e no HTTP quem se autentica usa as vinte e uma
+    ferramentas — nenhum recurso pago, nenhum plano. O servidor vira
+    *resource server*: valida access token JWT contra o JWKS do provedor
+    de quem opera (descoberta OpenID Connect, cache, rotação de chave),
+    conferindo emissor, audiência obrigatória, validade e escopos
+    opcionais, só com algoritmos assimétricos; serve os metadados do
+    recurso protegido (RFC 9728) e aponta para eles no 401, como pede a
+    especificação de autorização do MCP; o `sub` separa as vigias por
+    pessoa. Pronto quando: token válido entra, token expirado, de outro
+    emissor/audiência, adulterado ou com algoritmo inseguro é recusado,
+    escopo faltante recebe 403, e os limites estão declarados.
+    *(Concluído na main em 28/12/2026, ainda sem release: validação JWT
+    RS256/ES256 (configurável até RS512/ES512/EdDSA), descoberta e
+    metadados RFC 9728, coexistência com os tokens estáticos e recusa de
+    OAuth com caminho secreto, com testes sem internet. Limite honesto:
+    token opaco não é aceito, revogação antes do vencimento é do
+    provedor, e ainda não foi testado contra um provedor real nem numa
+    conversa completa de cliente MCP com OAuth.)*
 
 ## Já feito
 
