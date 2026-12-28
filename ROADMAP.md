@@ -27,10 +27,13 @@ Em resumo: os arquivos semestrais anteriores a 2023 entraram na
 0.11.0, a coleta dos testes foi corrigida na 0.11.1, o apoio pelo
 Patreon foi ativado na 0.11.2 e o item 16 (issue #5,
 `vale_a_pena_desviar`, 21ª ferramenta) foi publicado na 0.12.0;
-a fila registrada está vazia. Pendências
-honestas fora da fila: conferir a ingestão semestral contra um arquivo
-real da ANP, confirmar a licença para redistribuir a base derivada e a
-visibilidade pública da imagem Docker no GHCR.
+a fila registrada está vazia. Pendência
+honesta fora da fila (issue #6): rodar a ingestão semestral completa
+ponta a ponta contra arquivo real da ANP. Já conferidos em 28/12/2026
+(ver docs/validacao-fonte-anp.md): linhas, descartes e grafias dos
+semestrais 2022-S2 e 2004-S1, visibilidade pública da imagem no GHCR sem
+autenticação e a base oficial de licença para redistribuir a base
+derivada creditando a fonte.
 
 ## Itens, em ordem
 

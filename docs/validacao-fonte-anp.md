@@ -114,3 +114,75 @@ três arquivos mensais de novembro de 2026:
 - Se a publicação semanal atrasa em feriados (a página estava atualizada em
   18/12/2026, com coleta até 18/12): o servidor deve declarar a semana real
   dos dados em vez de presumir frescor.
+
+## Validação semestral, GHCR e licença (28/12/2026)
+
+Rodada da issue #6, com download real da página oficial da série histórica.
+Foram conferidos os dois grupos (combustíveis automotivos e GLP P13) do
+semestre mais recente anterior a 2023 (2022-S2) e do mais antigo listado
+(2004-S1), aplicando às linhas as mesmas regras de descarte da ingestão
+(linha incompleta, produto desconhecido, CNPJ inválido, data inválida,
+preço inválido e preço fora da faixa pré-2023). A resolução de município
+para código IBGE não entrou nesta medição; ela só se prova rodando a
+ingestão completa, que segue pendente (ver fim desta seção).
+
+| Arquivo | Linhas | Coletas | Descartes medidos |
+|---|---:|---|---:|
+| ca-2022-02.zip (CSV de 64,9 MB dentro) | 378.078 | 01/07 a 30/12/2022 | 0 |
+| glp-2022-02.csv | 67.371 | 01/07 a 30/12/2022 | 0 |
+| ca-2004-01.csv | 281.531 | 10/05 a 30/06/2004 | 0 |
+| glp-2004-01.csv | 45.925 | 10/05 a 30/06/2004 | 0 |
+
+- **Schema idêntico nas duas eras**: as mesmas 16 colunas, separador `;`,
+  UTF-8 com BOM, município em caixa alta sem acentos (460 a 616 nomes por
+  arquivo, nenhum acentuado) e CEP `00000-000` em 100% das linhas. O ZIP
+  semestral de 2022 traz um único CSV dentro, como a ingestão espera.
+- **Grafias de produtos**: só as atuais nas duas eras — `GASOLINA`,
+  `GASOLINA ADITIVADA`, `ETANOL`, `DIESEL`, `DIESEL S10`, `GNV` e `GLP`
+  em 2022; em 2004 só `GASOLINA`, `ETANOL`, `DIESEL`, `GNV` e `GLP`
+  (sem aditivada nem S10, que ainda não existiam na pesquisa). Nenhuma
+  grafia antiga (`ALCOOL` etc.) apareceu; os aliases da ingestão seguem
+  como rede de segurança, não como necessidade medida. Unidades:
+  `R$ / litro`, `R$ / m³` (GNV) e `R$ / 13 kg` (GLP).
+- **Preços dentro da faixa pré-2023** em todas as linhas: em 2004,
+  gasolina de R$ 1,529 a R$ 2,89, etanol de R$ 0,59 a R$ 2,40, diesel de
+  R$ 1,15 a R$ 1,99, GNV de R$ 0,84 a R$ 1,288 e GLP de R$ 22,99 a
+  R$ 48,90 — o piso largo pré-2023 não descartaria história legítima, e
+  o piso atual descartaria. Em 2022-S2, gasolina de R$ 3,49 a R$ 8,75 e
+  GLP de R$ 68,00 a R$ 160,00. Nenhuma duplicata de CNPJ + produto +
+  data dentro de cada arquivo; 13.467 CNPJs distintos nos automotivos
+  de 2022-S2 e 16.281 nos de 2004-S1.
+- **Valor de compra**: vazio em 100% de 2022-S2; em 2004-S1 vinha
+  preenchido na maioria das linhas (vazio em 86.296 de 281.531 nos
+  automotivos e 31.089 de 45.925 no GLP). A ingestão ignora o campo nas
+  duas eras, sem perda.
+- **GHCR público, provado sem autenticação** em 28/12/2026: token
+  anônimo de leitura emitido pelo próprio registro e manifesto OCI
+  respondendo 200 para `ghcr.io/gersonfreire/preco-na-bomba-mcp:0.12.0`
+  e `:latest` (mesmo digest
+  `sha256:74af47b1e8bdde5c1b737a3eb3e1ac4e0a8511d37a35b2dcce7370962b8b3737`),
+  com as tags 0.5.0 a 0.12.0 listáveis anonimamente. O contêiner não foi
+  executado nesta conferência.
+- **Licença**: a página da série não nomeia uma licença própria do
+  conjunto de dados; o rodapé do site cita Creative Commons
+  Atribuição-SemDerivações 3.0 para o conteúdo do site, o que não é uma
+  licença de dados abertos e não deve ser lido como a licença da série.
+  A ANP apresenta a série como dados abertos conforme o Decreto
+  nº 8.777/2016, que define dados abertos como disponibilizados sob
+  licença aberta de livre utilização, consumo ou cruzamento, limitando-se
+  a creditar a autoria ou a fonte (art. 2º, III), estabelece a permissão
+  irrestrita de reuso das bases publicadas em formato aberto (art. 3º,
+  IV) e declara os dados do Poder Executivo federal de livre utilização
+  pela sociedade, com utilização gratuita das bases cuja titularidade é
+  da União (art. 4º). É essa a base oficial para redistribuir a base
+  derivada, sempre creditando a ANP/LPC como fonte. Não foi localizada
+  licença nomeada específica do conjunto (por exemplo CC BY) na página
+  da série nem nos metadados oficiais; por decisão de tamanho, e não de
+  licença, este repositório continua sem embutir a base bruta nem a
+  tratada — o pipeline baixa e gera a base onde o servidor roda.
+
+O que segue sem prova depois desta rodada: a ingestão semestral completa
+ponta a ponta (descoberta na página, leitura, resolução de município para
+código IBGE com a contagem de `municipio_nao_resolvido`, agregados e
+publicação da base) contra esses arquivos reais, e as décadas entre 2004
+e 2022 arquivo a arquivo. Até lá, a issue #6 permanece aberta.
