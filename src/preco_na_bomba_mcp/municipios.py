@@ -116,3 +116,28 @@ def resolver_municipio(nome: str, uf: str) -> Municipio | None:
         return None
     candidatos = sem_espacos.get((normalizado.replace(" ", ""), uf), [])
     return candidatos[0] if len(candidatos) == 1 else None
+
+
+_ARQUIVO_FRONTEIRAS = Path(__file__).with_name("fronteiras.json")
+
+
+@lru_cache(maxsize=1)
+def _fronteiras() -> dict[str, list[str]]:
+    dados = json.loads(_ARQUIVO_FRONTEIRAS.read_text(encoding="utf-8"))
+    return dados["vizinhos"]
+
+
+def vizinhos_outra_uf(codigo_ibge: str) -> list[Municipio]:
+    """Municípios limítrofes em outra UF, pela malha simplificada do IBGE.
+
+    O arquivo `fronteiras.json` guarda só pares entre UFs diferentes,
+    derivados de segmento de borda compartilhado na malha municipal do
+    IBGE (fonte e método dentro do próprio arquivo). Município sem
+    vizinho de outra UF devolve lista vazia.
+    """
+    vizinhos = []
+    for codigo in _fronteiras().get((codigo_ibge or "").strip(), []):
+        municipio = municipio_por_codigo(codigo)
+        if municipio is not None:
+            vizinhos.append(municipio)
+    return sorted(vizinhos, key=lambda m: (m.uf, m.nome))

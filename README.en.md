@@ -122,6 +122,15 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
   deletes every watch, and no watch data leaves the machine. A crossing
   is reported once, on the transition; a watch with no sample in the
   current week is declared as such, never treated as a crossing.
+- **Alignment and border (on `main`, next version).**
+  `alinhamento_de_precos_cidade` measures how many stations in a city
+  charge exactly the most common price, with a weekly series and a
+  same-state comparison — a descriptive pattern only; equal prices alone
+  do not show the cause. `fronteira_de_preco` compares a city with
+  bordering municipalities in another state (pairs derived from IBGE's
+  simplified municipal mesh, stored in `fronteiras.json` with source and
+  method): median difference, persistence over the weekly series and
+  per-tank savings with the detour always supplied, never computed.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
 
@@ -264,7 +273,9 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-one — the six MVP tools, history and combined tools
+Tools: twenty-three on `main` (twenty-one in the published 0.13.0;
+`alinhamento_de_precos_cidade` and `fronteira_de_preco` ship in the next
+version) — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,

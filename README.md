@@ -97,8 +97,9 @@ local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e uma ferramentas, todas
-com o bloco `fonte` (semana de referência, datas de coleta, tamanho da
+Vinte e três ferramentas na `main` (vinte e uma na versão publicada
+0.13.0; `alinhamento_de_precos_cidade` e `fronteira_de_preco` entram na
+próxima versão), todas com o bloco `fonte` (semana de referência, datas de coleta, tamanho da
 amostra, método e limitações) e, nas
 respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 
@@ -121,6 +122,8 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
 | `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas |
+| `alinhamento_de_precos_cidade` | Concentração dos preços da cidade: percentual de postos no preço mais comum, série semanal e comparação com a UF (na `main`, próxima versão) |
+| `fronteira_de_preco` | Cidade × municípios limítrofes de outra UF: diferença de medianas, persistência e economia por tanque (na `main`, próxima versão) |
 | `criar_vigia` | Cria uma vigia local de preço por produto e cidade ou UF, com limite e direção |
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
@@ -185,6 +188,22 @@ trânsito e desgaste não entram, e isso é declarado na resposta. GLP fica
 fora, com recusa explicada: o botijão costuma ser entregue em casa.
 Exemplo: "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em
 Vitória, com o carro fazendo 12 km/l?".
+
+**Alinhamento e fronteira (na `main`, próxima versão):**
+`alinhamento_de_precos_cidade` mede quantos postos da cidade praticam
+exatamente o preço mais comum, com dispersão, série das últimas semanas
+armazenadas (lacunas declaradas), comparação com as outras cidades da
+mesma UF na amostra e alerta descritivo quando 90% ou mais ficam no
+mesmo preço por três ou mais semanas seguidas. É padrão descritivo para
+estudo mais profundo: preço igual, por si só, não mostra a causa — custos
+regionais semelhantes e mesma distribuidora também produzem preços
+parecidos. `fronteira_de_preco` compara a cidade com os municípios
+limítrofes de outra UF (pares derivados da malha municipal simplificada
+do IBGE, guardados em `fronteiras.json` com fonte e método): diferença de
+medianas, persistência na série semanal, posto mais barato de cada lado e
+economia por tanque com deslocamento sempre informado, nunca calculado.
+Vizinha sem dado na semana é declarada, nunca estimada, e a diferença não
+atribui causa (imposto, logística e concorrência local não são medidos).
 
 **Vigia local:** `criar_vigia` guarda um limite de preço por produto e
 cidade ou UF — por exemplo, gasolina abaixo de R$ 6,20 em Vitória, ou o

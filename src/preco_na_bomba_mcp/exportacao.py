@@ -36,6 +36,8 @@ TITULOS = {
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
     "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
     "vale_a_pena_desviar": "Preço na Bomba — vale a pena desviar?",
+    "alinhamento_de_precos_cidade": "Preço na Bomba — alinhamento de preços da cidade",
+    "fronteira_de_preco": "Preço na Bomba — fronteira de preço entre UFs",
     "criar_vigia": "Preço na Bomba — vigia local criada",
     "listar_vigias": "Preço na Bomba — vigias locais de preço",
     "apagar_vigia": "Preço na Bomba — vigia local apagada",
@@ -296,6 +298,8 @@ def _secoes_e_motivos(
             secao("Filtro de endereço", [resposta["filtro_endereco"]])
         secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
         secao("Candidatos", resposta.get("candidatos"))
+        secao("Vizinhos de outra UF", resposta.get("vizinhos_outra_uf"))
+        secao("Vizinhos sem dado", resposta.get("vizinhos_sem_dado"))
         secao(
             "Cidades da UF na amostra",
             _linhas_texto(resposta.get("cidades_da_uf_na_amostra"), "municipio"),
@@ -744,6 +748,71 @@ def _secoes_e_motivos(
                 f"{resposta.get('retornados')} de "
                 f"{resposta.get('amostra_postos')} postos da amostra"
             )
+    elif ferramenta == "alinhamento_de_precos_cidade":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                ("recorte", "semana_referencia", "semanas_pedidas", "observacao"),
+            ),
+            sempre=True,
+        )
+        for dados in resposta.get("produtos") or []:
+            rotulo = (dados.get("produto") or {}).get("rotulo", "produto")
+            secao(f"Atual — {rotulo}", [dados.get("atual") or {}], sempre=True)
+            secao(f"Série semanal — {rotulo}", dados.get("serie_semanal"))
+            secao(
+                f"Semanas sem dado — {rotulo}",
+                _linhas_texto(dados.get("semanas_sem_dado_na_serie"), "semana"),
+            )
+            if dados.get("comparacao_uf"):
+                secao(f"Comparação com a UF — {rotulo}", [dados["comparacao_uf"]])
+            secao(
+                f"Cidades de comparação — {rotulo}",
+                dados.get("cidades_comparacao"),
+            )
+        falhas()
+    elif ferramenta == "fronteira_de_preco":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "produto", "recorte", "semana_referencia",
+                    "semanas_pedidas", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao("Vizinhos de outra UF", resposta.get("vizinhos_outra_uf"))
+        for par in resposta.get("pares") or []:
+            vizinha = par.get("vizinha") or {}
+            rotulo = f"{vizinha.get('municipio', 'vizinha')}/{vizinha.get('uf', '')}"
+            secao(f"Par — {rotulo} — cidade", [par.get("cidade") or {}], sempre=True)
+            secao(f"Par — {rotulo} — vizinha", [vizinha], sempre=True)
+            secao(
+                f"Par — {rotulo} — diferença",
+                [
+                    {
+                        "diferenca_mediana_vizinha_menos_cidade": par.get(
+                            "diferenca_mediana_vizinha_menos_cidade"
+                        ),
+                        "diferenca_minimo_vizinha_menos_cidade": par.get(
+                            "diferenca_minimo_vizinha_menos_cidade"
+                        ),
+                        "lado_mais_barato_mediana": par.get(
+                            "lado_mais_barato_mediana"
+                        ),
+                        "persistencia": par.get("persistencia"),
+                        "economia_por_tanque": par.get("economia_por_tanque"),
+                        "motivo_sem_economia": par.get("motivo_sem_economia"),
+                    }
+                ],
+                sempre=True,
+            )
+            secao(f"Par — {rotulo} — série semanal", par.get("serie_semanal"))
+        secao("Vizinhos sem dado", resposta.get("vizinhos_sem_dado"))
+        falhas()
     elif ferramenta in ("criar_vigia", "apagar_vigia"):
         chave = "vigia_criada" if ferramenta == "criar_vigia" else "vigia_apagada"
         secao(

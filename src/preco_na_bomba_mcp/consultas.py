@@ -34,6 +34,7 @@ from .municipios import (
     candidatos_por_nome,
     municipio_por_codigo,
     normalizar_nome,
+    vizinhos_outra_uf,
 )
 from .produtos import PRODUTOS
 
@@ -4670,6 +4671,657 @@ def preco_governo_vs_bomba(
         return resposta
 
     return _com_base(caminho_base, consultar)
+
+# ---------------------------------------------------------------- alinhamento e fronteira
+
+METODO_ALINHAMENTO = (
+    "Concentração descritiva sobre os preços coletados na cidade e semana "
+    "(um preço por revenda, o da coleta mais recente): percentual de "
+    "revendas no preço mais comum, preços distintos e dispersão entre "
+    "mínimo, mediana e máximo. Leitura declarada: 90% ou mais no preço "
+    "mais comum é concentração muito alta; 70% ou mais, alta; 50% ou "
+    "mais, moderada; abaixo disso, preços dispersos. Preço igual, por si "
+    "só, não mostra a causa: custos regionais semelhantes, mesma "
+    "distribuidora e amostra pequena também produzem preços parecidos."
+)
+
+METODO_FRONTEIRA = (
+    "Pares de municípios limítrofes em UFs diferentes, derivados da malha "
+    "municipal simplificada do IBGE (segmento de borda compartilhado; "
+    "arquivo fronteiras.json do pacote, com fonte e método). Diferença de "
+    "medianas da amostra semanal da ANP entre os dois lados, um preço por "
+    "revenda e semana. A diferença descreve o padrão; não atribui causa "
+    "(imposto, logística e concorrência local não são medidos aqui)."
+)
+
+
+def _validar_semanas_pedidas(semanas: int) -> int:
+    try:
+        valor = int(semanas)
+    except (TypeError, ValueError):
+        raise _ErroConsulta(f"Semanas inválidas: {semanas!r}. Use de 1 a 52.")
+    if not 1 <= valor <= 52:
+        raise _ErroConsulta("Semanas fora da faixa: use de 1 a 52.")
+    return valor
+
+
+def _resumo_alinhamento(linhas: list[dict[str, Any]]) -> dict[str, Any]:
+    precos = [round(linha["preco"], 3) for linha in linhas]
+    contagens = Counter(precos)
+    # Empate no preço mais comum: o menor preço, para a leitura ser estável.
+    mais_comum, postos_mais_comum = sorted(
+        contagens.items(), key=lambda item: (-item[1], item[0])
+    )[0]
+    percentual = round(100 * postos_mais_comum / len(precos), 2)
+    if percentual >= 90:
+        leitura = "concentracao_muito_alta"
+    elif percentual >= 70:
+        leitura = "concentracao_alta"
+    elif percentual >= 50:
+        leitura = "concentracao_moderada"
+    else:
+        leitura = "precos_dispersos"
+    estatisticas = _estatisticas(linhas)
+    amplitude = estatisticas["maximo"] - estatisticas["minimo"]
+    distribuicao = [
+        {
+            "preco": preco,
+            "postos": quantidade,
+            "percentual_postos": round(100 * quantidade / len(precos), 2),
+        }
+        for preco, quantidade in sorted(
+            contagens.items(), key=lambda item: (-item[1], item[0])
+        )[:10]
+    ]
+    return {
+        **estatisticas,
+        "preco_mais_comum": mais_comum,
+        "postos_no_preco_mais_comum": postos_mais_comum,
+        "percentual_no_preco_mais_comum": percentual,
+        "precos_distintos": len(contagens),
+        "amplitude_rs": round(amplitude, 3),
+        "amplitude_sobre_mediana_pct": round(
+            100 * amplitude / estatisticas["mediana"], 2
+        )
+        if estatisticas["mediana"]
+        else None,
+        "leitura": leitura,
+        "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+        "distribuicao_precos": distribuicao,
+    }
+
+
+def _serie_alinhamento(
+    base: _Base,
+    *,
+    produto: str,
+    codigo_ibge: str,
+    semana_usada: str,
+    semanas_pedidas: int,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    linhas = _reduzir_semana(
+        _linhas_produto(
+            base, produto=produto, codigo_ibge=codigo_ibge,
+            ate_semana=semana_usada,
+        )
+    )
+    por_semana: dict[str, list[dict[str, Any]]] = {}
+    for linha in linhas:
+        por_semana.setdefault(linha["semana"], []).append(linha)
+    semanas = sorted(por_semana)[-semanas_pedidas:]
+    serie = []
+    for semana in semanas:
+        grupo = por_semana[semana]
+        resumo = _resumo_alinhamento(grupo)
+        serie.append(
+            {
+                "semana_referencia": semana,
+                "amostra_postos": resumo["amostra_postos"],
+                "preco_mais_comum": resumo["preco_mais_comum"],
+                "postos_no_preco_mais_comum": resumo[
+                    "postos_no_preco_mais_comum"
+                ],
+                "percentual_no_preco_mais_comum": resumo[
+                    "percentual_no_preco_mais_comum"
+                ],
+                "precos_distintos": resumo["precos_distintos"],
+                "mediana": resumo["mediana"],
+                "minimo": resumo["minimo"],
+                "maximo": resumo["maximo"],
+                "leitura": resumo["leitura"],
+                "amostra_pequena": resumo["amostra_pequena"],
+            }
+        )
+    lacunas: list[str] = []
+    if semanas:
+        cursor = date.fromisoformat(semanas[0])
+        fim = date.fromisoformat(semana_usada)
+        while cursor <= fim:
+            if cursor.isoformat() not in por_semana:
+                lacunas.append(cursor.isoformat())
+            cursor += timedelta(days=7)
+    return serie, lacunas
+
+
+def _semanas_concentradas_seguidas(serie: list[dict[str, Any]]) -> int:
+    """Semanas finais seguidas (calendário) com 90%+ no preço mais comum."""
+    seguidas = 0
+    esperada: date | None = None
+    for ponto in reversed(serie):
+        semana = date.fromisoformat(ponto["semana_referencia"])
+        if esperada is not None and semana != esperada:
+            break
+        if (
+            ponto["percentual_no_preco_mais_comum"] < 90
+            or ponto["amostra_postos"] < AMOSTRA_PEQUENA
+        ):
+            break
+        seguidas += 1
+        esperada = semana - timedelta(days=7)
+    return seguidas
+
+
+def alinhamento_de_precos_cidade(
+    cidade: str,
+    produto: str | None = None,
+    uf: str | None = None,
+    semanas: int = 8,
+    semana: str | None = None,
+    cidades_comparacao: list[str] | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Concentração dos preços da cidade: quantos postos no preço mais comum."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        assert codigo_ibge is not None
+        semanas_ok = _validar_semanas_pedidas(semanas)
+        semana_pedida = _resolver_semana(base, semana)
+        if produto:
+            codigos = [_resolver_produto(produto)]
+            semana_usada, _linhas_cidade = _linhas(
+                base, produto=codigos[0], semana=semana_pedida,
+                codigo_ibge=codigo_ibge,
+            )
+        else:
+            if semana_pedida is not None:
+                semana_usada = semana_pedida
+            else:
+                linha = base.conexao.execute(
+                    "SELECT MAX(semana) FROM precos WHERE codigo_ibge = ?",
+                    (codigo_ibge,),
+                ).fetchone()
+                if not linha or not linha[0]:
+                    raise _sem_dado(base, "gasolina_c", codigo_ibge, None, None)
+                semana_usada = linha[0]
+            codigos = [
+                registro[0]
+                for registro in base.conexao.execute(
+                    "SELECT DISTINCT produto FROM precos "
+                    "WHERE codigo_ibge = ? AND semana = ? ORDER BY produto",
+                    (codigo_ibge, semana_usada),
+                )
+            ]
+            if not codigos:
+                raise _sem_dado(
+                    base, "gasolina_c", codigo_ibge, None, semana_usada
+                )
+        comparacao_resolvida: list[Municipio] = []
+        falhas: list[dict[str, Any]] = []
+        for entrada in cidades_comparacao or []:
+            try:
+                comparacao_resolvida.append(_resolver_cidade(entrada, None))
+            except _ErroConsulta as erro:
+                falhas.append({"entrada": entrada, "motivo": erro.mensagem})
+        if len(comparacao_resolvida) > 5:
+            raise _ErroConsulta(
+                "Informe no máximo 5 cidades de comparação."
+            )
+        alertas: list[str] = []
+        falhas_parciais: list[str] = [
+            f"{item['entrada']}: {item['motivo']}" for item in falhas
+        ]
+        produtos_resposta: list[dict[str, Any]] = []
+        todas_linhas: list[dict[str, Any]] = []
+        municipio = _resolver_cidade(cidade, uf)
+        for codigo in codigos:
+            linhas = _linhas_semana(
+                base, produto=codigo, semana=semana_usada,
+                codigo_ibge=codigo_ibge,
+            )
+            if not linhas:
+                falhas_parciais.append(
+                    f"{_produto_dict(codigo)['rotulo']}: sem preço na "
+                    "semana consultada."
+                )
+                continue
+            todas_linhas.extend(linhas)
+            atual = _resumo_alinhamento(linhas)
+            serie, lacunas = _serie_alinhamento(
+                base, produto=codigo, codigo_ibge=codigo_ibge,
+                semana_usada=semana_usada, semanas_pedidas=semanas_ok,
+            )
+            # Comparação com as outras cidades da mesma UF na amostra da
+            # semana (a fonte não traz vizinhança nem porte): mediana da
+            # concentração delas, só com amostra de 5 ou mais postos.
+            linhas_uf = _linhas_semana(
+                base, produto=codigo, semana=semana_usada, uf=municipio.uf
+            )
+            por_cidade: dict[str, list[dict[str, Any]]] = {}
+            for linha_uf in linhas_uf:
+                if linha_uf["codigo_ibge"] != codigo_ibge:
+                    por_cidade.setdefault(linha_uf["codigo_ibge"], []).append(
+                        linha_uf
+                    )
+            concentracoes = [
+                _resumo_alinhamento(grupo)["percentual_no_preco_mais_comum"]
+                for grupo in por_cidade.values()
+                if len(grupo) >= AMOSTRA_PEQUENA
+            ]
+            if concentracoes:
+                comparacao_uf: dict[str, Any] | None = {
+                    "uf": municipio.uf,
+                    "cidades_comparadas": len(concentracoes),
+                    "amostra_minima_por_cidade": AMOSTRA_PEQUENA,
+                    "mediana_percentual_no_preco_mais_comum": round(
+                        statistics.median(concentracoes), 2
+                    ),
+                    "cidade_acima_da_mediana_da_uf": atual[
+                        "percentual_no_preco_mais_comum"
+                    ]
+                    > statistics.median(concentracoes),
+                    "observacao": (
+                        "Cidades da mesma UF presentes na amostra da "
+                        "semana; não são necessariamente vizinhas nem do "
+                        "mesmo porte."
+                    ),
+                }
+            else:
+                comparacao_uf = None
+                falhas_parciais.append(
+                    f"{_produto_dict(codigo)['rotulo']}: nenhuma outra "
+                    f"cidade de {municipio.uf} com {AMOSTRA_PEQUENA} ou "
+                    "mais postos na semana para comparar a concentração."
+                )
+            comparadas: list[dict[str, Any]] = []
+            for outra in comparacao_resolvida:
+                linhas_outra = _linhas_semana(
+                    base, produto=codigo, semana=semana_usada,
+                    codigo_ibge=outra.codigo_ibge,
+                )
+                if not linhas_outra:
+                    comparadas.append(
+                        {
+                            "municipio": outra.nome,
+                            "uf": outra.uf,
+                            "codigo_ibge": outra.codigo_ibge,
+                            "motivo": (
+                                "Sem preço deste produto na semana "
+                                "consultada; nada foi estimado."
+                            ),
+                        }
+                    )
+                    falhas_parciais.append(
+                        f"{outra.nome}/{outra.uf}: sem dado na semana "
+                        "consultada."
+                    )
+                    continue
+                comparadas.append(
+                    {
+                        "municipio": outra.nome,
+                        "uf": outra.uf,
+                        "codigo_ibge": outra.codigo_ibge,
+                        **_resumo_alinhamento(linhas_outra),
+                    }
+                )
+            seguidas = _semanas_concentradas_seguidas(serie)
+            item: dict[str, Any] = {
+                "produto": _produto_dict(codigo),
+                "atual": atual,
+                "serie_semanal": serie,
+                "semanas_sem_dado_na_serie": lacunas,
+                "semanas_concentradas_seguidas": seguidas,
+                "comparacao_uf": comparacao_uf,
+            }
+            if comparadas:
+                item["cidades_comparacao"] = comparadas
+            produtos_resposta.append(item)
+            rotulo = _produto_dict(codigo)["rotulo"]
+            if atual["amostra_pequena"]:
+                alertas.append(
+                    f"{rotulo}: amostra pequena ({atual['amostra_postos']} "
+                    "posto(s)); a concentração é indicativa."
+                )
+            if seguidas >= 3:
+                alertas.append(
+                    f"{rotulo}: 90% ou mais dos postos no preço mais "
+                    f"comum há {seguidas} semanas seguidas na amostra. "
+                    "É um padrão descritivo para estudo mais profundo; "
+                    "custos regionais semelhantes e mesma distribuidora "
+                    "também produzem preços parecidos."
+                )
+        if not produtos_resposta:
+            raise _sem_dado(base, codigos[0], codigo_ibge, None, semana_usada)
+        resposta: dict[str, Any] = {
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            "semanas_pedidas": semanas_ok,
+            "produtos": produtos_resposta,
+            "falhas_parciais": falhas_parciais,
+            "observacao": (
+                "Concentração sobre a amostra semanal da ANP na cidade, "
+                "com o denominador (postos pesquisados) em cada número. "
+                "Preço igual, por si só, não mostra a causa do padrão."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[linha["data_coleta"] for linha in todas_linhas],
+                amostra=len(todas_linhas),
+                metodo=METODO_ALINHAMENTO,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
+def _resumo_lado_fronteira(
+    municipio: Municipio, linhas: list[dict[str, Any]]
+) -> dict[str, Any]:
+    return {
+        "municipio": municipio.nome,
+        "uf": municipio.uf,
+        "codigo_ibge": municipio.codigo_ibge,
+        **_estatisticas(linhas),
+        "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+        "posto_mais_barato": _posto_mais_barato(linhas),
+    }
+
+
+def fronteira_de_preco(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    cidade_vizinha: str | None = None,
+    uf_vizinha: str | None = None,
+    semanas: int = 8,
+    semana: str | None = None,
+    litros_tanque: float = 40,
+    consumo_km_por_unidade: float = 12,
+    deslocamento_ida_volta_km: float | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Diferença de preço entre a cidade e vizinhas limítrofes de outra UF."""
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        municipio = _resolver_cidade(cidade, uf)
+        semanas_ok = _validar_semanas_pedidas(semanas)
+        tanque = _numero_positivo("litros_tanque", litros_tanque, 1000)
+        consumo = _numero_positivo(
+            "consumo_km_por_unidade", consumo_km_por_unidade, 100
+        )
+        deslocamento = (
+            _numero_positivo(
+                "deslocamento_ida_volta_km", deslocamento_ida_volta_km, 2000
+            )
+            if deslocamento_ida_volta_km is not None
+            else None
+        )
+        vizinhos = vizinhos_outra_uf(municipio.codigo_ibge)
+        vizinhos_dict = [
+            {
+                "municipio": vizinho.nome,
+                "uf": vizinho.uf,
+                "codigo_ibge": vizinho.codigo_ibge,
+            }
+            for vizinho in vizinhos
+        ]
+        if cidade_vizinha:
+            escolhida = _resolver_cidade(cidade_vizinha, uf_vizinha)
+            if escolhida.codigo_ibge not in {
+                vizinho.codigo_ibge for vizinho in vizinhos
+            }:
+                raise _ErroConsulta(
+                    f"{escolhida.nome}/{escolhida.uf} não é município "
+                    f"limítrofe de {municipio.nome}/{municipio.uf} em outra "
+                    "UF pela malha do IBGE usada aqui. Vizinhos de outra "
+                    "UF: "
+                    + (
+                        ", ".join(
+                            f"{item['municipio']}/{item['uf']}"
+                            for item in vizinhos_dict
+                        )
+                        or "nenhum"
+                    )
+                    + ".",
+                    vizinhos_outra_uf=vizinhos_dict,
+                )
+            vizinhos = [escolhida]
+        if not vizinhos:
+            raise _ErroConsulta(
+                f"{municipio.nome}/{municipio.uf} não tem município "
+                "limítrofe em outra UF pela malha do IBGE usada aqui; "
+                "não há fronteira de UF para comparar.",
+                vizinhos_outra_uf=[],
+            )
+        semana_pedida = _resolver_semana(base, semana)
+        semana_usada, linhas_cidade = _linhas(
+            base, produto=codigo, semana=semana_pedida,
+            codigo_ibge=municipio.codigo_ibge,
+        )
+        lado_a = _resumo_lado_fronteira(municipio, linhas_cidade)
+        pares: list[dict[str, Any]] = []
+        sem_dado: list[dict[str, Any]] = []
+        falhas_parciais: list[str] = []
+        alertas: list[str] = _alertas_amostra(len(linhas_cidade))
+        todas_linhas = list(linhas_cidade)
+        for vizinho in vizinhos:
+            linhas_vizinho = _linhas_semana(
+                base, produto=codigo, semana=semana_usada,
+                codigo_ibge=vizinho.codigo_ibge,
+            )
+            if not linhas_vizinho:
+                sem_dado.append(
+                    {
+                        "municipio": vizinho.nome,
+                        "uf": vizinho.uf,
+                        "codigo_ibge": vizinho.codigo_ibge,
+                        "motivo": (
+                            "Sem preço deste produto na semana "
+                            "consultada: a cidade não está na amostra da "
+                            "ANP para ele; nada foi estimado."
+                        ),
+                    }
+                )
+                falhas_parciais.append(
+                    f"{vizinho.nome}/{vizinho.uf}: sem dado na semana "
+                    "consultada."
+                )
+                continue
+            todas_linhas.extend(linhas_vizinho)
+            lado_b = _resumo_lado_fronteira(vizinho, linhas_vizinho)
+            if lado_b["amostra_pequena"]:
+                alertas.append(
+                    f"Amostra pequena em {vizinho.nome}/{vizinho.uf} "
+                    f"({lado_b['amostra_postos']} posto(s)); a diferença "
+                    "é indicativa."
+                )
+            diferenca_mediana = _diferenca(lado_b["mediana"], lado_a["mediana"])
+            if lado_b["mediana"] < lado_a["mediana"]:
+                mais_barato = "vizinha"
+            elif lado_b["mediana"] > lado_a["mediana"]:
+                mais_barato = "cidade"
+            else:
+                mais_barato = "empate"
+            # Série: semanas armazenadas até a consultada em que os dois
+            # lados têm dado, nas últimas semanas pedidas.
+            serie: list[dict[str, Any]] = []
+            semanas_base = [
+                item for item in base.semanas() if item <= semana_usada
+            ][-semanas_ok:]
+            for semana_serie in semanas_base:
+                linhas_a = _linhas_semana(
+                    base, produto=codigo, semana=semana_serie,
+                    codigo_ibge=municipio.codigo_ibge,
+                )
+                linhas_b = _linhas_semana(
+                    base, produto=codigo, semana=semana_serie,
+                    codigo_ibge=vizinho.codigo_ibge,
+                )
+                if not linhas_a or not linhas_b:
+                    continue
+                mediana_a = round(
+                    statistics.median([linha["preco"] for linha in linhas_a]), 3
+                )
+                mediana_b = round(
+                    statistics.median([linha["preco"] for linha in linhas_b]), 3
+                )
+                serie.append(
+                    {
+                        "semana_referencia": semana_serie,
+                        "mediana_cidade": mediana_a,
+                        "amostra_cidade": len(linhas_a),
+                        "mediana_vizinha": mediana_b,
+                        "amostra_vizinha": len(linhas_b),
+                        "diferenca_mediana_vizinha_menos_cidade": _diferenca(
+                            mediana_b, mediana_a
+                        ),
+                    }
+                )
+            sinais = [
+                (
+                    "vizinha"
+                    if ponto["mediana_vizinha"] < ponto["mediana_cidade"]
+                    else "cidade"
+                    if ponto["mediana_vizinha"] > ponto["mediana_cidade"]
+                    else "empate"
+                )
+                for ponto in serie
+            ]
+            persistencia = {
+                "semanas_comparadas": len(serie),
+                "semanas_vizinha_mais_barata": sinais.count("vizinha"),
+                "semanas_cidade_mais_barata": sinais.count("cidade"),
+                "semanas_empate": sinais.count("empate"),
+                "mesmo_lado_mais_barato_que_atual": (
+                    sinais.count(mais_barato) if mais_barato != "empate" else None
+                ),
+            }
+            diferenca_abs = abs(lado_b["mediana"] - lado_a["mediana"])
+            preco_barato = min(lado_a["mediana"], lado_b["mediana"])
+            if codigo == "glp_p13":
+                economia: dict[str, Any] | None = None
+                motivo_economia: str | None = (
+                    "GLP é vendido por botijão e costuma ser entregue em "
+                    "casa; a diferença por botijão está em "
+                    "diferenca_mediana, sem conta de tanque ou "
+                    "deslocamento."
+                )
+            else:
+                economia_bruta = round(diferenca_abs * tanque, 2)
+                economia = {
+                    "diferenca_por_unidade_rs": round(diferenca_abs, 3),
+                    "economia_bruta_por_tanque_rs": economia_bruta,
+                    "premissas": {
+                        "litros_tanque": tanque,
+                        "consumo_km_por_unidade": consumo,
+                        "deslocamento_ida_volta_km": deslocamento,
+                        "origem": (
+                            "tanque e consumo informados ou padrões "
+                            "declarados (40 litros, 12 km por unidade); "
+                            "deslocamento só entra quando informado, "
+                            "nunca calculado, pois a fonte não traz "
+                            "coordenadas"
+                        ),
+                    },
+                    "aviso": (
+                        "Conta descritiva entre medianas da amostra, sem "
+                        "tempo, trânsito ou desgaste; não indica onde "
+                        "abastecer."
+                    ),
+                }
+                if deslocamento is not None:
+                    custo_deslocamento = round(
+                        deslocamento / consumo * preco_barato, 2
+                    )
+                    economia["custo_do_deslocamento_rs"] = custo_deslocamento
+                    economia["economia_liquida_por_tanque_rs"] = round(
+                        economia_bruta - custo_deslocamento, 2
+                    )
+                else:
+                    economia["distancia_de_equilibrio_km"] = (
+                        round(economia_bruta / (preco_barato / consumo), 2)
+                        if preco_barato
+                        else None
+                    )
+                motivo_economia = None
+            par: dict[str, Any] = {
+                "cidade": lado_a,
+                "vizinha": lado_b,
+                "diferenca_mediana_vizinha_menos_cidade": diferenca_mediana,
+                "diferenca_minimo_vizinha_menos_cidade": _diferenca(
+                    lado_b["minimo"], lado_a["minimo"]
+                ),
+                "lado_mais_barato_mediana": mais_barato,
+                "serie_semanal": serie,
+                "persistencia": persistencia,
+                "economia_por_tanque": economia,
+            }
+            if motivo_economia:
+                par["motivo_sem_economia"] = motivo_economia
+            pares.append(par)
+        if not pares:
+            raise _ErroConsulta(
+                "Nenhuma cidade vizinha de outra UF tem preço deste "
+                "produto na semana consultada; nada foi estimado. Veja "
+                "vizinhos_sem_dado.",
+                semana_referencia=semana_usada,
+                vizinhos_sem_dado=sem_dado,
+                vizinhos_outra_uf=vizinhos_dict,
+            )
+        cruzamentos = {}
+        for par in pares:
+            for lado in (par["cidade"], par["vizinha"]):
+                posto = lado["posto_mais_barato"]
+                cruzamentos[posto["cnpj"]] = posto["cruzamento_sugerido"]
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": {
+                "tipo": "municipio",
+                "municipio": municipio.nome,
+                "uf": municipio.uf,
+                "codigo_ibge": municipio.codigo_ibge,
+            },
+            "semana_referencia": semana_usada,
+            "semanas_pedidas": semanas_ok,
+            "vizinhos_outra_uf": vizinhos_dict,
+            "pares": pares,
+            "vizinhos_sem_dado": sem_dado,
+            "falhas_parciais": falhas_parciais,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "observacao": (
+                "Diferença entre medianas da amostra semanal da ANP dos "
+                "dois lados da divisa. Diferença de preço, por si só, não "
+                "mostra a causa do padrão."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[linha["data_coleta"] for linha in todas_linhas],
+                amostra=len(todas_linhas),
+                metodo=METODO_FRONTEIRA,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
 
 def cobertura_e_metodologia(
     produto: str | None = None,

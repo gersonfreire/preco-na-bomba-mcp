@@ -31,7 +31,8 @@ Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, botijão, histórico e variação, comparação entre cidades,
 rankings de capitais e UFs, dispersão local, bandeira branca contra
 bandeiradas, cesta mensal da casa, se vale a pena desviar até o posto mais
-barato, dossiê do posto, raio-X da cidade e a comparação governo × bomba com
+barato, alinhamento de preços da cidade, fronteira de preço entre UFs
+vizinhas, dossiê do posto, raio-X da cidade e a comparação governo × bomba com
 recusa quando não comparável.
 
 Como usar:
@@ -71,6 +72,13 @@ Como usar:
   declarada, só na conta de combustível (tempo, trânsito e desgaste
   fora), sempre com números e premissas. GLP fica fora, com recusa
   explicada: botijão costuma ser entregue em casa.
+- Alinhamento e fronteira: alinhamento_de_precos_cidade mostra quantos
+  postos praticam o preço mais comum na cidade, com série semanal e
+  comparação com cidades da mesma UF na amostra — padrão descritivo, sem
+  atribuir causa. fronteira_de_preco compara a cidade com municípios
+  limítrofes de outra UF (malha do IBGE): diferença de medianas,
+  persistência na série e economia por tanque com deslocamento sempre
+  informado, nunca calculado.
 - Vigia local: criar_vigia guarda um limite de preço por produto e cidade
   ou UF num arquivo desta máquina (fora da base; apagar o arquivo apaga
   tudo), listar_vigias e apagar_vigia gerenciam, e conferir_vigias compara
@@ -697,6 +705,66 @@ def vale_a_pena_desviar(
         limite=limite,
         semana=semana,
         trecho_endereco=trecho_endereco,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="alinhamento_de_precos_cidade",
+    description=(
+        "Concentração dos preços numa cidade: percentual de postos no preço mais "
+        "comum, dispersão, série semanal e comparação com cidades da mesma UF na "
+        "amostra. Padrão descritivo, sem atribuir causa. Use para 'os preços estão "
+        "todos iguais em Goiânia?'. Exemplo: alinhamento da gasolina em Vitória, ES. "
+        "Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("alinhamento_de_precos_cidade")
+def alinhamento_de_precos_cidade(
+    cidade: str,
+    produto: str | None = None,
+    uf: str | None = None,
+    semanas: int = 8,
+    semana: str | None = None,
+    cidades_comparacao: list[str] | None = None,
+) -> dict[str, Any]:
+    return consultas.alinhamento_de_precos_cidade(
+        cidade, produto=produto, uf=uf, semanas=semanas, semana=semana,
+        cidades_comparacao=cidades_comparacao, caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="fronteira_de_preco",
+    description=(
+        "Compara a cidade com municípios limítrofes de outra UF: diferença de "
+        "medianas, persistência na série semanal, posto mais barato de cada lado e "
+        "economia por tanque com deslocamento informado. Sem atribuir causa. Use "
+        "para 'a gasolina muda ao cruzar a divisa em Petrolina?'. Exemplo: fronteira "
+        "da gasolina em Petrolina, PE. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("fronteira_de_preco")
+def fronteira_de_preco(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    cidade_vizinha: str | None = None,
+    uf_vizinha: str | None = None,
+    semanas: int = 8,
+    semana: str | None = None,
+    litros_tanque: float = 40,
+    consumo_km_por_unidade: float = 12,
+    deslocamento_ida_volta_km: float | None = None,
+) -> dict[str, Any]:
+    return consultas.fronteira_de_preco(
+        produto, cidade, uf=uf, cidade_vizinha=cidade_vizinha,
+        uf_vizinha=uf_vizinha, semanas=semanas, semana=semana,
+        litros_tanque=litros_tanque,
+        consumo_km_por_unidade=consumo_km_por_unidade,
+        deslocamento_ida_volta_km=deslocamento_ida_volta_km,
         caminho_base=_caminho_base(),
     )
 

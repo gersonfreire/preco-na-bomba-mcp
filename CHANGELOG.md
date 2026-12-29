@@ -4,6 +4,29 @@ Todas as mudanças relevantes deste projeto são registradas aqui, no formato
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões
 seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
+  ferramenta, issue #8): percentual de postos no preço mais comum,
+  preços distintos, dispersão entre mínimo, mediana e máximo, série das
+  últimas semanas armazenadas com lacunas declaradas, comparação com as
+  outras cidades da mesma UF na amostra e alerta descritivo quando 90%
+  ou mais ficam no mesmo preço por três ou mais semanas seguidas. Sem
+  produto informado, responde para todos os produtos da cidade na
+  semana. Padrão descritivo, sem atribuir causa; amostra pequena
+  sinalizada e exportação Markdown/CSV com fonte e parcialidade.
+- Fronteira de preço entre UFs (`fronteira_de_preco`, 23ª ferramenta,
+  issue #9): comparação da cidade com os municípios limítrofes de outra
+  UF — 1.206 pares derivados da malha municipal simplificada do IBGE
+  (segmento de borda compartilhado), guardados em `fronteiras.json` com
+  fonte e método. Diferença de medianas e de mínimos, persistência na
+  série semanal, posto mais barato de cada lado com CNPJ e economia por
+  tanque com deslocamento sempre informado (sem deslocamento, distância
+  de equilíbrio). Vizinha sem dado declarada, nunca estimada; GLP sem
+  conta de tanque. Total na `main`: 23 ferramentas e 3 roteiros.
+
 ## [0.13.0] - 2026-12-28
 
 ### Adicionado
