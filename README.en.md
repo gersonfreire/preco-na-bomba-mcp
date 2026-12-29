@@ -127,6 +127,7 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
 
 ## Where this project is listed
 
+- **Project page:** https://gersonfreire.github.io/ — showcase of the four open-data MCP servers
 - **Official MCP server registry:** `io.github.gersonfreire/preco-na-bomba-mcp` (current published version)
 - **Glama:** grade A in the directory's evaluation — https://glama.ai/mcp/servers/gersonfreire/preco-na-bomba-mcp
 - **LightNow:** https://lightnow.ai/servers/io.github.gersonfreire/preco-na-bomba-mcp
