@@ -4,7 +4,7 @@ Todas as mudanças relevantes deste projeto são registradas aqui, no formato
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões
 seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.14.0] - 2026-12-29
 
 ### Adicionado
 
@@ -25,7 +25,7 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   série semanal, posto mais barato de cada lado com CNPJ e economia por
   tanque com deslocamento sempre informado (sem deslocamento, distância
   de equilíbrio). Vizinha sem dado declarada, nunca estimada; GLP sem
-  conta de tanque. Total na `main`: 23 ferramentas e 3 roteiros.
+  conta de tanque. Total: 23 ferramentas e 3 roteiros.
 
 ## [0.13.0] - 2026-12-28
 
@@ -334,7 +334,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.13.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.14.0
 [0.13.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.13.0
 [0.12.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.12.0
 [0.11.2]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.11.2

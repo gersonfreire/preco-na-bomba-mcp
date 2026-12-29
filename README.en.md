@@ -49,13 +49,17 @@ help.
 
 ## Project status and validation
 
-**Version 0.13.0 (2026-12-28)**: OAuth 2.1 in HTTP mode with an external
-identity provider (roadmap item 17, issue #7), with no charge — local
-stdio stays free and complete, with all twenty-one tools, and whoever
-authenticates over HTTP uses the same twenty-one —, and municipality
-aliases for the old semester files validated end to end against real
-ANP files (issue #6); weekly pipeline, twenty-one tools over stdio, the
-optional protected HTTP mode from roadmap item 3 and the pre-2023
+**Version 0.14.0 (2026-12-29)**: city price alignment
+(`alinhamento_de_precos_cidade`, 22nd tool, roadmap item 18, issue #8)
+and cross-state price border (`fronteira_de_preco`, 23rd tool, item 19,
+issue #9) — how concentrated prices are at the most common price, with a
+weekly series and a same-state comparison, and the city compared with
+bordering municipalities in another state, with persistence and per-tank
+savings; a descriptive pattern only, with no cause attributed. Weekly
+pipeline, twenty-three tools over stdio, the optional protected HTTP
+mode from roadmap item 3, with OAuth 2.1 and an external provider at no
+charge (0.13.0) — local stdio stays free and complete, and whoever
+authenticates over HTTP uses the same twenty-three — and the pre-2023
 semester files in the historical ingestion — including history with
 monthly aggregates, combined tools, the government-versus-pump
 comparison, dedicated comparisons and rankings, Markdown/CSV export, the
@@ -122,7 +126,7 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
   deletes every watch, and no watch data leaves the machine. A crossing
   is reported once, on the transition; a watch with no sample in the
   current week is declared as such, never treated as a crossing.
-- **Alignment and border (on `main`, next version).**
+- **Alignment and border.**
   `alinhamento_de_precos_cidade` measures how many stations in a city
   charge exactly the most common price, with a weekly series and a
   same-state comparison — a descriptive pattern only; equal prices alone
@@ -273,17 +277,17 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-three on `main` (twenty-one in the published 0.13.0;
-`alinhamento_de_precos_cidade` and `fronteira_de_preco` ship in the next
-version) — the six MVP tools, history and combined tools
+Tools: twenty-three — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
 `bandeira_vs_branca`, published in 0.3.0) and the monthly household basket
 (`cesta_mensal`, published in 0.8.0), the detour check
-(`vale_a_pena_desviar`, published in 0.12.0) and the local price watch
+(`vale_a_pena_desviar`, published in 0.12.0), the local price watch
 (`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
-published in 0.9.0) — plus three ready-made prompts.
+published in 0.9.0) and city price alignment and the cross-state price
+border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
+in 0.14.0) — plus three ready-made prompts.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as
@@ -396,7 +400,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 By default it listens only on `127.0.0.1:8000`, with the MCP endpoint at
 `/mcp` and an open `GET /health` route (status, version and whether the
-database is in place — never a path or a credential). All twenty-one tools
+database is in place — never a path or a credential). All twenty-three tools
 answer exactly as over stdio, on the operator's local database.
 
 **Protection.** Outside the local machine (`MCP_HOST` other than
@@ -427,7 +431,7 @@ another way, such as authentication in a proxy or a private network):
   clients can discover the provider on their own. The token `sub`
   separates price watches per person. Validation only: no built-in
   accounts, no login screen and no charging — local stdio stays free and
-  complete, and over HTTP anyone authenticated uses all twenty-one
+  complete, and over HTTP anyone authenticated uses all twenty-three
   tools. Minimal setup:
 
   ```bash

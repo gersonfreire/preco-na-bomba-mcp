@@ -36,9 +36,9 @@ ingestão semestral completa ponta a ponta contra arquivos reais da ANP
 município medidos), visibilidade pública da imagem no GHCR sem
 autenticação e a base oficial de licença para redistribuir a base
 derivada creditando a fonte. Os itens 18 (issue #8,
-`alinhamento_de_precos_cidade`) e 19 (issue #9, `fronteira_de_preco`)
-foram implementados na `main` em 29/12/2026, ainda sem release; a fila
-registrada segue vazia.
+`alinhamento_de_precos_cidade`, 22ª ferramenta) e 19 (issue #9,
+`fronteira_de_preco`, 23ª ferramenta) foram publicados na 0.14.0
+(29/12/2026); a fila registrada segue vazia.
 
 ## Itens, em ordem
 
@@ -298,7 +298,7 @@ registrada segue vazia.
     semanas armazenadas com lacunas declaradas, nenhuma linguagem
     acusatória (teste varre a resposta), exportação Markdown/CSV e testes
     sem internet com cidade concentrada, dispersa e amostra pequena.
-    *(Implementado na `main` em 29/12/2026, ainda sem release:
+    *(Concluído na 0.14.0, 29/12/2026:
     `alinhamento_de_precos_cidade`, 22ª ferramenta.)*
 
 19. **Fronteira de preço entre UFs** (issue #9) — valor 4,
@@ -307,10 +307,10 @@ registrada segue vazia.
     semanal e economia por tanque com deslocamento declarado. Pronto
     quando: pares limítrofes por código IBGE com método declarado,
     amostra de cada lado, vizinha sem dado declarada sem estimativa,
-    exportação Markdown/CSV e testes sem internet. *(Implementado na
-    `main` em 29/12/2026, ainda sem release: `fronteira_de_preco`, 23ª
-    ferramenta; 1.206 pares derivados da malha municipal simplificada do
-    IBGE em `fronteiras.json`.)*
+    exportação Markdown/CSV e testes sem internet. *(Concluído na
+    0.14.0, 29/12/2026: `fronteira_de_preco`, 23ª ferramenta; 1.206
+    pares derivados da malha municipal simplificada do IBGE em
+    `fronteiras.json`.)*
 
 ## Já feito
 
@@ -366,9 +366,8 @@ registrada segue vazia.
   completo, vinte e uma ferramentas —, com os aliases de município dos
   semestrais antigos validados ponta a ponta (issue #6) e badges/seção
   "Onde o projeto aparece" nos READMEs.
-
-- **Na `main`, sem release (29/12/2026)**: itens 18 e 19 concluídos —
+- **0.14.0 (29/12/2026)**: itens 18 e 19 publicados —
   `alinhamento_de_precos_cidade` (issue #8, 22ª ferramenta) e
   `fronteira_de_preco` (issue #9, 23ª ferramenta, pares limítrofes entre
   UFs derivados da malha municipal simplificada do IBGE), com testes sem
-  internet e exportação Markdown/CSV. Publicação na próxima versão.
+  internet e exportação Markdown/CSV. Total: vinte e três ferramentas.

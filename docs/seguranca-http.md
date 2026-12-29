@@ -63,7 +63,7 @@ OAuth, quem apresenta um access token válido do provedor configurado.
   `python -c "import secrets; print(secrets.token_urlsafe(32))"`, e não
   use palavra, nome do projeto ou valor reaproveitado de outro serviço.
 - Não há papéis nem permissões por ferramenta: quem entra pode chamar as
-  vinte e uma ferramentas, inclusive criar e apagar vigias do próprio arquivo
+  vinte e três ferramentas, inclusive criar e apagar vigias do próprio arquivo
   (token nomeado) ou do arquivo compartilhado (token compartilhado,
   caminho secreto ou dispensa). Não há período de sobreposição na
   rotação: trocar um valor e reiniciar invalida o antigo na hora.

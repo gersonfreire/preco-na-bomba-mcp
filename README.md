@@ -50,19 +50,22 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.13.0 (28/12/2026)**: OAuth 2.1 no modo HTTP com provedor de
-identidade externo (item 17 do roadmap, issue #7), sem cobrança — o
-stdio local continua gratuito e completo, com as vinte e uma
-ferramentas, e quem se autentica no HTTP usa as mesmas vinte e uma —, e
-aliases de município dos arquivos semestrais antigos validados ponta a
-ponta contra arquivos reais da ANP (issue #6); pipeline semanal, vinte e
-uma ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
-roadmap e os arquivos semestrais anteriores a 2023 na ingestão
-histórica — incluindo histórico com agregados mensais, combinadas, a
-comparação governo × bomba, as comparações e rankings dedicados, a
-exportação Markdown/CSV, o filtro por bairro, rua ou trecho do endereço
-(`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`), o vigia
-local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
+**Versão 0.14.0 (29/12/2026)**: alinhamento de preços da cidade
+(`alinhamento_de_precos_cidade`, 22ª ferramenta, item 18 do roadmap,
+issue #8) e fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
+ferramenta, item 19, issue #9) — concentração dos preços no preço mais
+comum, com série semanal e comparação com a UF, e a cidade comparada aos
+municípios limítrofes de outra UF, com persistência e economia por
+tanque; padrão descritivo, sem atribuir causa. Pipeline semanal, vinte e
+três ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
+stdio local continua gratuito e completo, e quem se autentica no HTTP
+usa as mesmas vinte e três — e os arquivos semestrais anteriores a 2023
+na ingestão histórica — incluindo histórico com agregados mensais,
+combinadas, a comparação governo × bomba, as comparações e rankings
+dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho
+do endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`),
+o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 `conferir_vigias`) e se vale a pena desviar (`vale_a_pena_desviar`,
 0.12.0) —, imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
@@ -97,11 +100,10 @@ local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e três ferramentas na `main` (vinte e uma na versão publicada
-0.13.0; `alinhamento_de_precos_cidade` e `fronteira_de_preco` entram na
-próxima versão), todas com o bloco `fonte` (semana de referência, datas de coleta, tamanho da
-amostra, método e limitações) e, nas
-respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
+Vinte e três ferramentas, todas com o bloco `fonte` (semana de
+referência, datas de coleta, tamanho da amostra, método e limitações) e,
+nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
+CNPJ:
 
 | Ferramenta | Responde |
 |---|---|
@@ -122,8 +124,8 @@ respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o CNPJ:
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
 | `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas |
-| `alinhamento_de_precos_cidade` | Concentração dos preços da cidade: percentual de postos no preço mais comum, série semanal e comparação com a UF (na `main`, próxima versão) |
-| `fronteira_de_preco` | Cidade × municípios limítrofes de outra UF: diferença de medianas, persistência e economia por tanque (na `main`, próxima versão) |
+| `alinhamento_de_precos_cidade` | Concentração dos preços da cidade: percentual de postos no preço mais comum, série semanal e comparação com a UF |
+| `fronteira_de_preco` | Cidade × municípios limítrofes de outra UF: diferença de medianas, persistência e economia por tanque |
 | `criar_vigia` | Cria uma vigia local de preço por produto e cidade ou UF, com limite e direção |
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
@@ -189,7 +191,7 @@ fora, com recusa explicada: o botijão costuma ser entregue em casa.
 Exemplo: "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em
 Vitória, com o carro fazendo 12 km/l?".
 
-**Alinhamento e fronteira (na `main`, próxima versão):**
+**Alinhamento e fronteira:**
 `alinhamento_de_precos_cidade` mede quantos postos da cidade praticam
 exatamente o preço mais comum, com dispersão, série das últimas semanas
 armazenadas (lacunas declaradas), comparação com as outras cidades da
@@ -447,7 +449,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 Por padrão ele escuta só em `127.0.0.1:8000`, com o endpoint MCP em
 `/mcp` e a rota aberta `GET /health` (status, versão e se a base está no
-lugar — nunca caminho nem credencial). As vinte e uma ferramentas respondem
+lugar — nunca caminho nem credencial). As vinte e três ferramentas respondem
 igual ao stdio, sobre a base local de quem opera.
 
 **Proteção.** Fora da máquina local (`MCP_HOST` diferente de `127.0.0.1`),
@@ -477,7 +479,7 @@ protege de outro jeito, como autenticação num proxy ou rede privada):
   protegido (RFC 9728) para o cliente achar o provedor sozinho. O `sub`
   do token separa as vigias por pessoa. É só validação: sem contas
   próprias, sem tela de login e sem cobrança — o stdio local continua
-  gratuito e completo, e no HTTP quem se autentica usa as vinte e uma
+  gratuito e completo, e no HTTP quem se autentica usa as vinte e três
   ferramentas. Configuração mínima:
 
   ```bash
