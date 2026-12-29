@@ -263,6 +263,7 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
 
 ## Onde o projeto aparece
 
+- **Página dos projetos:** https://gersonfreire.github.io/ — vitrine dos quatro servidores MCP de dados abertos
 - **Registro oficial de servidores MCP:** `io.github.gersonfreire/preco-na-bomba-mcp` (versão atual publicada)
 - **Glama:** nota A na avaliação do diretório — https://glama.ai/mcp/servers/gersonfreire/preco-na-bomba-mcp
 - **LightNow:** https://lightnow.ai/servers/io.github.gersonfreire/preco-na-bomba-mcp
