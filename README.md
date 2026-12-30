@@ -50,17 +50,17 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.14.0 (29/12/2026)**: alinhamento de preços da cidade
-(`alinhamento_de_precos_cidade`, 22ª ferramenta, item 18 do roadmap,
-issue #8) e fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta, item 19, issue #9) — concentração dos preços no preço mais
-comum, com série semanal e comparação com a UF, e a cidade comparada aos
-municípios limítrofes de outra UF, com persistência e economia por
-tanque; padrão descritivo, sem atribuir causa. Pipeline semanal, vinte e
-três ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+**Versão 0.15.0 (29/12/2026)**: cartão semanal compartilhável da cidade
+(`cartao_semanal_cidade`, 24ª ferramenta, item 20 do roadmap, issue
+#10) — texto curto pronto para WhatsApp ou redes sociais, com mediana,
+menor preço pesquisado e revenda com CNPJ, semana, amostra, fonte ANP e
+link do projeto, sem recomendação de posto ou combustível. Da 0.14.0, o
+alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
+ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
+ferramenta). Pipeline semanal, vinte e quatro ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
-usa as mesmas vinte e três — e os arquivos semestrais anteriores a 2023
+usa as mesmas vinte e quatro — e os arquivos semestrais anteriores a 2023
 na ingestão histórica — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho
@@ -100,8 +100,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e quatro ferramentas na `main` (23 publicadas na 0.14.0 e o
-cartão semanal, ainda sem release), todas com o bloco `fonte` (semana de
+Vinte e quatro ferramentas (publicadas na 0.15.0), todas com o bloco
+`fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
 CNPJ:

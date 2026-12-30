@@ -38,8 +38,8 @@ autenticação e a base oficial de licença para redistribuir a base
 derivada creditando a fonte. Os itens 18 (issue #8,
 `alinhamento_de_precos_cidade`, 22ª ferramenta) e 19 (issue #9,
 `fronteira_de_preco`, 23ª ferramenta) foram publicados na 0.14.0
-(29/12/2026); o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
-ferramenta) está implementado na `main`, ainda sem release.
+(29/12/2026) e o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
+ferramenta) foi publicado na 0.15.0 (29/12/2026).
 
 ## Itens, em ordem
 
@@ -320,8 +320,8 @@ ferramenta) está implementado na `main`, ainda sem release.
     de dados reais com limite de tamanho testado, amostra pequena
     declarada no texto, cidade sem dado sem cartão inventado, nenhuma
     recomendação de posto/combustível, exportação Markdown/CSV e testes
-    sem internet. *(Implementado na `main` em 29/12/2026:
-    `cartao_semanal_cidade`, 24ª ferramenta, ainda sem release.)*
+    sem internet. *(Concluído na 0.15.0, 29/12/2026:
+    `cartao_semanal_cidade`, 24ª ferramenta.)*
 
 ## Já feito
 
@@ -382,3 +382,8 @@ ferramenta) está implementado na `main`, ainda sem release.
   `fronteira_de_preco` (issue #9, 23ª ferramenta, pares limítrofes entre
   UFs derivados da malha municipal simplificada do IBGE), com testes sem
   internet e exportação Markdown/CSV. Total: vinte e três ferramentas.
+- **0.15.0 (29/12/2026)**: item 20 publicado —
+  `cartao_semanal_cidade` (issue #10, 24ª ferramenta), cartão semanal
+  compartilhável da cidade com limite de 600 caracteres testado, amostra
+  pequena declarada no texto e nenhuma recomendação de posto ou
+  combustível. Total: vinte e quatro ferramentas.

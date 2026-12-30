@@ -49,17 +49,17 @@ help.
 
 ## Project status and validation
 
-**Version 0.14.0 (2026-12-29)**: city price alignment
-(`alinhamento_de_precos_cidade`, 22nd tool, roadmap item 18, issue #8)
-and cross-state price border (`fronteira_de_preco`, 23rd tool, item 19,
-issue #9) — how concentrated prices are at the most common price, with a
-weekly series and a same-state comparison, and the city compared with
-bordering municipalities in another state, with persistence and per-tank
-savings; a descriptive pattern only, with no cause attributed. Weekly
-pipeline, twenty-three tools over stdio, the optional protected HTTP
+**Version 0.15.0 (2026-12-29)**: weekly shareable city card
+(`cartao_semanal_cidade`, 24th tool, roadmap item 20, issue #10) — a
+short text ready for WhatsApp or social media, with the median, the
+cheapest surveyed price and retailer with CNPJ, week, sample size, ANP
+source and the project link, with no station or fuel recommendation.
+From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
+tool) and the cross-state price border (`fronteira_de_preco`, 23rd
+tool). Weekly pipeline, twenty-four tools over stdio, the optional protected HTTP
 mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
-authenticates over HTTP uses the same twenty-three — and the pre-2023
+authenticates over HTTP uses the same twenty-four — and the pre-2023
 semester files in the historical ingestion — including history with
 monthly aggregates, combined tools, the government-versus-pump
 comparison, dedicated comparisons and rankings, Markdown/CSV export, the
@@ -277,8 +277,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-four on `main` (twenty-three published in 0.14.0 plus the
-weekly shareable card, not yet released) — the six MVP tools, history and combined tools
+Tools: twenty-four (published in 0.15.0) — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
@@ -289,7 +288,7 @@ weekly shareable card, not yet released) — the six MVP tools, history and comb
 published in 0.9.0) and city price alignment and the cross-state price
 border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
 in 0.14.0) and the weekly shareable city card
-(`cartao_semanal_cidade`, on `main`, not yet released) — plus three
+(`cartao_semanal_cidade`, published in 0.15.0) — plus three
 ready-made prompts. The card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
 city/state, collection week, median, cheapest surveyed price and retailer
