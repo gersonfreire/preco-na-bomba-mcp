@@ -819,12 +819,14 @@ def _montar_cartao(
     revenda: str,
     cnpj: str,
     amostra: int,
+    variacao: dict[str, Any] | None = None,
 ) -> str:
     """Texto curto pronto para WhatsApp/redes, sempre dentro do limite.
 
     O nome da revenda é o único campo cortado para caber; mediana, mínimo,
-    CNPJ, semana, amostra e fonte nunca saem do cartão. Sem linguagem de
-    recomendação: é o retrato da semana entre os pesquisados.
+    variação pareada, CNPJ, semana, amostra e fonte nunca saem do cartão.
+    Sem linguagem de recomendação: é o retrato da semana entre os
+    pesquisados.
     """
     dia = date.fromisoformat(semana).strftime("%d/%m/%Y")
     sufixo = _SUFIXO_UNIDADE_CARTAO[produto]
@@ -834,6 +836,20 @@ def _montar_cartao(
         f"⛽ {rotulo} em {municipio}/{uf} — semana de {dia}",
         f"Mediana: {_fmt_preco_cartao(mediana)}{sufixo}",
     ]
+    if variacao and variacao.get("disponivel"):
+        dia_anterior = date.fromisoformat(
+            variacao["semana_comparada"]
+        ).strftime("%d/%m/%Y")
+        linhas_fixas.append(
+            "Variação pareada: "
+            f"{_fmt_pct_cartao(variacao['diferenca_pct'])} contra a semana "
+            f"de {dia_anterior} ({variacao['amostra_pareada']} revenda(s) "
+            "nas duas semanas)."
+        )
+    elif variacao is not None:
+        linhas_fixas.append(
+            "Variação pareada: sem semana anterior comparável na base."
+        )
     amostra_texto = (
         f"Amostra: {amostra} {posto_rotulo}(s) pesquisado(s) pela ANP."
     )
@@ -868,6 +884,89 @@ def _montar_cartao(
     return cartao
 
 
+def _variacao_pareada_cartao(
+    base: _Base,
+    *,
+    codigo: str,
+    codigo_ibge: str,
+    semana_usada: str,
+    linhas: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Variação pareada da mediana da cidade contra a semana anterior guardada.
+
+    Só revendas presentes nas duas semanas (pareado por CNPJ), mediana de
+    cada semana sobre esse mesmo conjunto — a mudança de composição da
+    amostra não vira variação de preço. Sem semana anterior ou sem revenda
+    em comum, devolve ``disponivel: False`` com o motivo, sem estimar nada.
+    É o mesmo número que o painel visual mostra: uma conta só, na resposta
+    textual da ferramenta.
+    """
+    metodo = (
+        "Mediana pareada: só revendas presentes nas duas semanas (por "
+        "CNPJ), mediana de cada semana sobre esse mesmo conjunto, sem peso "
+        "por volume vendido."
+    )
+    anteriores = [
+        registro[0]
+        for registro in base.conexao.execute(
+            "SELECT DISTINCT semana FROM precos WHERE produto = ? AND "
+            "codigo_ibge = ? AND semana < ? ORDER BY semana",
+            (codigo, codigo_ibge, semana_usada),
+        )
+    ]
+    if not anteriores:
+        return {
+            "disponivel": False,
+            "motivo": (
+                "A base ainda não guarda uma semana anterior deste produto "
+                "nesta cidade para comparar."
+            ),
+            "metodo": metodo,
+        }
+    semana_anterior = anteriores[-1]
+    _, linhas_anteriores = _linhas(
+        base, produto=codigo, semana=semana_anterior, codigo_ibge=codigo_ibge
+    )
+    atual = {linha["cnpj"]: linha["preco"] for linha in linhas}
+    anterior = {linha["cnpj"]: linha["preco"] for linha in linhas_anteriores}
+    comuns = sorted(set(atual) & set(anterior))
+    if not comuns:
+        return {
+            "disponivel": False,
+            "semana_comparada": semana_anterior,
+            "motivo": (
+                "Nenhuma revenda pesquisada aparece nas duas semanas "
+                f"({semana_anterior} e {semana_usada}); sem revenda em comum "
+                "não há variação pareada, e nada é estimado."
+            ),
+            "metodo": metodo,
+        }
+    mediana_atual = round(statistics.median([atual[c] for c in comuns]), 3)
+    mediana_anterior = round(
+        statistics.median([anterior[c] for c in comuns]), 3
+    )
+    diferenca = mediana_atual - mediana_anterior
+    return {
+        "disponivel": True,
+        "semana_comparada": semana_anterior,
+        "intervalo_dias": (
+            date.fromisoformat(semana_usada)
+            - date.fromisoformat(semana_anterior)
+        ).days,
+        "amostra_pareada": len(comuns),
+        "amostra_pequena_pareada": len(comuns) < AMOSTRA_PEQUENA,
+        "mediana_anterior_pareada": mediana_anterior,
+        "mediana_atual_pareada": mediana_atual,
+        "diferenca_rs": round(diferenca, 3),
+        "diferenca_pct": round(100 * diferenca / mediana_anterior, 2),
+        "direcao": (
+            "queda" if diferenca < 0 else "alta" if diferenca > 0
+            else "sem_variacao"
+        ),
+        "metodo": metodo,
+    }
+
+
 def cartao_semanal_cidade(
     produto: str,
     cidade: str,
@@ -881,8 +980,11 @@ def cartao_semanal_cidade(
     Texto pronto para colar no WhatsApp ou numa rede social, com produto,
     cidade/UF, mediana, menor preço pesquisado e revenda com CNPJ, semana
     de coleta, tamanho da amostra e fonte ANP — e o link do projeto no
-    rodapé. Amostra pequena vem declarada dentro do próprio cartão; cidade
-    fora da amostra não gera cartão, devolve o erro explicativo de sempre.
+    rodapé. A resposta traz também ``variacao_pareada`` (mediana pareada por
+    CNPJ contra a semana anterior guardada, ou o motivo da indisponibilidade),
+    que entra no cartão e no painel visual com o mesmo número. Amostra
+    pequena vem declarada dentro do próprio cartão; cidade fora da amostra
+    não gera cartão, devolve o erro explicativo de sempre.
     """
 
     def consultar(base: _Base) -> dict[str, Any]:
@@ -894,6 +996,13 @@ def cartao_semanal_cidade(
         )
         estatisticas = _estatisticas(linhas)
         mais_barata = min(linhas, key=lambda linha: (linha["preco"], linha["revenda"]))
+        variacao = _variacao_pareada_cartao(
+            base,
+            codigo=codigo,
+            codigo_ibge=codigo_ibge,
+            semana_usada=semana_usada,
+            linhas=linhas,
+        )
         cartao = _montar_cartao(
             produto=codigo,
             municipio=recorte["municipio"],
@@ -904,6 +1013,7 @@ def cartao_semanal_cidade(
             revenda=mais_barata["revenda"],
             cnpj=mais_barata["cnpj"],
             amostra=len(linhas),
+            variacao=variacao,
         )
         resposta: dict[str, Any] = {
             "produto": _produto_dict(codigo),
@@ -915,6 +1025,7 @@ def cartao_semanal_cidade(
             "maximo": estatisticas["maximo"],
             "amostra_postos": len(linhas),
             "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+            "variacao_pareada": variacao,
             "posto_mais_barato": _posto_dict(mais_barata, 1),
             "cartao_compartilhavel": cartao,
             "caracteres_cartao": len(cartao),
@@ -927,6 +1038,12 @@ def cartao_semanal_cidade(
             "fonte": _fonte(semana_usada, linhas),
         }
         alertas = _alertas_amostra(len(linhas))
+        if variacao.get("disponivel") and variacao["intervalo_dias"] != 7:
+            alertas.append(
+                "A semana anterior guardada está a "
+                f"{variacao['intervalo_dias']} dias, não a 7; a variação "
+                "pareada cobre esse intervalo."
+            )
         if alertas:
             resposta["alertas"] = alertas
         return resposta

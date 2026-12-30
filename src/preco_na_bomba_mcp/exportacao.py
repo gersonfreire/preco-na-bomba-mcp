@@ -384,6 +384,11 @@ def _secoes_e_motivos(
             sempre=True,
         )
         secao(
+            "Variação pareada",
+            [resposta["variacao_pareada"]]
+            if resposta.get("variacao_pareada") else [],
+        )
+        secao(
             "Cartão compartilhável",
             [{"cartao": resposta.get("cartao_compartilhavel")}],
             sempre=True,

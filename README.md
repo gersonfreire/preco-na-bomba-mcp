@@ -72,6 +72,12 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 `conferir_vigias`) e se vale a pena desviar (`vale_a_pena_desviar`,
 0.12.0) —, imagem Docker no GHCR e bloco `fonte` em toda resposta.
 
+**Não lançado (na `main`, após a 0.16.0):** painel semanal visual
+interativo da cidade (MCP App, item 22 do roadmap, issue #12) para
+`cartao_semanal_cidade` e `onde_caiu_o_preco`, com variação pareada da
+mediana no cartão e na resposta textual. Ainda sem release: a versão
+publicada continua a 0.16.0, com vinte e cinco ferramentas.
+
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
   [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md). O pipeline de
@@ -113,14 +119,14 @@ CNPJ:
 |---|---|
 | `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil; com cidade, filtra por bairro/rua (`trecho_endereco`) |
 | `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ; filtra por bairro/rua (`trecho_endereco`) |
-| `cartao_semanal_cidade` | Cartão curto compartilhável da semana (WhatsApp/redes): mediana, menor preço pesquisado e revenda com CNPJ, amostra e fonte |
+| `cartao_semanal_cidade` | Cartão curto compartilhável da semana (WhatsApp/redes): mediana, menor preço pesquisado e revenda com CNPJ, variação pareada, amostra e fonte; painel visual em clientes MCP Apps (não lançado) |
 | `etanol_ou_gasolina` | Paridade na cidade, regra dos 70% como referência e economia por tanque |
 | `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
 | `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
 | `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
 | `historico_preco` | Série semanal recente ou mensal longa (agregados), com variação período a período |
 | `variacao_semana` | Maiores altas e quedas da semana por cidade, UF ou capital, com comparação pareada |
-| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP |
+| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP; painel visual em clientes MCP Apps (não lançado) |
 | `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
 | `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
 | `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
@@ -166,7 +172,35 @@ Amostra pequena vem declarada dentro do próprio cartão, e cidade fora da
 amostra não gera cartão — recebe a explicação de sempre, sem preço
 inventado. É o retrato da semana entre os pesquisados, sem recomendação
 de posto nem de combustível. Exemplo: "Manda o cartão da gasolina em
-Vitória para eu compartilhar".
+Vitória para eu compartilhar". A resposta traz também
+`variacao_pareada`: a mediana pareada por CNPJ contra a semana anterior
+guardada (só revendas presentes nas duas semanas), que entra no cartão
+textual; sem semana anterior ou sem revenda em comum, a indisponibilidade
+vem declarada com o motivo, sem estimativa.
+
+**Painel visual interativo (MCP App, não lançado):** em clientes com
+suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`),
+`cartao_semanal_cidade` e `onde_caiu_o_preco` declaram
+`_meta.ui.resourceUri` para o recurso
+`ui://preco-na-bomba/cartao-semanal.html`
+(`text/html;profile=mcp-app`, documento único e autossuficiente, sem
+recurso externo). O painel mostra, dentro da conversa, seletores de
+produto e cidade/UF, mediana, menor preço pesquisado com revenda e CNPJ,
+variação pareada com palavra e sinal (queda/alta, nunca só por cor),
+tamanho da amostra, semana e datas de coleta e fonte ANP, alerta de
+amostra pequena, estado vazio honesto para cidade fora da amostra (sem
+preço estimado) e botão de copiar o cartão textual exatamente como veio
+— produto, cidade, semana, amostra, fonte e links. Os seletores chamam
+as próprias ferramentas pelo cliente (`tools/call`) e o painel lê os
+mesmos campos da resposta textual (`structuredContent`), sem cálculo
+paralelo. Acessibilidade: rótulos nos campos, navegação por teclado,
+foco visível, contraste nos temas claro e escuro e aviso para leitores
+de tela. Sem suporte ao painel, nada muda: a resposta textual continua
+completa. Limite honesto: o painel foi testado sem internet (registro do
+recurso e das ferramentas, documento e renderização sobre base
+sintética com queda, alta, amostra pequena e cidade fora da amostra),
+mas **ainda não foi testado num cliente MCP Apps real**; nenhum cliente
+é declarado como testado para o painel.
 
 **Onde caiu o preço:** `onde_caiu_o_preco` lista as maiores quedas e altas da semana por cidade e por
 revenda, só com revendas presentes nas duas semanas comparadas
@@ -308,6 +342,10 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   em segundo plano nem envia aviso por conta própria.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
+- **Painel visual depende do cliente (não lançado).** O painel MCP App só
+  aparece em clientes com suporte à extensão; nos demais, a resposta
+  textual é completa. O painel ainda não foi testado num cliente MCP Apps
+  real — só o registro, o documento e a renderização sobre base sintética.
 
 ## Onde o projeto aparece
 

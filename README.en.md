@@ -70,6 +70,12 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
 (`vale_a_pena_desviar`, 0.12.0) —, a Docker image on GHCR and a `fonte`
 (source) block in every answer.
 
+**Unreleased (on `main`, after 0.16.0):** interactive visual weekly city
+panel (MCP App, roadmap item 22, issue #12) for `cartao_semanal_cidade`
+and `onde_caiu_o_preco`, with the paired median change in the card and in
+the textual answer. No release yet: the published version remains
+0.16.0, with twenty-five tools.
+
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
   [docs/validacao-fonte-anp.md](docs/validacao-fonte-anp.md) (in Portuguese).
@@ -138,6 +144,11 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
   per-tank savings with the detour always supplied, never computed.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
+- **Visual panel depends on the client (unreleased).** The MCP App panel
+  only appears in clients that support the extension; elsewhere the
+  textual answer is complete. The panel has not yet been tested in a real
+  MCP Apps client — only its registration, document and rendering over a
+  synthetic database.
 
 ## Where this project is listed
 
@@ -298,7 +309,35 @@ with CNPJ, sample size, ANP source and the project link in the footer.
 A small sample is declared inside the card itself, and a city outside the
 sample gets no card — only the usual explanation, with no invented price.
 It is the week's picture among surveyed stations, with no station or fuel
-recommendation.
+recommendation. The answer also carries `variacao_pareada`: the median
+paired by CNPJ against the previous stored week (only retailers present
+in both weeks), included in the textual card; with no previous week or no
+retailer in common, the unavailability is declared with its reason, with
+no estimate.
+
+**Interactive visual panel (MCP App, unreleased):** in clients that
+support the MCP Apps extension (`io.modelcontextprotocol/ui`),
+`cartao_semanal_cidade` and `onde_caiu_o_preco` declare
+`_meta.ui.resourceUri` pointing to the
+`ui://preco-na-bomba/cartao-semanal.html` resource
+(`text/html;profile=mcp-app`, a single self-contained document with no
+external resources). The panel shows, inside the conversation, product
+and city/state selectors, the median, the cheapest surveyed price with
+retailer and CNPJ, the paired change with word and sign (fall/rise,
+never colour alone), sample size, collection week and dates and the ANP
+source, a small-sample warning, an honest empty state for a city outside
+the sample (no estimated price) and a button that copies the textual
+card exactly as returned — product, city, week, sample, source and
+links. The selectors call the server's own tools through the client
+(`tools/call`) and the panel reads the same fields as the textual answer
+(`structuredContent`), with no parallel calculation. Accessibility:
+labelled fields, keyboard navigation, visible focus, contrast in light
+and dark themes and screen-reader announcements. Without panel support
+nothing changes: the textual answer stays complete. Honest limit: the
+panel was tested offline (tool and resource registration, the document
+and rendering over a synthetic database with a fall, a rise, a small
+sample and a city outside the sample), but it has **not yet been tested
+in a real MCP Apps client**; no client is declared tested for the panel.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as

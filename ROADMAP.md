@@ -41,7 +41,9 @@ derivada creditando a fonte. Os itens 18 (issue #8,
 (29/12/2026) e o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
 ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
 #11, `onde_caiu_o_preco`, 25ª ferramenta) foi publicado na 0.16.0
-(29/12/2026).
+(29/12/2026). O item 22 (issue #12, painel visual MCP App) está
+implementado na `main` aguardando release — a versão publicada continua
+a 0.16.0.
 
 ## Itens, em ordem
 
@@ -335,6 +337,26 @@ ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
     internet. *(Concluído na 0.16.0, 29/12/2026:
     `onde_caiu_o_preco`, 25ª ferramenta, e o roteiro "Onde caiu o preço
     esta semana".)*
+
+22. **Cartão semanal visual interativo da cidade (MCP App)** (issue #12) —
+    valor 5, complexidade 4, adoção. Painel visual para
+    `cartao_semanal_cidade` e `onde_caiu_o_preco` no padrão da extensão
+    MCP Apps (`io.modelcontextprotocol/ui`): `_meta.ui.resourceUri` nas
+    duas ferramentas e recurso `ui://preco-na-bomba/cartao-semanal.html`
+    (`text/html;profile=mcp-app`, documento único, sem recurso externo),
+    seletores de produto e cidade/UF chamando as próprias ferramentas,
+    mediana, menor preço pesquisado, variação pareada (mediana pareada por
+    CNPJ, também na resposta textual e no cartão copiável), amostra,
+    semana de coleta, fonte ANP, alerta de amostra pequena, estado vazio
+    honesto fora da amostra e botão de copiar o cartão textual. Pronto
+    quando: mesmos números da resposta textual sem cálculo paralelo,
+    acessibilidade (rótulos, teclado, foco, contraste, queda/alta com
+    palavra e sinal), fallback textual completo sem suporte ao painel,
+    nenhuma recomendação e testes sem internet com queda, alta, amostra
+    pequena e cidade fora da amostra. *(Implementado na `main` em
+    30/12/2026, aguardando release; testado sem internet, ainda não num
+    cliente MCP Apps real — nenhum cliente declarado como testado para o
+    painel. A issue fecha após a release.)*
 
 ## Já feito
 

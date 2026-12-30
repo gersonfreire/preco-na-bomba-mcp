@@ -6,6 +6,37 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Painel semanal visual interativo da cidade (MCP App, issue #12, item 22
+  do roadmap): `cartao_semanal_cidade` e `onde_caiu_o_preco` declaram
+  `_meta.ui.resourceUri` para o recurso
+  `ui://preco-na-bomba/cartao-semanal.html`
+  (`text/html;profile=mcp-app`, documento único e autossuficiente, sem
+  recurso externo), no padrão da extensão MCP Apps
+  (`io.modelcontextprotocol/ui`). Em cliente com suporte, o painel mostra
+  na conversa seletores de produto e cidade/UF (que chamam as próprias
+  ferramentas via `tools/call`), mediana, menor preço pesquisado com
+  revenda e CNPJ, variação pareada com palavra e sinal, tamanho da
+  amostra, semana e datas de coleta, fonte ANP, alerta de amostra
+  pequena, estado vazio honesto para cidade fora da amostra (sem preço
+  estimado) e botão de copiar o cartão textual exatamente como veio, com
+  produto, cidade, semana, amostra, fonte e links. Acessibilidade:
+  rótulos, teclado, foco visível, contraste claro/escuro e aviso para
+  leitores de tela; queda/alta nunca só por cor. O painel lê os mesmos
+  campos da resposta textual (`structuredContent`), sem cálculo paralelo,
+  e sem suporte ao painel a resposta textual continua completa. Limite
+  honesto: testado sem internet (registro, documento e renderização sobre
+  base sintética com queda, alta, amostra pequena e cidade fora da
+  amostra), ainda não num cliente MCP Apps real. Sem release ainda: a
+  versão publicada continua a 0.16.0, com 25 ferramentas e 4 roteiros.
+- Variação pareada no cartão semanal: `cartao_semanal_cidade` passa a
+  devolver `variacao_pareada` (mediana pareada por CNPJ contra a semana
+  anterior guardada, só revendas nas duas semanas, com amostra pareada,
+  intervalo e direção; indisponibilidade declarada com motivo, sem
+  estimativa) e a linha entra no cartão compartilhável dentro do limite
+  de 600 caracteres. Exportação Markdown/CSV ganha a seção da variação.
+
 ## [0.16.0] - 2026-12-29
 
 ### Adicionado

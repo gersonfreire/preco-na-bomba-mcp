@@ -21,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, exportacao, servidor_http, vigias
+from . import consultas, exportacao, painel, servidor_http, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -99,6 +99,13 @@ Como usar:
   amostra e fonte ANP, e o link do projeto no rodapé. Amostra pequena vem
   declarada no próprio cartão; cidade fora da amostra não gera cartão.
   Apresente o texto como veio, sem transformar em recomendação de posto.
+- Painel visual: em clientes com suporte a MCP Apps, cartao_semanal_cidade
+  e onde_caiu_o_preco mostram um painel interativo na conversa (seletores
+  de produto e cidade/UF, mediana, menor preço pesquisado, variação
+  pareada, amostra, semana, fonte ANP e botão de copiar o cartão textual),
+  lendo exatamente os mesmos números da resposta da ferramenta. Sem
+  suporte ao painel, a resposta textual continua completa; apresente-a
+  como sempre, sem prometer o painel.
 - Onde caiu o preço: onde_caiu_o_preco mostra as maiores quedas e altas
   da semana por cidade e por revenda, só com revendas presentes nas duas
   semanas comparadas (pareado por CNPJ), com semanas, amostra e cidade
@@ -307,11 +314,13 @@ def postos_mais_baratos(
     description=(
         "Cartão curto compartilhável da semana na cidade: mediana, menor preço "
         "pesquisado e revenda com CNPJ, amostra e fonte ANP, pronto para "
-        "WhatsApp. Use para 'manda o cartão da gasolina em Vitória para eu "
-        "compartilhar'. Não recomenda posto. Exemplo: cartão da gasolina em "
-        "Vitória, ES. Aceita formato='markdown' ou 'csv'."
+        "WhatsApp, com variação pareada da semana e painel visual em "
+        "clientes MCP Apps. Use para 'manda o cartão da gasolina em Vitória "
+        "para eu compartilhar'. Não recomenda posto. Exemplo: cartão da "
+        "gasolina em Vitória, ES. Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
+    meta=painel.META_FERRAMENTA_PAINEL,
 )
 @_com_formato("cartao_semanal_cidade")
 def cartao_semanal_cidade(
@@ -471,11 +480,13 @@ def variacao_semana(
     description=(
         "Onde o preço mais caiu e subiu na semana: maiores quedas e altas por "
         "cidade e por revenda, só com revendas nas duas semanas, amostra e "
-        "semanas declaradas e cartão compartilhável com fonte ANP. Use para "
-        "'onde caiu a gasolina esta semana?'. Não recomenda posto. Exemplo: "
-        "quedas da gasolina no ES. Aceita formato='markdown' ou 'csv'."
+        "semanas declaradas, cartão compartilhável com fonte ANP e painel "
+        "visual em clientes MCP Apps. Use para 'onde caiu a gasolina esta "
+        "semana?'. Não recomenda posto. Exemplo: quedas da gasolina no ES. "
+        "Aceita formato='markdown' ou 'csv'."
     ),
     annotations=LEITURA,
+    meta=painel.META_FERRAMENTA_PAINEL,
 )
 @_com_formato("onde_caiu_o_preco")
 def onde_caiu_o_preco(
@@ -916,6 +927,28 @@ def conferir_vigias(
         caminho_base=_caminho_base(),
         caminho_vigias=_caminho_vigias(),
     )
+
+
+# ------------------------------------------------- painel visual (MCP App)
+
+
+@mcp.resource(
+    painel.URI_PAINEL,
+    name="cartao_semanal_visual",
+    title="Cartão semanal visual da cidade",
+    description=(
+        "Painel interativo do cartão semanal e de onde caiu o preço "
+        "(MCP Apps): seletores de produto e cidade/UF, mediana, menor "
+        "preço pesquisado, variação pareada, amostra, semana de coleta e "
+        "fonte ANP, com botão de copiar o cartão textual. Lê os mesmos "
+        "números das ferramentas cartao_semanal_cidade e onde_caiu_o_preco; "
+        "sem suporte ao painel, a resposta textual continua completa."
+    ),
+    mime_type=painel.MIME_PAINEL,
+    meta=painel.META_RECURSO_PAINEL,
+)
+def painel_cartao_semanal() -> str:
+    return painel.html_painel(__version__)
 
 
 # ---------------------------------------------------------------- roteiros
