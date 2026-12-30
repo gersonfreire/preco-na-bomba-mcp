@@ -50,22 +50,20 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.15.0 (29/12/2026)**: cartão semanal compartilhável da cidade
-(`cartao_semanal_cidade`, 24ª ferramenta, item 20 do roadmap, issue
-#10) — texto curto pronto para WhatsApp ou redes sociais, com mediana,
-menor preço pesquisado e revenda com CNPJ, semana, amostra, fonte ANP e
-link do projeto, sem recomendação de posto ou combustível. Na `main`,
-ainda sem release: onde caiu o preço esta semana (`onde_caiu_o_preco`,
-25ª ferramenta, item 21 do roadmap, issue #11) — maiores quedas e altas
-da semana por cidade e por revenda, só com revendas presentes nas duas
-semanas comparadas, amostra declarada e cartão compartilhável com fonte
-ANP, sem recomendação. Da 0.14.0, o
+**Versão 0.16.0 (29/12/2026)**: onde caiu o preço esta semana
+(`onde_caiu_o_preco`, 25ª ferramenta, item 21 do roadmap, issue #11) —
+maiores quedas e altas da semana por cidade e por revenda, só com
+revendas presentes nas duas semanas comparadas (pareado por CNPJ),
+amostra declarada, cartão compartilhável com fonte ANP e quarto roteiro
+pronto, sem recomendação de posto ou combustível. Da 0.15.0, o cartão
+semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
+ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, vinte e quatro ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+ferramenta). Pipeline semanal, vinte e cinco ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
 roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
-usa as mesmas vinte e quatro — e os arquivos semestrais anteriores a 2023
+usa as mesmas vinte e cinco — e os arquivos semestrais anteriores a 2023
 na ingestão histórica — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho
@@ -105,7 +103,7 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e quatro ferramentas (publicadas na 0.15.0), todas com o bloco
+Vinte e cinco ferramentas (publicadas na 0.16.0), todas com o bloco
 `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -122,7 +120,7 @@ CNPJ:
 | `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
 | `historico_preco` | Série semanal recente ou mensal longa (agregados), com variação período a período |
 | `variacao_semana` | Maiores altas e quedas da semana por cidade, UF ou capital, com comparação pareada |
-| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP *(na `main`, ainda sem release)* |
+| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP |
 | `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
 | `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
 | `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
@@ -139,8 +137,7 @@ CNPJ:
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
 
-Quatro roteiros prontos acompanham o servidor na `main` (três na versão
-publicada): "Etanol ou gasolina na minha cidade", "Raio-X da minha
+Quatro roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha cidade", "Raio-X da minha
 cidade", "Onde caiu o preço esta semana" e "Investigar um posto pelo
 CNPJ" (este encadeia o cruzamento com o projeto irmão).
 
@@ -171,8 +168,7 @@ inventado. É o retrato da semana entre os pesquisados, sem recomendação
 de posto nem de combustível. Exemplo: "Manda o cartão da gasolina em
 Vitória para eu compartilhar".
 
-**Onde caiu o preço:** `onde_caiu_o_preco` (na `main`, ainda sem
-release) lista as maiores quedas e altas da semana por cidade e por
+**Onde caiu o preço:** `onde_caiu_o_preco` lista as maiores quedas e altas da semana por cidade e por
 revenda, só com revendas presentes nas duas semanas comparadas
 (pareado por CNPJ, para a mudança de composição da amostra não virar
 variação de preço). Cidade só ranqueia com amostra pareada mínima

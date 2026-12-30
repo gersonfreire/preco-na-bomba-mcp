@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.16.0] - 2026-12-29
+
 ### Adicionado
 
 - Onde caiu o preço esta semana (`onde_caiu_o_preco`, 25ª ferramenta,
@@ -15,8 +17,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   pareada pequena contada e cartão compartilhável de até 600 caracteres
   com fonte ANP e link do projeto. Sem recomendação de posto ou
   combustível. Novo roteiro "Onde caiu o preço esta semana" (quarto).
-  Exportação Markdown/CSV com fonte e parcialidade. Total na `main`: 25
-  ferramentas e 4 roteiros, ainda sem release.
+  Exportação Markdown/CSV com fonte e parcialidade. Total: 25
+  ferramentas e 4 roteiros.
 
 ## [0.15.0] - 2026-12-29
 
@@ -363,7 +365,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.15.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.16.0
 [0.15.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.15.0
 [0.14.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.14.0
 [0.13.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.13.0

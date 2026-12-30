@@ -39,9 +39,9 @@ derivada creditando a fonte. Os itens 18 (issue #8,
 `alinhamento_de_precos_cidade`, 22ª ferramenta) e 19 (issue #9,
 `fronteira_de_preco`, 23ª ferramenta) foram publicados na 0.14.0
 (29/12/2026) e o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
-ferramenta) foi publicado na 0.15.0 (29/12/2026). O item 21 (issue
-#11, `onde_caiu_o_preco`, 25ª ferramenta) está implementado na `main`,
-ainda sem release.
+ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
+#11, `onde_caiu_o_preco`, 25ª ferramenta) foi publicado na 0.16.0
+(29/12/2026).
 
 ## Itens, em ordem
 
@@ -332,7 +332,7 @@ ainda sem release.
     fonte ANP. Pronto quando: ranking pareado com amostra mínima de
     cidade declarada e excluídas contadas, cartão dentro do limite
     testado, nenhuma recomendação, exportação Markdown/CSV e testes sem
-    internet. *(Implementado na `main`, ainda sem release:
+    internet. *(Concluído na 0.16.0, 29/12/2026:
     `onde_caiu_o_preco`, 25ª ferramenta, e o roteiro "Onde caiu o preço
     esta semana".)*
 
@@ -400,3 +400,9 @@ ainda sem release.
   compartilhável da cidade com limite de 600 caracteres testado, amostra
   pequena declarada no texto e nenhuma recomendação de posto ou
   combustível. Total: vinte e quatro ferramentas.
+- **0.16.0 (29/12/2026)**: item 21 publicado —
+  `onde_caiu_o_preco` (issue #11, 25ª ferramenta), maiores quedas e
+  altas da semana por cidade e por revenda, pareado por CNPJ, com
+  cartão compartilhável, fonte ANP e quarto roteiro pronto, sem
+  recomendação de posto ou combustível. Total: vinte e cinco
+  ferramentas e quatro roteiros.
