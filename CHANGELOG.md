@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.17.0] - 2026-12-30
+
 ### Adicionado
 
 - Painel semanal visual interativo da cidade (MCP App, issue #12, item 22
@@ -28,8 +30,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   e sem suporte ao painel a resposta textual continua completa. Limite
   honesto: testado sem internet (registro, documento e renderização sobre
   base sintética com queda, alta, amostra pequena e cidade fora da
-  amostra), ainda não num cliente MCP Apps real. Sem release ainda: a
-  versão publicada continua a 0.16.0, com 25 ferramentas e 4 roteiros.
+  amostra), ainda não num cliente MCP Apps real. Total: 25 ferramentas
+  e 4 roteiros.
 - Variação pareada no cartão semanal: `cartao_semanal_cidade` passa a
   devolver `variacao_pareada` (mediana pareada por CNPJ contra a semana
   anterior guardada, só revendas nas duas semanas, com amostra pareada,
@@ -396,7 +398,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.16.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.17.0
 [0.16.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.16.0
 [0.15.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.15.0
 [0.14.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.14.0

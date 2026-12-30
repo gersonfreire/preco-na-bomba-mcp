@@ -41,9 +41,8 @@ derivada creditando a fonte. Os itens 18 (issue #8,
 (29/12/2026) e o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
 ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
 #11, `onde_caiu_o_preco`, 25ª ferramenta) foi publicado na 0.16.0
-(29/12/2026). O item 22 (issue #12, painel visual MCP App) está
-implementado na `main` aguardando release — a versão publicada continua
-a 0.16.0.
+(29/12/2026) e o item 22 (issue #12, painel visual MCP App) foi
+publicado na 0.17.0 (30/12/2026).
 
 ## Itens, em ordem
 
@@ -353,10 +352,9 @@ a 0.16.0.
     acessibilidade (rótulos, teclado, foco, contraste, queda/alta com
     palavra e sinal), fallback textual completo sem suporte ao painel,
     nenhuma recomendação e testes sem internet com queda, alta, amostra
-    pequena e cidade fora da amostra. *(Implementado na `main` em
-    30/12/2026, aguardando release; testado sem internet, ainda não num
-    cliente MCP Apps real — nenhum cliente declarado como testado para o
-    painel. A issue fecha após a release.)*
+    pequena e cidade fora da amostra. *(Concluído na 0.17.0,
+    30/12/2026; testado sem internet, ainda não num cliente MCP Apps
+    real — nenhum cliente declarado como testado para o painel.)*
 
 ## Já feito
 
@@ -428,3 +426,10 @@ a 0.16.0.
   cartão compartilhável, fonte ANP e quarto roteiro pronto, sem
   recomendação de posto ou combustível. Total: vinte e cinco
   ferramentas e quatro roteiros.
+- **0.17.0 (30/12/2026)**: item 22 publicado — painel semanal visual
+  interativo da cidade (MCP App, issue #12) para `cartao_semanal_cidade`
+  e `onde_caiu_o_preco`, com variação pareada da mediana no cartão e na
+  resposta textual, seletores de produto e cidade/UF, amostra, semana de
+  coleta e fonte ANP, sem cálculo paralelo e com fallback textual
+  completo; testado sem internet, ainda não num cliente MCP Apps real.
+  Total: vinte e cinco ferramentas e quatro roteiros.

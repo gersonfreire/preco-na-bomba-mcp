@@ -49,12 +49,16 @@ help.
 
 ## Project status and validation
 
-**Version 0.16.0 (2026-12-29)**: where the price fell this week
-(`onde_caiu_o_preco`, 25th tool, roadmap item 21, issue #11) — the
-week's biggest price falls and rises by city and by retailer, paired by
-CNPJ across the two compared weeks, with the sample declared, a
-shareable card carrying the ANP source and a fourth ready-made prompt,
-with no station or fuel recommendation. From 0.15.0, the weekly
+**Version 0.17.0 (2026-12-30)**: interactive visual weekly city panel
+(MCP App, roadmap item 22, issue #12) for `cartao_semanal_cidade` and
+`onde_caiu_o_preco`, with the paired median change in the card and in
+the textual answer — in clients that support the MCP Apps extension,
+product and city/state selectors, median, cheapest surveyed price,
+paired change, sample, collection week and ANP source inside the
+conversation, with no parallel calculation and the textual answer
+complete without panel support; tested offline, not yet in a real MCP
+Apps client. From 0.16.0, where the price fell this week
+(`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
 tool). Weekly pipeline, twenty-five tools over stdio, the optional protected HTTP
@@ -69,12 +73,6 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
 `listar_vigias`, `apagar_vigia`, `conferir_vigias`) and the detour check
 (`vale_a_pena_desviar`, 0.12.0) —, a Docker image on GHCR and a `fonte`
 (source) block in every answer.
-
-**Unreleased (on `main`, after 0.16.0):** interactive visual weekly city
-panel (MCP App, roadmap item 22, issue #12) for `cartao_semanal_cidade`
-and `onde_caiu_o_preco`, with the paired median change in the card and in
-the textual answer. No release yet: the published version remains
-0.16.0, with twenty-five tools.
 
 - **Proven:** the data source was validated with a real download on
   2026-12-24 — format, coverage, quality and size measured in
@@ -144,7 +142,7 @@ the textual answer. No release yet: the published version remains
   per-tank savings with the detour always supplied, never computed.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
-- **Visual panel depends on the client (unreleased).** The MCP App panel
+- **Visual panel depends on the client.** The MCP App panel
   only appears in clients that support the extension; elsewhere the
   textual answer is complete. The panel has not yet been tested in a real
   MCP Apps client — only its registration, document and rendering over a
@@ -289,7 +287,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-five (published in 0.16.0) — the six MVP tools, history and combined tools
+Tools: twenty-five (published in 0.17.0) — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
@@ -315,7 +313,7 @@ in both weeks), included in the textual card; with no previous week or no
 retailer in common, the unavailability is declared with its reason, with
 no estimate.
 
-**Interactive visual panel (MCP App, unreleased):** in clients that
+**Interactive visual panel (MCP App):** in clients that
 support the MCP Apps extension (`io.modelcontextprotocol/ui`),
 `cartao_semanal_cidade` and `onde_caiu_o_preco` declare
 `_meta.ui.resourceUri` pointing to the

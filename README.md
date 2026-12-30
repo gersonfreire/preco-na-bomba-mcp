@@ -50,12 +50,16 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.16.0 (29/12/2026)**: onde caiu o preço esta semana
-(`onde_caiu_o_preco`, 25ª ferramenta, item 21 do roadmap, issue #11) —
-maiores quedas e altas da semana por cidade e por revenda, só com
-revendas presentes nas duas semanas comparadas (pareado por CNPJ),
-amostra declarada, cartão compartilhável com fonte ANP e quarto roteiro
-pronto, sem recomendação de posto ou combustível. Da 0.15.0, o cartão
+**Versão 0.17.0 (30/12/2026)**: painel semanal visual interativo da
+cidade (MCP App, item 22 do roadmap, issue #12) para
+`cartao_semanal_cidade` e `onde_caiu_o_preco`, com variação pareada da
+mediana no cartão e na resposta textual — em cliente com suporte à
+extensão MCP Apps, seletores de produto e cidade/UF, mediana, menor
+preço pesquisado, variação pareada, amostra, semana de coleta e fonte
+ANP dentro da conversa, sem cálculo paralelo e com a resposta textual
+completa sem suporte ao painel; testado sem internet, ainda não num
+cliente MCP Apps real. Da 0.16.0, onde caiu o preço esta semana
+(`onde_caiu_o_preco`, 25ª ferramenta). Da 0.15.0, o cartão
 semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
@@ -71,12 +75,6 @@ do endereço (`trecho_endereco`), a cesta mensal da casa (`cesta_mensal`),
 o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 `conferir_vigias`) e se vale a pena desviar (`vale_a_pena_desviar`,
 0.12.0) —, imagem Docker no GHCR e bloco `fonte` em toda resposta.
-
-**Não lançado (na `main`, após a 0.16.0):** painel semanal visual
-interativo da cidade (MCP App, item 22 do roadmap, issue #12) para
-`cartao_semanal_cidade` e `onde_caiu_o_preco`, com variação pareada da
-mediana no cartão e na resposta textual. Ainda sem release: a versão
-publicada continua a 0.16.0, com vinte e cinco ferramentas.
 
 - **Provado:** a fonte foi validada com download real em 24/12/2026 — formato,
   cobertura, qualidade e tamanho medidos em
@@ -109,7 +107,7 @@ publicada continua a 0.16.0, com vinte e cinco ferramentas.
 
 ## Ferramentas
 
-Vinte e cinco ferramentas (publicadas na 0.16.0), todas com o bloco
+Vinte e cinco ferramentas (publicadas na 0.17.0), todas com o bloco
 `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -119,14 +117,14 @@ CNPJ:
 |---|---|
 | `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil; com cidade, filtra por bairro/rua (`trecho_endereco`) |
 | `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ; filtra por bairro/rua (`trecho_endereco`) |
-| `cartao_semanal_cidade` | Cartão curto compartilhável da semana (WhatsApp/redes): mediana, menor preço pesquisado e revenda com CNPJ, variação pareada, amostra e fonte; painel visual em clientes MCP Apps (não lançado) |
+| `cartao_semanal_cidade` | Cartão curto compartilhável da semana (WhatsApp/redes): mediana, menor preço pesquisado e revenda com CNPJ, variação pareada, amostra e fonte; painel visual em clientes MCP Apps |
 | `etanol_ou_gasolina` | Paridade na cidade, regra dos 70% como referência e economia por tanque |
 | `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
 | `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
 | `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
 | `historico_preco` | Série semanal recente ou mensal longa (agregados), com variação período a período |
 | `variacao_semana` | Maiores altas e quedas da semana por cidade, UF ou capital, com comparação pareada |
-| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP; painel visual em clientes MCP Apps (não lançado) |
+| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP; painel visual em clientes MCP Apps |
 | `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
 | `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
 | `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
@@ -178,7 +176,7 @@ guardada (só revendas presentes nas duas semanas), que entra no cartão
 textual; sem semana anterior ou sem revenda em comum, a indisponibilidade
 vem declarada com o motivo, sem estimativa.
 
-**Painel visual interativo (MCP App, não lançado):** em clientes com
+**Painel visual interativo (MCP App):** em clientes com
 suporte à extensão MCP Apps (`io.modelcontextprotocol/ui`),
 `cartao_semanal_cidade` e `onde_caiu_o_preco` declaram
 `_meta.ui.resourceUri` para o recurso
@@ -342,7 +340,7 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   em segundo plano nem envia aviso por conta própria.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
-- **Painel visual depende do cliente (não lançado).** O painel MCP App só
+- **Painel visual depende do cliente.** O painel MCP App só
   aparece em clientes com suporte à extensão; nos demais, a resposta
   textual é completa. O painel ainda não foi testado num cliente MCP Apps
   real — só o registro, o documento e a renderização sobre base sintética.
