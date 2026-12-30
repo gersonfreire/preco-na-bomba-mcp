@@ -100,7 +100,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e três ferramentas, todas com o bloco `fonte` (semana de
+Vinte e quatro ferramentas na `main` (23 publicadas na 0.14.0 e o
+cartão semanal, ainda sem release), todas com o bloco `fonte` (semana de
 referência, datas de coleta, tamanho da amostra, método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
 CNPJ:
@@ -109,6 +110,7 @@ CNPJ:
 |---|---|
 | `preco_atual` | Média, mediana, mínimo e máximo de um produto na cidade, na UF ou no Brasil; com cidade, filtra por bairro/rua (`trecho_endereco`) |
 | `postos_mais_baratos` | Ranking dos postos pesquisados na cidade, com endereço, bandeira e CNPJ; filtra por bairro/rua (`trecho_endereco`) |
+| `cartao_semanal_cidade` | Cartão curto compartilhável da semana (WhatsApp/redes): mediana, menor preço pesquisado e revenda com CNPJ, amostra e fonte |
 | `etanol_ou_gasolina` | Paridade na cidade, regra dos 70% como referência e economia por tanque |
 | `botijao_glp` | Preço do GLP P13, revendas mais baratas e variação da semana e do ano |
 | `consultar_posto_cnpj` | Ficha da revenda pelo CNPJ, preços atuais, posição na cidade e histórico recente |
@@ -150,6 +152,17 @@ declara quantos postos da cidade foram pesquisados e quantos casaram com o
 trecho; se nenhum casar, devolve os bairros e ruas mais frequentes da
 amostra como sugestões. É recorte textual pelo endereço, não geográfico: a
 fonte não traz coordenadas.
+
+**Cartão semanal compartilhável:** `cartao_semanal_cidade` devolve, no
+campo `cartao_compartilhavel`, um texto curto (até 600 caracteres, limite
+testado) pronto para colar no WhatsApp ou numa rede social: produto,
+cidade/UF, semana de coleta, mediana, menor preço pesquisado e a revenda
+com CNPJ, tamanho da amostra, fonte ANP e o link do projeto no rodapé.
+Amostra pequena vem declarada dentro do próprio cartão, e cidade fora da
+amostra não gera cartão — recebe a explicação de sempre, sem preço
+inventado. É o retrato da semana entre os pesquisados, sem recomendação
+de posto nem de combustível. Exemplo: "Manda o cartão da gasolina em
+Vitória para eu compartilhar".
 
 **Cesta mensal:** `cesta_mensal` soma o veículo e o botijão com premissas
 explícitas e editáveis — quilômetros por mês, consumo em km/l para gasolina

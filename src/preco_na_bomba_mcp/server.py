@@ -93,6 +93,12 @@ Como usar:
   o irmão: em preco_governo_vs_bomba, o preço unitário do contrato vem de
   quem consulta e, sem produto, unidade, data e preço comparáveis, a
   ferramenta recusa em vez de forçar um número.
+- Cartão compartilhável: cartao_semanal_cidade devolve, no campo
+  cartao_compartilhavel, um texto curto pronto para WhatsApp ou rede
+  social com mediana, menor preço pesquisado e revenda com CNPJ, semana,
+  amostra e fonte ANP, e o link do projeto no rodapé. Amostra pequena vem
+  declarada no próprio cartão; cidade fora da amostra não gera cartão.
+  Apresente o texto como veio, sem transformar em recomendação de posto.
 - Exportação: nas ferramentas, formato="markdown" devolve relatório com
   título, parâmetros, fonte e tabelas por seção, pronto para colar num
   documento; formato="csv" devolve planilha de números crus (vírgula
@@ -287,6 +293,29 @@ def postos_mais_baratos(
     return consultas.postos_mais_baratos(
         produto, cidade, uf=uf, limite=limite, semana=semana,
         trecho_endereco=trecho_endereco, caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="cartao_semanal_cidade",
+    description=(
+        "Cartão curto compartilhável da semana na cidade: mediana, menor preço "
+        "pesquisado e revenda com CNPJ, amostra e fonte ANP, pronto para "
+        "WhatsApp. Use para 'manda o cartão da gasolina em Vitória para eu "
+        "compartilhar'. Não recomenda posto. Exemplo: cartão da gasolina em "
+        "Vitória, ES. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("cartao_semanal_cidade")
+def cartao_semanal_cidade(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    semana: str | None = None,
+) -> dict[str, Any]:
+    return consultas.cartao_semanal_cidade(
+        produto, cidade, uf=uf, semana=semana, caminho_base=_caminho_base()
     )
 
 

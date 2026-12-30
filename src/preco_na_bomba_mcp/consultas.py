@@ -763,6 +763,177 @@ def postos_mais_baratos(
     return _com_base(caminho_base, consultar)
 
 
+# ------------------------------------------------------- cartão compartilhável
+
+LIMITE_CARACTERES_CARTAO = 600
+URL_PROJETO = "https://github.com/gersonfreire/preco-na-bomba-mcp"
+URL_VITRINE = "https://gersonfreire.github.io/"
+
+_ROTULO_CURTO_CARTAO = {
+    "gasolina_c": "Gasolina",
+    "gasolina_aditivada": "Gasolina aditivada",
+    "etanol": "Etanol",
+    "diesel_s500": "Diesel S500",
+    "diesel_s10": "Diesel S10",
+    "gnv": "GNV",
+    "glp_p13": "Botijão GLP P13",
+}
+
+_SUFIXO_UNIDADE_CARTAO = {
+    "gasolina_c": "/litro",
+    "gasolina_aditivada": "/litro",
+    "etanol": "/litro",
+    "diesel_s500": "/litro",
+    "diesel_s10": "/litro",
+    "gnv": "/m³",
+    "glp_p13": " (botijão de 13 kg)",
+}
+
+
+def _fmt_preco_cartao(valor: float) -> str:
+    """Preço em reais no formato brasileiro: R$ 6,44 (R$ 4,841 se preciso)."""
+    casas = 2 if abs(round(valor, 2) - valor) < 1e-9 else 3
+    texto = f"{valor:,.{casas}f}"
+    texto = texto.replace(",", "§").replace(".", ",").replace("§", ".")
+    return f"R$ {texto}"
+
+
+def _fmt_cnpj_cartao(cnpj: str) -> str:
+    digitos = re.sub(r"\D", "", cnpj or "")
+    if len(digitos) != 14:
+        return cnpj
+    return (
+        f"{digitos[:2]}.{digitos[2:5]}.{digitos[5:8]}/"
+        f"{digitos[8:12]}-{digitos[12:]}"
+    )
+
+
+def _montar_cartao(
+    *,
+    produto: str,
+    municipio: str,
+    uf: str,
+    semana: str,
+    mediana: float,
+    minimo: float,
+    revenda: str,
+    cnpj: str,
+    amostra: int,
+) -> str:
+    """Texto curto pronto para WhatsApp/redes, sempre dentro do limite.
+
+    O nome da revenda é o único campo cortado para caber; mediana, mínimo,
+    CNPJ, semana, amostra e fonte nunca saem do cartão. Sem linguagem de
+    recomendação: é o retrato da semana entre os pesquisados.
+    """
+    dia = date.fromisoformat(semana).strftime("%d/%m/%Y")
+    sufixo = _SUFIXO_UNIDADE_CARTAO[produto]
+    rotulo = _ROTULO_CURTO_CARTAO[produto]
+    posto_rotulo = "revenda" if produto == "glp_p13" else "posto"
+    linhas_fixas = [
+        f"⛽ {rotulo} em {municipio}/{uf} — semana de {dia}",
+        f"Mediana: {_fmt_preco_cartao(mediana)}{sufixo}",
+    ]
+    amostra_texto = (
+        f"Amostra: {amostra} {posto_rotulo}(s) pesquisado(s) pela ANP."
+    )
+    if amostra < AMOSTRA_PEQUENA:
+        amostra_texto += (
+            " ⚠️ Amostra pequena: indicativo, não retrato da cidade inteira."
+        )
+    rodape = [
+        amostra_texto,
+        "Fonte: ANP (Levantamento de Preços de Combustíveis).",
+        "Retrato da semana entre os pesquisados, sem recomendação de "
+        f"{posto_rotulo} nem de combustível.",
+        f"{URL_VITRINE} · {URL_PROJETO}",
+    ]
+
+    def montar(nome: str) -> str:
+        return "\n".join(
+            [
+                *linhas_fixas,
+                f"Menor preço pesquisado: {_fmt_preco_cartao(minimo)}{sufixo}"
+                f" — {nome} (CNPJ {_fmt_cnpj_cartao(cnpj)})",
+                *rodape,
+            ]
+        )
+
+    nome = re.sub(r"\s+", " ", revenda or "").strip() or "revenda sem nome na fonte"
+    cartao = montar(nome)
+    if len(cartao) > LIMITE_CARACTERES_CARTAO:
+        sobra = len(cartao) - LIMITE_CARACTERES_CARTAO
+        corte = max(10, len(nome) - sobra - 1)
+        cartao = montar(nome[:corte].rstrip() + "…")
+    return cartao
+
+
+def cartao_semanal_cidade(
+    produto: str,
+    cidade: str,
+    uf: str | None = None,
+    semana: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Cartão curto compartilhável da semana: mediana e menor preço da cidade.
+
+    Texto pronto para colar no WhatsApp ou numa rede social, com produto,
+    cidade/UF, mediana, menor preço pesquisado e revenda com CNPJ, semana
+    de coleta, tamanho da amostra e fonte ANP — e o link do projeto no
+    rodapé. Amostra pequena vem declarada dentro do próprio cartão; cidade
+    fora da amostra não gera cartão, devolve o erro explicativo de sempre.
+    """
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        semana_pedida = _resolver_semana(base, semana)
+        semana_usada, linhas = _linhas(
+            base, produto=codigo, semana=semana_pedida, codigo_ibge=codigo_ibge
+        )
+        estatisticas = _estatisticas(linhas)
+        mais_barata = min(linhas, key=lambda linha: (linha["preco"], linha["revenda"]))
+        cartao = _montar_cartao(
+            produto=codigo,
+            municipio=recorte["municipio"],
+            uf=recorte["uf"],
+            semana=semana_usada,
+            mediana=estatisticas["mediana"],
+            minimo=estatisticas["minimo"],
+            revenda=mais_barata["revenda"],
+            cnpj=mais_barata["cnpj"],
+            amostra=len(linhas),
+        )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            "media": estatisticas["media"],
+            "mediana": estatisticas["mediana"],
+            "minimo": estatisticas["minimo"],
+            "maximo": estatisticas["maximo"],
+            "amostra_postos": len(linhas),
+            "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+            "posto_mais_barato": _posto_dict(mais_barata, 1),
+            "cartao_compartilhavel": cartao,
+            "caracteres_cartao": len(cartao),
+            "limite_caracteres_cartao": LIMITE_CARACTERES_CARTAO,
+            "observacao": (
+                "Cartão com o retrato da semana entre os postos pesquisados "
+                "pela ANP na cidade, pronto para compartilhar; não é "
+                "recomendação de posto nem de combustível."
+            ),
+            "fonte": _fonte(semana_usada, linhas),
+        }
+        alertas = _alertas_amostra(len(linhas))
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
 def etanol_ou_gasolina(
     cidade: str,
     uf: str | None = None,

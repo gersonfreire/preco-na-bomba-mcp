@@ -9,6 +9,7 @@ from preco_na_bomba_mcp import server
 FERRAMENTAS = {
     "preco_atual",
     "postos_mais_baratos",
+    "cartao_semanal_cidade",
     "etanol_ou_gasolina",
     "botijao_glp",
     "consultar_posto_cnpj",
@@ -74,4 +75,4 @@ def test_descricoes_ricas_com_teto() -> None:
         assert "Use para" in descricao or "Use quando" in descricao
         assert "Exemplo:" in descricao
         assert len(descricao) <= 400
-    assert sum(len(f.description or "") for f in ferramentas) <= 8_100
+    assert sum(len(f.description or "") for f in ferramentas) <= 8_400

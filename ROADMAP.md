@@ -38,7 +38,8 @@ autenticação e a base oficial de licença para redistribuir a base
 derivada creditando a fonte. Os itens 18 (issue #8,
 `alinhamento_de_precos_cidade`, 22ª ferramenta) e 19 (issue #9,
 `fronteira_de_preco`, 23ª ferramenta) foram publicados na 0.14.0
-(29/12/2026); a fila registrada segue vazia.
+(29/12/2026); o item 20 (issue #10, `cartao_semanal_cidade`, 24ª
+ferramenta) está implementado na `main`, ainda sem release.
 
 ## Itens, em ordem
 
@@ -311,6 +312,16 @@ derivada creditando a fonte. Os itens 18 (issue #8,
     0.14.0, 29/12/2026: `fronteira_de_preco`, 23ª ferramenta; 1.206
     pares derivados da malha municipal simplificada do IBGE em
     `fronteiras.json`.)*
+
+20. **Cartão semanal compartilhável da cidade** (issue #10) — valor 5,
+    complexidade 3, adoção. Texto curto pronto para WhatsApp/redes com
+    mediana, menor preço pesquisado e revenda com CNPJ, semana, amostra e
+    fonte ANP, e link do projeto no rodapé. Pronto quando: cartão gerado
+    de dados reais com limite de tamanho testado, amostra pequena
+    declarada no texto, cidade sem dado sem cartão inventado, nenhuma
+    recomendação de posto/combustível, exportação Markdown/CSV e testes
+    sem internet. *(Implementado na `main` em 29/12/2026:
+    `cartao_semanal_cidade`, 24ª ferramenta, ainda sem release.)*
 
 ## Já feito
 

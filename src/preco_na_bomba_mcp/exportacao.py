@@ -21,6 +21,7 @@ FORMATOS = ("json", "markdown", "csv")
 TITULOS = {
     "preco_atual": "Preço na Bomba — preço atual",
     "postos_mais_baratos": "Preço na Bomba — postos mais baratos",
+    "cartao_semanal_cidade": "Preço na Bomba — cartão semanal da cidade",
     "etanol_ou_gasolina": "Preço na Bomba — etanol ou gasolina",
     "botijao_glp": "Preço na Bomba — botijão de GLP",
     "consultar_posto_cnpj": "Preço na Bomba — ficha do posto",
@@ -367,6 +368,31 @@ def _secoes_e_motivos(
                 f"{resposta.get('retornados')} de "
                 f"{resposta.get('amostra_postos')} postos da amostra"
             )
+    elif ferramenta == "cartao_semanal_cidade":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "produto", "recorte", "semana_referencia", "media",
+                    "mediana", "minimo", "maximo", "amostra_postos",
+                    "amostra_pequena", "caracteres_cartao",
+                    "limite_caracteres_cartao", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
+            sempre=True,
+        )
+        secao(
+            "Posto mais barato pesquisado",
+            [resposta["posto_mais_barato"]]
+            if resposta.get("posto_mais_barato") else [],
+            sempre=True,
+        )
     elif ferramenta == "etanol_ou_gasolina":
         secao(
             "Resumo",

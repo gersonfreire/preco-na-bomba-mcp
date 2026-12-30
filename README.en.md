@@ -277,7 +277,8 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-three — the six MVP tools, history and combined tools
+Tools: twenty-four on `main` (twenty-three published in 0.14.0 plus the
+weekly shareable card, not yet released) — the six MVP tools, history and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
@@ -287,7 +288,16 @@ Tools: twenty-three — the six MVP tools, history and combined tools
 (`criar_vigia`, `listar_vigias`, `apagar_vigia`, `conferir_vigias`,
 published in 0.9.0) and city price alignment and the cross-state price
 border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
-in 0.14.0) — plus three ready-made prompts.
+in 0.14.0) and the weekly shareable city card
+(`cartao_semanal_cidade`, on `main`, not yet released) — plus three
+ready-made prompts. The card is a short text (up to 600 characters, a
+tested limit) ready to paste into WhatsApp or social media: product,
+city/state, collection week, median, cheapest surveyed price and retailer
+with CNPJ, sample size, ANP source and the project link in the footer.
+A small sample is declared inside the card itself, and a city outside the
+sample gets no card — only the usual explanation, with no invented price.
+It is the week's picture among surveyed stations, with no station or fuel
+recommendation.
 See the [Portuguese README](README.md) for the full table.
 `postos_mais_baratos` and `preco_atual` (the latter with a city) accept
 `trecho_endereco` — a neighborhood, street or address fragment such as

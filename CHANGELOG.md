@@ -4,6 +4,21 @@ Todas as mudanças relevantes deste projeto são registradas aqui, no formato
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões
 seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Cartão semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
+  ferramenta, issue #10): texto curto pronto para WhatsApp ou redes
+  sociais, com produto, cidade/UF, semana de coleta, mediana, menor preço
+  pesquisado e revenda com CNPJ, tamanho da amostra, fonte ANP e link do
+  projeto no rodapé. Limite de 600 caracteres testado (o nome da revenda
+  é cortado para caber; os dados nunca saem), amostra pequena declarada
+  dentro do próprio cartão, cidade fora da amostra sem cartão e sem preço
+  inventado, e nenhuma recomendação de posto ou combustível.
+  Exportação Markdown/CSV com fonte e parcialidade. Total: 24
+  ferramentas e 3 roteiros.
+
 ## [0.14.0] - 2026-12-29
 
 ### Adicionado
