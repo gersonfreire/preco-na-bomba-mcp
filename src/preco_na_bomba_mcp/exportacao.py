@@ -28,6 +28,7 @@ TITULOS = {
     "cobertura_e_metodologia": "Preço na Bomba — cobertura e metodologia",
     "historico_preco": "Preço na Bomba — histórico de preço",
     "variacao_semana": "Preço na Bomba — variação da semana",
+    "onde_caiu_o_preco": "Preço na Bomba — onde caiu o preço esta semana",
     "dossie_posto": "Preço na Bomba — dossiê do posto",
     "raio_x_cidade": "Preço na Bomba — raio-X da cidade",
     "preco_governo_vs_bomba": "Preço na Bomba — governo × bomba",
@@ -543,6 +544,59 @@ def _secoes_e_motivos(
             motivos.append(
                 f"{excluidos} recorte(s) fora do ranking por amostra "
                 "menor que a mínima declarada"
+            )
+    elif ferramenta == "onde_caiu_o_preco":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "produto", "recorte", "semana_referencia",
+                    "semana_comparada", "intervalo_dias",
+                    "amostra_minima_cidade", "postos_comparados",
+                    "postos_sem_par", "cidades_comparadas",
+                    "cidades_excluidas_amostra_pequena",
+                    "caracteres_cartao", "limite_caracteres_cartao",
+                    "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
+            sempre=True,
+        )
+        secao(
+            "Cidades — maiores quedas",
+            resposta.get("cidades_maiores_quedas"),
+            sempre=True,
+        )
+        secao(
+            "Cidades — maiores altas",
+            resposta.get("cidades_maiores_altas"),
+            sempre=True,
+        )
+        secao(
+            "Revendas — maiores quedas",
+            resposta.get("postos_maiores_quedas"),
+            sempre=True,
+        )
+        secao(
+            "Revendas — maiores altas",
+            resposta.get("postos_maiores_altas"),
+            sempre=True,
+        )
+        excluidas = resposta.get("cidades_excluidas_amostra_pequena") or 0
+        if excluidas:
+            motivos.append(
+                f"{excluidas} cidade(s) fora do ranking por amostra "
+                "pareada menor que a mínima declarada"
+            )
+        if resposta.get("postos_sem_par"):
+            motivos.append(
+                "revendas presentes em só uma das semanas ficam fora da "
+                "comparação pareada"
             )
     elif ferramenta == "comparar_cidades":
         secao(

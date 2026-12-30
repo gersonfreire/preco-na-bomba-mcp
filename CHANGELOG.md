@@ -6,6 +6,18 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Onde caiu o preço esta semana (`onde_caiu_o_preco`, 25ª ferramenta,
+  issue #11): maiores quedas e altas da semana por cidade e por revenda,
+  só com revendas presentes nas duas semanas comparadas (pareado por
+  CNPJ), amostra e semanas declaradas, cidade excluída por amostra
+  pareada pequena contada e cartão compartilhável de até 600 caracteres
+  com fonte ANP e link do projeto. Sem recomendação de posto ou
+  combustível. Novo roteiro "Onde caiu o preço esta semana" (quarto).
+  Exportação Markdown/CSV com fonte e parcialidade. Total na `main`: 25
+  ferramentas e 4 roteiros, ainda sem release.
+
 ## [0.15.0] - 2026-12-29
 
 ### Adicionado

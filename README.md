@@ -54,7 +54,12 @@ imediata de ajudar.
 (`cartao_semanal_cidade`, 24ª ferramenta, item 20 do roadmap, issue
 #10) — texto curto pronto para WhatsApp ou redes sociais, com mediana,
 menor preço pesquisado e revenda com CNPJ, semana, amostra, fonte ANP e
-link do projeto, sem recomendação de posto ou combustível. Da 0.14.0, o
+link do projeto, sem recomendação de posto ou combustível. Na `main`,
+ainda sem release: onde caiu o preço esta semana (`onde_caiu_o_preco`,
+25ª ferramenta, item 21 do roadmap, issue #11) — maiores quedas e altas
+da semana por cidade e por revenda, só com revendas presentes nas duas
+semanas comparadas, amostra declarada e cartão compartilhável com fonte
+ANP, sem recomendação. Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
 ferramenta). Pipeline semanal, vinte e quatro ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
@@ -117,6 +122,7 @@ CNPJ:
 | `cobertura_e_metodologia` | Semana vigente, cobertura da amostra por produto, método e limitações |
 | `historico_preco` | Série semanal recente ou mensal longa (agregados), com variação período a período |
 | `variacao_semana` | Maiores altas e quedas da semana por cidade, UF ou capital, com comparação pareada |
+| `onde_caiu_o_preco` | Onde o preço mais caiu e subiu na semana, por cidade e por revenda (pareado por CNPJ), com cartão compartilhável e fonte ANP *(na `main`, ainda sem release)* |
 | `dossie_posto` | Dossiê da revenda: ficha, bandeira, histórico por produto e cruzamento pelo CNPJ |
 | `raio_x_cidade` | Retrato semanal da cidade: produtos, paridade, dispersão, tendência e rankings |
 | `preco_governo_vs_bomba` | Preço público informado × preço de bomba, com critérios e recusa quando não comparável |
@@ -133,9 +139,10 @@ CNPJ:
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
 
-Três roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha
-cidade", "Raio-X da minha cidade" e "Investigar um posto pelo CNPJ" (este
-encadeia o cruzamento com o projeto irmão).
+Quatro roteiros prontos acompanham o servidor na `main` (três na versão
+publicada): "Etanol ou gasolina na minha cidade", "Raio-X da minha
+cidade", "Onde caiu o preço esta semana" e "Investigar um posto pelo
+CNPJ" (este encadeia o cruzamento com o projeto irmão).
 
 Produtos: `gasolina_c`, `gasolina_aditivada`, `etanol`, `diesel_s10`,
 `diesel_s500`, `gnv` e `glp_p13` (apelidos como `gasolina`, `diesel` e `glp`
@@ -163,6 +170,17 @@ amostra não gera cartão — recebe a explicação de sempre, sem preço
 inventado. É o retrato da semana entre os pesquisados, sem recomendação
 de posto nem de combustível. Exemplo: "Manda o cartão da gasolina em
 Vitória para eu compartilhar".
+
+**Onde caiu o preço:** `onde_caiu_o_preco` (na `main`, ainda sem
+release) lista as maiores quedas e altas da semana por cidade e por
+revenda, só com revendas presentes nas duas semanas comparadas
+(pareado por CNPJ, para a mudança de composição da amostra não virar
+variação de preço). Cidade só ranqueia com amostra pareada mínima
+declarada; as excluídas vêm contadas. O cartão compartilhável (até 600
+caracteres) traz as maiores quedas, a maior alta, as duas semanas, a
+amostra e a fonte ANP. Variação passada entre pesquisados, sem
+recomendação de posto nem de combustível. Exemplo: "Onde caiu a
+gasolina esta semana no ES?".
 
 **Cesta mensal:** `cesta_mensal` soma o veículo e o botijão com premissas
 explícitas e editáveis — quilômetros por mês, consumo em km/l para gasolina

@@ -1853,6 +1853,332 @@ def variacao_semana(
     return _com_base(caminho_base, consultar)
 
 
+# ------------------------------------------------- onde caiu o preço
+
+METODO_ONDE_CAIU = (
+    "Comparação pareada entre duas semanas de referência: só entram revendas "
+    "presentes nas duas semanas (um preço por revenda e semana, o da coleta "
+    "mais recente), para a mudança de composição da amostra não virar "
+    "variação de preço. Cidades só ranqueiam com amostra pareada maior ou "
+    "igual à mínima declarada. Média e mediana simples, sem peso por volume "
+    "vendido."
+)
+
+
+def _fmt_pct_cartao(valor: float) -> str:
+    sinal = "+" if valor > 0 else ""
+    return f"{sinal}{valor:.1f}".replace(".", ",") + "%"
+
+
+def _montar_cartao_onde_caiu(
+    *,
+    produto: str,
+    uf: str | None,
+    semana: str,
+    semana_anterior: str,
+    cidades_quedas: list[dict[str, Any]],
+    cidades_altas: list[dict[str, Any]],
+    postos_quedas: list[dict[str, Any]],
+    postos_comparados: int,
+    cidades_comparadas: int,
+) -> str:
+    """Cartão semanal de quedas e altas, sempre dentro do limite.
+
+    Entram as maiores quedas de cidade e a maior alta; se não couber, o
+    cartão encurta a lista — semana, amostra e fonte nunca saem. Sem
+    linguagem de recomendação: é o retrato da variação entre pesquisados.
+    """
+    dia = date.fromisoformat(semana).strftime("%d/%m/%Y")
+    dia_anterior = date.fromisoformat(semana_anterior).strftime("%d/%m/%Y")
+    rotulo = _ROTULO_CURTO_CARTAO[produto]
+    onde = f" em {uf}" if uf else ""
+    cabecalho = [
+        f"⛽ Onde caiu o preço: {rotulo}{onde} — semana de {dia} "
+        f"(contra {dia_anterior})"
+    ]
+    rodape = [
+        f"Amostra: {postos_comparados} revenda(s) presente(s) nas duas "
+        f"semanas, em {cidades_comparadas} cidade(s) comparada(s).",
+        "Fonte: ANP (Levantamento de Preços de Combustíveis).",
+        "Variação entre os pesquisados, sem recomendação de posto nem de "
+        "combustível.",
+        f"{URL_VITRINE} · {URL_PROJETO}",
+    ]
+
+    def linha_cidade(item: dict[str, Any]) -> str:
+        return (
+            f"• {item['municipio']}/{item['uf']}: "
+            f"{_fmt_pct_cartao(item['diferenca_pct'])} "
+            f"(média {_fmt_preco_cartao(item['media_anterior'])} → "
+            f"{_fmt_preco_cartao(item['media_atual'])}, "
+            f"{item['amostra_pareada']} revendas)"
+        )
+
+    def montar(n_quedas: int, n_altas: int) -> str:
+        linhas = list(cabecalho)
+        quedas = [c for c in cidades_quedas if c["diferenca_pct"] < 0][:n_quedas]
+        altas = [c for c in cidades_altas if c["diferenca_pct"] > 0][:n_altas]
+        if quedas:
+            linhas.append("Maiores quedas por cidade:")
+            linhas.extend(linha_cidade(c) for c in quedas)
+        if altas:
+            linhas.append("Maior alta por cidade:")
+            linhas.extend(linha_cidade(c) for c in altas)
+        if not quedas and not altas and postos_quedas:
+            posto = postos_quedas[0]
+            linhas.append(
+                f"Maior queda por revenda: {posto['municipio']}/{posto['uf']} "
+                f"{_fmt_pct_cartao(posto['diferenca_pct'])} "
+                f"({_fmt_preco_cartao(posto['preco_anterior'])} → "
+                f"{_fmt_preco_cartao(posto['preco_atual'])})"
+            )
+        linhas.extend(rodape)
+        return "\n".join(linhas)
+
+    for n_quedas, n_altas in ((3, 1), (2, 1), (1, 1), (1, 0), (0, 0)):
+        cartao = montar(n_quedas, n_altas)
+        if len(cartao) <= LIMITE_CARACTERES_CARTAO:
+            return cartao
+    return cartao
+
+
+def onde_caiu_o_preco(
+    produto: str = "gasolina",
+    uf: str | None = None,
+    limite: int = 5,
+    semana: str | None = None,
+    amostra_minima: int = AMOSTRA_PEQUENA,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Onde o preço mais caiu (e subiu) na semana: cidades, postos e cartão.
+
+    Conteúdo semanal compartilhável: maiores quedas e altas por cidade e
+    por revenda, só com revendas presentes nas duas semanas comparadas
+    (pareado por CNPJ), amostra e semanas declaradas e um cartão curto
+    pronto para WhatsApp/redes com a fonte ANP. Sem recomendação de posto
+    nem de combustível: variação passada entre pesquisados não promete a
+    semana seguinte.
+    """
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = _resolver_produto(produto)
+        limite_ok = _validar_limite(limite)
+        amostra_minima_ok = _validar_amostra_minima(amostra_minima)
+        uf_norm = (uf or "").strip().upper() or None
+        if uf_norm and uf_norm not in UFS:
+            raise _ErroConsulta(
+                f"UF inválida: {uf!r}. Use a sigla de um estado, como 'ES'."
+            )
+        semanas_produto = [
+            linha[0]
+            for linha in base.conexao.execute(
+                "SELECT DISTINCT semana FROM precos WHERE produto = ?"
+                + (" AND uf = ?" if uf_norm else "")
+                + " ORDER BY semana",
+                (codigo, uf_norm) if uf_norm else (codigo,),
+            )
+        ]
+        if not semanas_produto:
+            raise _sem_dado(base, codigo, None, uf_norm, None)
+        semana_atual = _resolver_semana(base, semana) or semanas_produto[-1]
+        if semana_atual not in semanas_produto:
+            raise _sem_dado(base, codigo, None, uf_norm, semana_atual)
+        anteriores = [item for item in semanas_produto if item < semana_atual]
+        if not anteriores:
+            raise _ErroConsulta(
+                "A base só guarda uma semana deste produto"
+                + (f" em {uf_norm}" if uf_norm else "")
+                + f" ({semana_atual}); ainda não há semana anterior para "
+                "comparar onde o preço caiu."
+            )
+        semana_anterior = anteriores[-1]
+        linhas = _reduzir_semana(
+            _linhas_produto(
+                base,
+                produto=codigo,
+                uf=uf_norm,
+                semanas=[semana_anterior, semana_atual],
+            )
+        )
+        atual = {l["cnpj"]: l for l in linhas if l["semana"] == semana_atual}
+        anterior = {
+            l["cnpj"]: l for l in linhas if l["semana"] == semana_anterior
+        }
+        pareados = sorted(set(atual) & set(anterior))
+        if not pareados:
+            raise _ErroConsulta(
+                "Nenhuma revenda pesquisada aparece nas duas semanas "
+                f"({semana_anterior} e {semana_atual})"
+                + (f" em {uf_norm}" if uf_norm else "")
+                + " para este produto; sem revenda em comum não há variação "
+                "pareada para mostrar, e nada é estimado."
+            )
+
+        postos: list[dict[str, Any]] = []
+        por_cidade: dict[str, dict[str, Any]] = {}
+        for cnpj in pareados:
+            agora, antes = atual[cnpj], anterior[cnpj]
+            diferenca = agora["preco"] - antes["preco"]
+            postos.append(
+                {
+                    "revenda": agora["revenda"],
+                    "bandeira": agora["bandeira"],
+                    "bandeira_branca": bool(agora["bandeira_branca"]),
+                    "cnpj": cnpj,
+                    "municipio": agora["municipio"],
+                    "uf": agora["uf"],
+                    "codigo_ibge": agora["codigo_ibge"],
+                    "preco_anterior": round(antes["preco"], 3),
+                    "preco_atual": round(agora["preco"], 3),
+                    "diferenca_rs": round(diferenca, 3),
+                    "diferenca_pct": round(100 * diferenca / antes["preco"], 2),
+                    "data_coleta_anterior": antes["data_coleta"],
+                    "data_coleta_atual": agora["data_coleta"],
+                    "cruzamento_sugerido": cruzamento_sugerido(cnpj),
+                }
+            )
+            cidade = por_cidade.setdefault(
+                agora["codigo_ibge"],
+                {
+                    "municipio": agora["municipio"],
+                    "uf": agora["uf"],
+                    "codigo_ibge": agora["codigo_ibge"],
+                    "precos_atual": [],
+                    "precos_anterior": [],
+                },
+            )
+            cidade["precos_atual"].append(agora["preco"])
+            cidade["precos_anterior"].append(antes["preco"])
+
+        # Amostra total de cada cidade em cada semana, para declarar o
+        # quanto da amostra entrou na comparação pareada.
+        totais: dict[tuple[str, str], int] = {}
+        for linha in linhas:
+            chave = (linha["codigo_ibge"], linha["semana"])
+            totais[chave] = totais.get(chave, 0) + 1
+
+        cidades: list[dict[str, Any]] = []
+        excluidas = 0
+        for cidade in por_cidade.values():
+            amostra_pareada = len(cidade["precos_atual"])
+            if amostra_pareada < amostra_minima_ok:
+                excluidas += 1
+                continue
+            stats_atual = _stats_precos(cidade["precos_atual"])
+            stats_anterior = _stats_precos(cidade["precos_anterior"])
+            diferenca = stats_atual["media"] - stats_anterior["media"]
+            cidades.append(
+                {
+                    "municipio": cidade["municipio"],
+                    "uf": cidade["uf"],
+                    "codigo_ibge": cidade["codigo_ibge"],
+                    "media_anterior": stats_anterior["media"],
+                    "media_atual": stats_atual["media"],
+                    "mediana_anterior": stats_anterior["mediana"],
+                    "mediana_atual": stats_atual["mediana"],
+                    "diferenca_rs": round(diferenca, 3),
+                    "diferenca_pct": round(
+                        100 * diferenca / stats_anterior["media"], 2
+                    ),
+                    "amostra_pareada": amostra_pareada,
+                    "amostra_anterior": totais.get(
+                        (cidade["codigo_ibge"], semana_anterior), 0
+                    ),
+                    "amostra_atual": totais.get(
+                        (cidade["codigo_ibge"], semana_atual), 0
+                    ),
+                }
+            )
+
+        def ranquear(
+            itens: list[dict[str, Any]], reverso: bool
+        ) -> list[dict[str, Any]]:
+            ordenados = sorted(
+                itens,
+                key=lambda item: (
+                    item["diferenca_pct"],
+                    item["diferenca_rs"],
+                    item.get("municipio", ""),
+                    item.get("revenda", ""),
+                ),
+                reverse=reverso,
+            )[:limite_ok]
+            return [
+                {"posicao": posicao, **item}
+                for posicao, item in enumerate(ordenados, start=1)
+            ]
+
+        cidades_quedas = ranquear(cidades, reverso=False)
+        cidades_altas = ranquear(cidades, reverso=True)
+        postos_quedas = ranquear(postos, reverso=False)
+        postos_altas = ranquear(postos, reverso=True)
+        intervalo = (
+            date.fromisoformat(semana_atual)
+            - date.fromisoformat(semana_anterior)
+        ).days
+        cartao = _montar_cartao_onde_caiu(
+            produto=codigo,
+            uf=uf_norm,
+            semana=semana_atual,
+            semana_anterior=semana_anterior,
+            cidades_quedas=cidades_quedas,
+            cidades_altas=cidades_altas,
+            postos_quedas=postos_quedas,
+            postos_comparados=len(pareados),
+            cidades_comparadas=len(cidades),
+        )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "recorte": {"tipo": "uf", "uf": uf_norm} if uf_norm else {"tipo": "brasil"},
+            "semana_referencia": semana_atual,
+            "semana_comparada": semana_anterior,
+            "intervalo_dias": intervalo,
+            "amostra_minima_cidade": amostra_minima_ok,
+            "postos_comparados": len(pareados),
+            "postos_sem_par": len(atual) + len(anterior) - 2 * len(pareados),
+            "cidades_comparadas": len(cidades),
+            "cidades_excluidas_amostra_pequena": excluidas,
+            "cidades_maiores_quedas": cidades_quedas,
+            "cidades_maiores_altas": cidades_altas,
+            "postos_maiores_quedas": postos_quedas,
+            "postos_maiores_altas": postos_altas,
+            "cartao_compartilhavel": cartao,
+            "caracteres_cartao": len(cartao),
+            "limite_caracteres_cartao": LIMITE_CARACTERES_CARTAO,
+            "observacao": (
+                "Variação pareada entre as duas semanas, só nas revendas "
+                "presentes nas duas; cidade fora do ranking por amostra "
+                "pareada pequena vem contada, nunca estimada. É o retrato "
+                "do que já aconteceu entre os pesquisados, sem recomendação "
+                "de posto nem de combustível."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_atual,
+                datas_coleta=[linha["data_coleta"] for linha in linhas],
+                amostra=len(pareados),
+                metodo=METODO_ONDE_CAIU,
+            ),
+        }
+        alertas: list[str] = []
+        if intervalo != 7:
+            alertas.append(
+                f"A semana anterior guardada está a {intervalo} dias, não a "
+                "7; a variação cobre esse intervalo."
+            )
+        if not cidades:
+            alertas.append(
+                "Nenhuma cidade alcançou a amostra pareada mínima de "
+                f"{amostra_minima_ok} revendas; o ranking de cidades vem "
+                "vazio e só o de revendas é mostrado."
+            )
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
 # ---------------------------------------------------------------- comparações e rankings
 
 METODO_COMPARACAO = (

@@ -289,7 +289,11 @@ published in 0.9.0) and city price alignment and the cross-state price
 border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
 in 0.14.0) and the weekly shareable city card
 (`cartao_semanal_cidade`, published in 0.15.0) — plus three
-ready-made prompts. The card is a short text (up to 600 characters, a
+ready-made prompts. On `main`, not yet released, `onde_caiu_o_preco`
+(25th tool) lists the week's biggest price falls and rises by city and
+by retailer, paired by CNPJ across the two compared weeks, with a
+shareable card carrying the weeks, the sample and the ANP source, and a
+fourth ready-made prompt. The card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
 city/state, collection week, median, cheapest surveyed price and retailer
 with CNPJ, sample size, ANP source and the project link in the footer.

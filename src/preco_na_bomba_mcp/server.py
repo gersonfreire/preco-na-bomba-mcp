@@ -99,6 +99,12 @@ Como usar:
   amostra e fonte ANP, e o link do projeto no rodapé. Amostra pequena vem
   declarada no próprio cartão; cidade fora da amostra não gera cartão.
   Apresente o texto como veio, sem transformar em recomendação de posto.
+- Onde caiu o preço: onde_caiu_o_preco mostra as maiores quedas e altas
+  da semana por cidade e por revenda, só com revendas presentes nas duas
+  semanas comparadas (pareado por CNPJ), com semanas, amostra e cidade
+  excluída por amostra pequena declaradas, e um cartão compartilhável no
+  mesmo formato. Variação passada entre pesquisados não promete a semana
+  seguinte; apresente sem transformar em recomendação.
 - Exportação: nas ferramentas, formato="markdown" devolve relatório com
   título, parâmetros, fonte e tabelas por seção, pronto para colar num
   documento; formato="csv" devolve planilha de números crus (vírgula
@@ -453,6 +459,35 @@ def variacao_semana(
     return consultas.variacao_semana(
         produto,
         recorte=recorte,
+        limite=limite,
+        semana=semana,
+        amostra_minima=amostra_minima,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="onde_caiu_o_preco",
+    description=(
+        "Onde o preço mais caiu e subiu na semana: maiores quedas e altas por "
+        "cidade e por revenda, só com revendas nas duas semanas, amostra e "
+        "semanas declaradas e cartão compartilhável com fonte ANP. Use para "
+        "'onde caiu a gasolina esta semana?'. Não recomenda posto. Exemplo: "
+        "quedas da gasolina no ES. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("onde_caiu_o_preco")
+def onde_caiu_o_preco(
+    produto: str = "gasolina",
+    uf: str | None = None,
+    limite: int = 5,
+    semana: str | None = None,
+    amostra_minima: int = 5,
+) -> dict[str, Any]:
+    return consultas.onde_caiu_o_preco(
+        produto,
+        uf=uf,
         limite=limite,
         semana=semana,
         amostra_minima=amostra_minima,
@@ -919,6 +954,24 @@ def roteiro_raio_x(cidade: str, uf: str = "") -> str:
         "Se a pessoa pedir relatório ou documento, chame com "
         "formato='markdown' e apresente o campo conteudo como veio, com "
         "fonte, semana e aviso de parcialidade."
+    )
+
+
+@mcp.prompt(
+    name="onde_caiu_o_preco_esta_semana",
+    title="Onde caiu o preço esta semana",
+    description="Maiores quedas e altas da semana com cartão compartilhável.",
+)
+def roteiro_onde_caiu(produto: str = "gasolina", uf: str = "") -> str:
+    onde = f" em {uf}" if uf else " no Brasil"
+    return (
+        f"Use a ferramenta onde_caiu_o_preco para {produto}{onde}. Apresente "
+        "as maiores quedas e altas por cidade e por revenda, citando as duas "
+        "semanas comparadas, a amostra pareada e as cidades excluídas por "
+        "amostra pequena do bloco fonte e da resposta. Se a pessoa quiser "
+        "compartilhar, apresente o campo cartao_compartilhavel como veio. "
+        "Não transforme variação passada em recomendação de posto nem em "
+        "promessa para a semana seguinte."
     )
 
 
