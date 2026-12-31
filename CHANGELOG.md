@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.18.0] - 2026-12-30
+
 ### Adicionado
 
 - Resumo semanal da família (`resumo_semanal_da_familia`, 26ª
@@ -32,8 +34,7 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   claro que a conferência é explícita e local: sem alerta automático,
   conta, sincronização ou dado saindo da máquina, e a coleta semanal não
   é tempo real. Exportação Markdown/CSV com fonte e parcialidade.
-  Total na `main`: 26 ferramentas e 5 roteiros (publicados na 0.17.0:
-  25 ferramentas e 4 roteiros).
+  Total: 26 ferramentas e 5 roteiros.
 
 ## [0.17.0] - 2026-12-30
 
@@ -427,7 +428,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.17.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.18.0
 [0.17.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.17.0
 [0.16.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.16.0
 [0.15.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.15.0

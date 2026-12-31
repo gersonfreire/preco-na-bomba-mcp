@@ -50,33 +50,31 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Não lançado (na `main`)**: resumo semanal da família
-(`resumo_semanal_da_familia`, 26ª ferramenta, issue #13) — vigias
-locais e cesta da cidade num cartão recorrente, variação pareada por
-revenda, maior queda e alta entre as pareadas e diferença estimada
-entre a mediana e o menor preço pesquisado, com fórmula e limites,
-sem recomendação e sem dado saindo da máquina; conferência explícita
-e local, sem alerta automático nem coleta em tempo real. Quinto
-roteiro pronto, "Acompanhe o preço da minha família toda semana".
-Testado sem internet; ainda não publicado em release.
-
-**Versão 0.17.0 (30/12/2026)**: painel semanal visual interativo da
-cidade (MCP App, item 22 do roadmap, issue #12) para
-`cartao_semanal_cidade` e `onde_caiu_o_preco`, com variação pareada da
-mediana no cartão e na resposta textual — em cliente com suporte à
-extensão MCP Apps, seletores de produto e cidade/UF, mediana, menor
-preço pesquisado, variação pareada, amostra, semana de coleta e fonte
-ANP dentro da conversa, sem cálculo paralelo e com a resposta textual
-completa sem suporte ao painel; testado sem internet, ainda não num
-cliente MCP Apps real. Da 0.16.0, onde caiu o preço esta semana
+**Versão 0.18.0 (30/12/2026)**: resumo semanal da família
+(`resumo_semanal_da_familia`, 26ª ferramenta, item 23 do roadmap,
+issue #13) — vigias locais e cesta da cidade num cartão recorrente,
+variação pareada por revenda, maior queda e alta entre as pareadas e
+diferença estimada entre a mediana e o menor preço pesquisado, com
+fórmula e limites, sem recomendação e sem dado saindo da máquina;
+conferência explícita e local, sem alerta automático nem coleta em
+tempo real. Quinto roteiro pronto, "Acompanhe o preço da minha
+família toda semana". Testado sem internet. Da 0.17.0, o painel
+semanal visual interativo da cidade (MCP App, item 22 do roadmap,
+issue #12) para `cartao_semanal_cidade` e `onde_caiu_o_preco`, com
+variação pareada da mediana no cartão e na resposta textual — em
+cliente com suporte à extensão MCP Apps, seletores de produto e
+cidade/UF, mediana, menor preço pesquisado, variação pareada,
+amostra, semana de coleta e fonte ANP dentro da conversa, sem
+cálculo paralelo e com a resposta textual completa sem suporte ao
+painel; testado sem internet, ainda não num cliente MCP Apps real.
+Da 0.16.0, onde caiu o preço esta semana
 (`onde_caiu_o_preco`, 25ª ferramenta). Da 0.15.0, o cartão
 semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, vinte e seis ferramentas via stdio na `main`
-(vinte e cinco publicadas na 0.17.0), o modo HTTP protegido opcional do item 3 do
-roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
+ferramenta). Pipeline semanal, vinte e seis ferramentas via stdio, o
+modo HTTP protegido opcional do item 3 do roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
 usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
 na ingestão histórica — incluindo histórico com agregados mensais,
@@ -118,9 +116,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e seis ferramentas na `main` (vinte e cinco publicadas na
-0.17.0; o resumo semanal da família ainda não foi lançado), todas com o
-bloco `fonte` (semana de referência, datas de coleta, tamanho da amostra,
+Vinte e seis ferramentas (publicadas na 0.18.0), todas com o bloco
+`fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
 CNPJ:
@@ -152,11 +149,10 @@ CNPJ:
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
-| `resumo_semanal_da_familia` | Resumo recorrente da família: vigias locais e cesta num cartão, variação pareada por revenda, maior queda/alta e diferença mediana × menor pesquisado com fórmula e limites (na `main`, ainda não lançado) |
+| `resumo_semanal_da_familia` | Resumo recorrente da família: vigias locais e cesta num cartão, variação pareada por revenda, maior queda/alta e diferença mediana × menor pesquisado com fórmula e limites |
 
-Cinco roteiros prontos acompanham o servidor na `main` (quatro
-publicados na 0.17.0): "Etanol ou gasolina na minha cidade", "Raio-X
-da minha cidade", "Onde caiu o preço esta semana", "Acompanhe o preço
+Cinco roteiros prontos acompanham o servidor: "Etanol ou gasolina na
+minha cidade", "Raio-X da minha cidade", "Onde caiu o preço esta semana", "Acompanhe o preço
 da minha família toda semana" e "Investigar um posto pelo CNPJ" (este
 encadeia o cruzamento com o projeto irmão).
 
@@ -299,7 +295,7 @@ pessoa pergunta, ou ao atualizar a base se ela ligar a opção
 `preco-na-bomba-atualizar --conferir-vigias`. Apagar o arquivo de vigias
 apaga todas, e nenhum dado de vigia entra na base de preços.
 
-**Resumo semanal da família (na `main`, ainda não lançado):**
+**Resumo semanal da família:**
 `resumo_semanal_da_familia` junta, num cartão recorrente de até 600
 caracteres, as vigias locais conferidas na semana da cesta (transição
 declarada; "sem amostra" nunca é cruzamento nem silêncio), a cesta
