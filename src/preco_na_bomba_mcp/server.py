@@ -21,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, diario, exportacao, painel, resumo, servidor_http, vigias
+from . import consultas, demonstracao, diario, exportacao, painel, resumo, servidor_http, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -238,6 +238,9 @@ _respostas_por_sessao: dict[str, int] = {}
 
 def _talvez_pedido_estrela(resposta: dict[str, Any], sessao: str | None = None) -> None:
     """Acrescenta o pedido de estrela fora do dado e do bloco fonte, uma vez por sessão."""
+    if demonstracao.demonstracao_ativada_no_ambiente():
+        # Vitrine pública: contagem seria compartilhada entre visitantes.
+        return
     if not Config.do_ambiente().pedido_estrela:
         return
     chave = sessao or ""
@@ -1263,12 +1266,20 @@ async def saude(request: Any) -> Any:
         if configurada is not None
         else consultas.DESTINO_PADRAO.is_file()
     )
+    documento: dict[str, Any] = {
+        "status": "ok",
+        "versao": __version__,
+        "base_disponivel": base_disponivel,
+    }
+    try:
+        config_demo = demonstracao.ConfigDemonstracao.do_ambiente()
+    except demonstracao.ConfiguracaoDemonstracaoInvalida:
+        config_demo = None
+    if config_demo is not None:
+        # Limites declarados da vitrine; nenhum dado de quem chamou.
+        documento["demonstracao"] = config_demo.resumo()
     return JSONResponse(
-        {
-            "status": "ok",
-            "versao": __version__,
-            "base_disponivel": base_disponivel,
-        },
+        documento,
         headers={
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
@@ -1282,8 +1293,12 @@ def _rodar_http(host: str, porta: int, caminho: str) -> None:
 
     try:
         protecao = servidor_http.Protecao.do_ambiente()
-        servidor_http.verificar_exposicao(host, protecao)
-    except servidor_http.ConfiguracaoInvalida as exc:
+        config_demo = demonstracao.ConfigDemonstracao.do_ambiente()
+        servidor_http.verificar_exposicao(host, protecao, config_demo)
+    except (
+        servidor_http.ConfiguracaoInvalida,
+        demonstracao.ConfiguracaoDemonstracaoInvalida,
+    ) as exc:
         raise SystemExit(f"Erro de configuração: {exc}") from None
     for aviso in protecao.avisos_de_forca():
         print(f"Aviso: {aviso}", file=sys.stderr)
@@ -1308,6 +1323,7 @@ def _rodar_http(host: str, porta: int, caminho: str) -> None:
         caminho_base=caminho,
         protecao=protecao,
         transport_security=seguranca,
+        demonstracao=config_demo,
     )
     exibido = (
         caminho_efetivo.replace(protecao.segredo, "<MCP_SEGREDO_URL>")
@@ -1325,18 +1341,27 @@ def _rodar_http(host: str, porta: int, caminho: str) -> None:
         protecoes.append(f"OAuth ({protecao.oauth.issuer})")
     if protecao.segredo:
         protecoes.append("caminho secreto")
+    if config_demo is not None:
+        protecoes.append(
+            "demonstração somente leitura "
+            f"({config_demo.limite_por_minuto}/min por origem, "
+            f"{config_demo.limite_global_por_minuto}/min global, "
+            f"teto de {config_demo.teto_requisicoes_mes} requisições/mês)"
+        )
     print(
         f"MCP em http://{host}:{porta}{exibido}"
         + (f" ({', '.join(protecoes)})" if protecoes else " (sem autenticação)"),
         file=sys.stderr,
     )
     # Sem log de acesso quando há caminho secreto, para o segredo não ir
-    # parar nos logs do processo. Logs de proxy são de quem opera.
+    # parar nos logs do processo; na demonstração, para o endereço de
+    # quem visita a vitrine não virar registro guardado. Logs de proxy
+    # são de quem opera.
     uvicorn.run(
         app,
         host=host,
         port=porta,
-        access_log=not protecao.segredo,
+        access_log=not protecao.segredo and config_demo is None,
         log_level="info",
     )
 
@@ -1353,7 +1378,7 @@ def main(argv: list[str] | None = None) -> None:
         help=(
             "stdio (padrão, clientes locais) ou http (streamable-http "
             "protegido; ver MCP_TOKEN, MCP_TOKENS_POR_USUARIO, "
-            "MCP_SEGREDO_URL e MCP_OAUTH_ISSUER)."
+            "MCP_SEGREDO_URL, MCP_OAUTH_ISSUER e MCP_DEMO)."
         ),
     )
     parser.add_argument(
@@ -1375,6 +1400,14 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     config = Config.do_ambiente()
     transporte = args.transporte or config.transporte
+    if transporte != "http" and demonstracao.demonstracao_ativada_no_ambiente():
+        print(
+            "MCP_DEMO só existe no transporte HTTP "
+            "(MCP_TRANSPORT=http): a instalação local via stdio já é "
+            "completa e sem limites. Tire MCP_DEMO ou suba em HTTP.",
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
     if transporte == "http":
         _rodar_http(
             host=args.host or config.host,

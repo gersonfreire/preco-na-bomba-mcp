@@ -6,6 +6,27 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Modo demonstração hospedado somente leitura (`MCP_DEMO=1` no HTTP,
+  issue #21, item 25 do roadmap): endpoint público sem chave e sem
+  conta, só com as 21 consultas sobre a base ANP — as nove ferramentas
+  locais (vigias, resumo da família e diário) não aparecem em
+  `tools/list`, são recusadas em `tools/call` antes de chegar ao
+  servidor e nenhum arquivo local é lido ou escrito; o roteiro da
+  família também sai dos roteiros. Limite de taxa por origem (30/min)
+  e global (300/min), teto de uso mensal (100.000 requisições, depois
+  503 até virar o mês) e de requisições simultâneas (8), configuráveis
+  por `MCP_DEMO_*` e sem valor "sem limite"; aviso de demonstração nas
+  instruções da sessão, `/health` declarando os limites e log de
+  acesso desligado. Não combina com token, caminho secreto nem OAuth,
+  não existe no stdio e desligar é tirar a variável. Decisão
+  registrada em `docs/demonstracao-hospedada.md`: **não hospedar
+  ainda** — nenhuma hospedagem contratada e nenhum custo gerado; falta
+  aprovar teto financeiro mensal rígido, escolher provedor e domínio.
+  O teto de uso em memória não é garantia de fatura. Testes sem
+  internet em `tests/test_demonstracao.py`.
+
 ## [0.19.0] - 2026-12-31
 
 ### Adicionado

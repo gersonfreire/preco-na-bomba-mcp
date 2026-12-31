@@ -30,7 +30,13 @@ Limites declarados do modo HTTP: no máximo `MAX_SESSOES_HTTP` sessões,
 `TIMEOUT_SESSAO_HTTP` segundos de ociosidade por sessão, corpo de
 requisição MCP de até `MAX_CORPO_HTTP` bytes e no máximo
 `MAX_TOKENS_POR_USUARIO` tokens nomeados. Não há limite de taxa nem cota
-por pessoa: quem expõe o servidor publicamente aplica isso no proxy.
+por pessoa no HTTP protegido: quem expõe o servidor publicamente aplica
+isso no proxy. A exceção é o modo demonstração (`MCP_DEMO=1`, ver
+`demonstracao.py`): endpoint público somente leitura, sem chave, com
+limite de taxa por origem e global, teto de uso mensal e teto de
+requisições simultâneas — e sem as ferramentas locais (vigias, resumo
+da família e diário). Demonstração não combina com token, caminho
+secreto nem OAuth.
 """
 
 from __future__ import annotations
@@ -47,6 +53,7 @@ import traceback
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import demonstracao as _demonstracao
 from . import oauth as _oauth
 
 ENV_TOKEN = "MCP_TOKEN"
@@ -460,6 +467,7 @@ def criar_app(
     caminho_base: str = "/mcp",
     protecao: Protecao | None = None,
     transport_security: Any = None,
+    demonstracao: _demonstracao.ConfigDemonstracao | None = None,
 ) -> tuple[Any, str]:
     """Devolve (app ASGI, caminho efetivo do endpoint MCP).
 
@@ -469,6 +477,14 @@ def criar_app(
     tamanho de corpo são os declarados no topo deste módulo.
     """
     protecao = protecao or Protecao()
+    if demonstracao is not None and protecao.ativa:
+        raise ConfiguracaoInvalida(
+            "Modo demonstração (MCP_DEMO) não combina com token, "
+            "caminho secreto nem OAuth: a demonstração é a vitrine "
+            "pública somente leitura, sem chave e com limites; o HTTP "
+            "protegido é o endpoint de quem opera, com todas as "
+            "ferramentas. Escolha um dos dois."
+        )
     if protecao.oauth is not None and protecao.segredo:
         raise ConfiguracaoInvalida(
             "OAuth e caminho secreto não podem ser usados juntos: o "
@@ -489,6 +505,10 @@ def criar_app(
         # O lifespan do app continua funcionando: o middleware repassa
         # tudo que não é o endpoint MCP (inclusive /health).
         app = ExigirToken(app, protecao, caminho)
+    if demonstracao is not None:
+        app = _demonstracao.ModoDemonstracao(
+            app, demonstracao, caminho, max_corpo=MAX_CORPO_HTTP
+        )
     return app, caminho
 
 
@@ -512,10 +532,20 @@ def aviso_hosts_permitidos(host: str, hosts: list[str]) -> str | None:
     )
 
 
-def verificar_exposicao(host: str, protecao: Protecao) -> None:
+def verificar_exposicao(
+    host: str,
+    protecao: Protecao,
+    demonstracao: _demonstracao.ConfigDemonstracao | None = None,
+) -> None:
     """Recusa servir sem proteção fora da máquina local, salvo dispensa
-    explícita de quem opera."""
-    if protecao.ativa or host_local(host):
+    explícita de quem opera — ou o modo demonstração, que é público de
+    propósito, somente leitura e com limites (ver demonstracao.py)."""
+    if demonstracao is not None and protecao.ativa:
+        raise ConfiguracaoInvalida(
+            "Modo demonstração (MCP_DEMO) não combina com token, "
+            "caminho secreto nem OAuth. Escolha um dos dois."
+        )
+    if protecao.ativa or demonstracao is not None or host_local(host):
         return
     if os.environ.get(ENV_SEM_AUTENTICACAO, "").strip().lower() in (
         "1",
@@ -539,5 +569,7 @@ def verificar_exposicao(host: str, protecao: Protecao) -> None:
         f"mandam cabeçalho Authorization, {_oauth.ENV_ISSUER} (OAuth "
         f"com provedor externo) e/ou {ENV_SEGREDO} (caminho "
         "secreto, para clientes que não mandam cabeçalho). Para servir "
-        f"assim mesmo, defina {ENV_SEM_AUTENTICACAO}=1."
+        f"assim mesmo, defina {ENV_SEM_AUTENTICACAO}=1 — ou, para a "
+        "vitrine pública somente leitura com limites, "
+        f"{_demonstracao.ENV_DEMO}=1."
     )

@@ -46,7 +46,10 @@ publicado na 0.17.0 (30/12/2026), o item 23 (issue #13,
 `resumo_semanal_da_familia`, 26ª ferramenta) foi publicado na 0.18.0
 (30/12/2026) e o item 24 (issue #19, diário local de abastecimento do
 meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
-(31/12/2026); a fila de implementação segue vazia.
+(31/12/2026) e o item 25 (issue #21, demonstração hospedada somente
+leitura) tem código e decisão prontos, ainda não lançado, com a
+hospedagem em si pendente de teto de custo aprovado; a fila de
+implementação segue vazia.
 
 ## Itens, em ordem
 
@@ -408,6 +411,25 @@ meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
     nomeado ou OAuth, exportação Markdown/CSV com fonte e
     parcialidade e testes sem internet. Total: trinta ferramentas e
     cinco roteiros.)*
+25. **Endpoint hospedado de demonstração, somente leitura** (issue
+    #21) — valor 5, complexidade 4 (decisão e operação, não só código),
+    adoção. Vitrine pública sem chave para a primeira experiência não
+    exigir instalação nem geração da base: só as 21 consultas sobre a
+    base ANP, vigias/resumo da família/diário fora da lista e recusados
+    na chamada, limite de taxa por origem e global, teto de uso mensal
+    e de simultâneas, aviso de demonstração na sessão, health com
+    limites declarados e desligamento simples tirando `MCP_DEMO`.
+    Pronto quando: decisão registrada com teto de custo, código e
+    testes prontos sem contratar hospedagem, e hospedar virar só
+    decisão de custo/operação. *(Código e decisão prontos, ainda não
+    lançado: modo `MCP_DEMO` implementado e testado sem internet, e a
+    decisão registrada em docs/demonstracao-hospedada.md é **não
+    hospedar ainda** — nenhuma hospedagem contratada, nenhum custo
+    gerado; falta aprovar teto financeiro mensal rígido, escolher
+    provedor e domínio, e só então anunciar a URL. Medição combinada:
+    visitas únicas/estrelas/vitrine nas 4 semanas após vs. média
+    anterior; requisições não são pessoas. O irmão do Portal fica fora
+    desta frente: exige chave do usuário.)*
 
 ## Já feito
 

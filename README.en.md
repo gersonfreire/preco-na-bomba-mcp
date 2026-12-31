@@ -586,12 +586,27 @@ turned off so the secret does not land in logs.
 
 **Declared limits:** at most 1,000 HTTP sessions, 30 minutes of session
 idle time, MCP request bodies up to 4 MiB and 100 named tokens. There is
-no rate limit, no per-person quota and no built-in accounts: whoever exposes
-the server publicly terminates HTTPS in a trusted proxy, applies rate
-limiting and alerts there, and sets `MCP_ALLOWED_HOSTS` to the public
-domain (Host/Origin validation against DNS rebinding). Details and the
-incident-response plan are in
+no rate limit or per-person quota in protected HTTP mode, and no
+built-in accounts: whoever exposes the server publicly terminates HTTPS
+in a trusted proxy, applies rate limiting and alerts there, and sets
+`MCP_ALLOWED_HOSTS` to the public domain (Host/Origin validation
+against DNS rebinding). Details and the incident-response plan are in
 [docs/seguranca-http.md](docs/seguranca-http.md) (in Portuguese).
+
+**Hosted demo (prepared, not live).** `MCP_DEMO=1` over HTTP enables
+demo mode: a public read-only endpoint with no key and no account,
+serving only the 21 ANP database queries — local price watches, the
+family summary and the fuel diary neither appear nor answer, and no
+personal data is stored — with per-origin (30/min) and global
+(300/min) rate limits, a monthly usage cap (100,000 requests; then 503
+until the month turns) and a concurrency cap (8), all configurable
+with no "unlimited" value. It does not combine with tokens, secret
+paths or OAuth, and local stdio stays free and complete. **No demo is
+hosted today**: the recorded decision is not to host without an
+approved hard monthly cost cap and a chosen provider; the code is
+ready for when that happens. Decision, limits and shutdown criteria in
+[docs/demonstracao-hospedada.md](docs/demonstracao-hospedada.md) (in
+Portuguese).
 
 With Docker, HTTP is opt-in on the same image (the image default remains
 stdio): publish the port, listen on `0.0.0.0` inside the container and set
@@ -608,8 +623,11 @@ curl http://127.0.0.1:8000/health
 Environment variables for HTTP mode: `MCP_TRANSPORT` (`stdio` default, or
 `http`), `MCP_HOST` (default `127.0.0.1`), `PORT` or `MCP_PORT` (default
 8000), `MCP_HTTP_PATH` (default `/mcp`), `MCP_TOKENS_POR_USUARIO`,
-`MCP_TOKEN`, `MCP_SEGREDO_URL`, `MCP_ALLOWED_HOSTS` and
-`MCP_PERMITIR_SEM_AUTENTICACAO`.
+`MCP_TOKEN`, `MCP_SEGREDO_URL`, `MCP_ALLOWED_HOSTS`,
+`MCP_PERMITIR_SEM_AUTENTICACAO` and the demo-mode set `MCP_DEMO`,
+`MCP_DEMO_LIMITE_POR_MINUTO`, `MCP_DEMO_LIMITE_GLOBAL_POR_MINUTO`,
+`MCP_DEMO_TETO_REQUISICOES_MES`, `MCP_DEMO_MAX_SIMULTANEAS` and
+`MCP_DEMO_CONFIAR_PROXY`.
 
 ## License
 

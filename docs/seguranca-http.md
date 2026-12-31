@@ -167,10 +167,52 @@ identifica usuários.
 - O app é stateless e responde JSON: cada requisição se basta e a
   identidade, quando há token nomeado, vem do cabeçalho de cada chamada.
   Reiniciar o processo zera a contagem do pedido de estrela.
-- Não há limite de taxa, cota por pessoa ou por endereço. Abuso por quem
-  já tem acesso pode consumir CPU e disco de vigias e do diário de
-  quem opera;
-  limite de taxa e cotas pertencem ao proxy quando o servidor é público.
+- Não há limite de taxa, cota por pessoa ou por endereço no HTTP
+  protegido. Abuso por quem já tem acesso pode consumir CPU e disco de
+  vigias e do diário de quem opera; limite de taxa e cotas pertencem ao
+  proxy quando o servidor é público. A exceção é o modo demonstração
+  abaixo, que tem limites próprios porque é público sem chave.
+
+### Modo demonstração (`MCP_DEMO=1`)
+
+Endpoint público somente leitura, sem chave, pensado para primeira
+experiência hospedada (issue #21) — **nenhuma demonstração está no ar
+hoje**; a decisão registrada é não hospedar sem teto financeiro mensal
+rígido aprovado e provedor escolhido, e o código está pronto para
+quando isso acontecer (decisão completa em
+[demonstracao-hospedada.md](demonstracao-hospedada.md)).
+
+- Somente leitura: as nove ferramentas locais (vigias, resumo da
+  família e diário) não aparecem em `tools/list` e são recusadas em
+  `tools/call` antes de chegar ao servidor; o roteiro da família sai
+  de `prompts/list`/`prompts/get`. Nenhum arquivo de vigias ou diário é
+  lido ou escrito, nenhum dado pessoal é guardado e a base ANP abre em
+  somente leitura, como sempre.
+- Limites em memória, configuráveis e sem valor "sem limite" (inválido
+  recusa a inicialização): 30 requisições/min por origem, 300/min no
+  global, teto de 100.000 requisições por mês civil (UTC; ao bater,
+  503 até virar o mês) e 8 simultâneas. Estouro de taxa é 429 com
+  `Retry-After`. A origem é o endereço de quem chamou;
+  `MCP_DEMO_CONFIAR_PROXY=1` usa o primeiro IP de `X-Forwarded-For` e
+  só deve ser ligado se o proxy sobrescreve o cabeçalho.
+- Não combina com token, caminho secreto nem OAuth (recusado na
+  inicialização) e não existe no stdio. Fora da máquina local, a
+  demonstração dispensa a proteção porque é pública de propósito — com
+  os limites acima no lugar dela. Tirar `MCP_DEMO` desliga a vitrine e
+  o servidor volta a se recusar a iniciar público sem proteção.
+- O teto de uso não é garantia de fatura: a contagem zera ao reiniciar
+  e réplicas somam os limites. Quem hospeda precisa de teto rígido de
+  gasto na plataforma, HTTPS, `MCP_ALLOWED_HOSTS` e retenção curta de
+  logs. O log de acesso do processo fica desligado na demonstração.
+- Sem promessa de disponibilidade, contas, cobrança ou ferramenta
+  paga; o stdio local segue gratuito e completo.
+
+Verificação: `tests/test_demonstracao.py` cobre somente leitura (lista
+e chamada, sem tocar arquivo), aviso no `initialize`, limite por
+origem com 429, limitador global/mensal/simultâneas com virada de mês,
+origem via proxy só quando confiado, combinações recusadas, health com
+limites declarados e recusa no stdio. Não foi testado num provedor
+real nem em cliente MCP contra URL pública, porque nada está hospedado.
 
 ### Rota `/health`
 

@@ -660,12 +660,28 @@ acesso do processo fica desligado para o segredo não ir parar nos logs.
 
 **Limites declarados:** no máximo 1.000 sessões HTTP, 30 minutos de
 ociosidade por sessão, corpo de requisição MCP de até 4 MiB e 100 tokens
-nomeados. Não há limite de taxa nem cota por pessoa, nem contas
-próprias: quem expõe o servidor publicamente termina HTTPS num proxy confiável,
-aplica limite de taxa e alertas nele e define `MCP_ALLOWED_HOSTS` com o
-domínio público (validação de Host/Origin contra DNS rebinding). O
-detalhe, com o plano de resposta a incidentes, está em
-[docs/seguranca-http.md](docs/seguranca-http.md).
+nomeados. Não há limite de taxa nem cota por pessoa no HTTP protegido,
+nem contas próprias: quem expõe o servidor publicamente termina HTTPS
+num proxy confiável, aplica limite de taxa e alertas nele e define
+`MCP_ALLOWED_HOSTS` com o domínio público (validação de Host/Origin
+contra DNS rebinding). O detalhe, com o plano de resposta a incidentes,
+está em [docs/seguranca-http.md](docs/seguranca-http.md).
+
+**Demonstração hospedada (preparada, não no ar).** `MCP_DEMO=1` no
+transporte HTTP liga o modo demonstração: endpoint público somente
+leitura, sem chave e sem conta, só com as 21 consultas sobre a base ANP
+— vigias locais, resumo da família e diário não aparecem nem respondem,
+e nenhum dado pessoal é guardado —, com limite de taxa por origem
+(30/min) e global (300/min), teto de uso mensal (100.000 requisições;
+ao bater, 503 até virar o mês) e teto de requisições simultâneas (8),
+todos configuráveis e sem valor "sem limite". Não combina com token,
+caminho secreto nem OAuth, e o stdio local continua gratuito e
+completo. **Nenhuma demonstração está hospedada hoje**: a decisão
+registrada é não hospedar sem teto financeiro mensal rígido aprovado e
+provedor escolhido, e o código está pronto para quando isso acontecer.
+Decisão, limites, atualização semanal da base, medição e critérios de
+desligamento em
+[docs/demonstracao-hospedada.md](docs/demonstracao-hospedada.md).
 
 Com Docker, o HTTP é opt-in na mesma imagem (o padrão da imagem segue
 stdio): publique a porta, escute em `0.0.0.0` dentro do contêiner e
@@ -763,6 +779,12 @@ Variáveis de ambiente (nenhuma obrigatória):
 | `MCP_SEGREDO_URL` | Caminho secreto: o endpoint vira `/mcp/<segredo>` |
 | `MCP_ALLOWED_HOSTS` | Domínios aceitos no cabeçalho Host (proteção contra DNS rebinding) |
 | `MCP_PERMITIR_SEM_AUTENTICACAO` | `1` dispensa a proteção fora da máquina local |
+| `MCP_DEMO` | `1` liga o modo demonstração somente leitura no HTTP (sem chave, com limites; não combina com token/OAuth) |
+| `MCP_DEMO_LIMITE_POR_MINUTO` | Limite da demonstração por origem (padrão 30/min) |
+| `MCP_DEMO_LIMITE_GLOBAL_POR_MINUTO` | Limite global da demonstração (padrão 300/min) |
+| `MCP_DEMO_TETO_REQUISICOES_MES` | Teto de uso mensal da demonstração (padrão 100.000; ao bater, 503) |
+| `MCP_DEMO_MAX_SIMULTANEAS` | Requisições simultâneas na demonstração (padrão 8) |
+| `MCP_DEMO_CONFIAR_PROXY` | `1` usa o primeiro IP de `X-Forwarded-For` como origem na demonstração (só se o proxy sobrescreve o cabeçalho) |
 
 ## Documentação
 
@@ -774,6 +796,9 @@ Variáveis de ambiente (nenhuma obrigatória):
   do histórico agregado e critérios de comparabilidade governo × bomba.
 - [docs/seguranca-http.md](docs/seguranca-http.md) — proteções, limites e
   plano de resposta a incidentes do modo HTTP.
+- [docs/demonstracao-hospedada.md](docs/demonstracao-hospedada.md) —
+  decisão sobre o endpoint hospedado de demonstração (não hospedar sem
+  teto de custo aprovado), limites do modo `MCP_DEMO` e operação.
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) e
   [SUPPORT.md](SUPPORT.md).
 
