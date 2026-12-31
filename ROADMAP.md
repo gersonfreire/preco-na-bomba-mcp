@@ -42,11 +42,11 @@ derivada creditando a fonte. Os itens 18 (issue #8,
 ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
 #11, `onde_caiu_o_preco`, 25ª ferramenta) foi publicado na 0.16.0
 (29/12/2026), o item 22 (issue #12, painel visual MCP App) foi
-publicado na 0.17.0 (30/12/2026) e o item 23 (issue #13,
+publicado na 0.17.0 (30/12/2026), o item 23 (issue #13,
 `resumo_semanal_da_familia`, 26ª ferramenta) foi publicado na 0.18.0
-(30/12/2026). O item 24 (issue #19, diário local de abastecimento do
-meu carro, ferramentas 27ª a 30ª) está implementado na main, ainda sem
-release; a fila de implementação segue vazia.
+(30/12/2026) e o item 24 (issue #19, diário local de abastecimento do
+meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
+(31/12/2026); a fila de implementação segue vazia.
 
 ## Itens, em ordem
 
@@ -401,14 +401,13 @@ release; a fila de implementação segue vazia.
     gasto mensal com período, cartão dentro do limite, cidade fora da
     amostra declarada sem preço estimado, nenhuma indicação de posto
     ou combustível e testes sem internet de consumo, paridade, arquivo
-    corrompido e termos proibidos. *(Implementado na main, ainda sem
-    release: `registrar_abastecimento`, `listar_abastecimentos`,
+    corrompido e termos proibidos. *(Concluído na 0.19.0,
+    31/12/2026: `registrar_abastecimento`, `listar_abastecimentos`,
     `remover_abastecimento` e `diario_do_meu_carro`, 27ª a 30ª
     ferramentas, arquivo local separado por pessoa no HTTP com token
     nomeado ou OAuth, exportação Markdown/CSV com fonte e
-    parcialidade e testes sem internet. Total na main: trinta
-    ferramentas e cinco roteiros; publicado segue a 0.18.0, com vinte
-    e seis ferramentas.)*
+    parcialidade e testes sem internet. Total: trinta ferramentas e
+    cinco roteiros.)*
 
 ## Já feito
 
@@ -496,10 +495,10 @@ release; a fila de implementação segue vazia.
   conferência explícita e local, sem alerta automático, conta ou dado
   saindo da máquina e sem recomendação de posto ou combustível.
   Total: vinte e seis ferramentas e cinco roteiros.
-- **Não lançado (na main)**: item 24 implementado — diário local de
+- **0.19.0 (31/12/2026)**: item 24 publicado — diário local de
   abastecimento do meu carro (issue #19, ferramentas 27ª a 30ª):
   consumo real de pares válidos de tanque cheio, custo por km, gasto
   mensal e paridade com rendimento medido cruzada com as medianas ANP
   da cidade, cartão mensal de até 600 caracteres, sem conta,
-  sincronização ou dado saindo da máquina. Aguarda a próxima release;
-  a versão publicada segue a 0.18.0.
+  sincronização ou dado saindo da máquina. Total: trinta ferramentas
+  e cinco roteiros.

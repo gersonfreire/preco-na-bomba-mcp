@@ -50,16 +50,15 @@ help.
 
 ## Project status and validation
 
-**On main, not yet released:** a local fuel diary for your own car
+**Version 0.19.0 (2026-12-31)**: a local fuel diary for your own car
 (`registrar_abastecimento`, `listar_abastecimentos`,
-`remover_abastecimento` and `diario_do_meu_carro`, roadmap item 24,
-issue #19) — real consumption from valid full-tank pairs with odometer
-readings only, cost per kilometre, monthly spend and ethanol ×
-gasoline parity using your own measured yield, crossed with the city's
-ANP medians in a monthly card of up to 600 characters. The four new
-tools are not in the published version yet; main has thirty tools.
-
-**Version 0.18.0 (2026-12-30)**: the family weekly summary
+`remover_abastecimento` and `diario_do_meu_carro`, 27th to 30th tools,
+roadmap item 24, issue #19) — real consumption from valid full-tank
+pairs with odometer readings only, cost per kilometre, monthly spend
+and ethanol × gasoline parity using your own measured yield, crossed
+with the city's ANP medians in a monthly card of up to 600 characters,
+with no account, sync or data leaving the machine. Tested offline.
+From 0.18.0, the family weekly summary
 (`resumo_semanal_da_familia`, 26th tool, roadmap item 23, issue #13)
 — local price watches and the city basket in one recurring card,
 retailer-paired change against the previous week, the biggest fall
@@ -81,8 +80,7 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, twenty-six published tools over stdio (thirty
-on main with the unreleased diary), the optional
+tool). Weekly pipeline, thirty tools over stdio, the optional
 protected HTTP mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
 authenticates over HTTP uses the same tools — and the pre-2023
@@ -316,8 +314,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: thirty on main (twenty-six published in 0.18.0, plus the four
-unreleased diary tools) — the six MVP tools, history
+Tools: thirty (published in 0.19.0) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -334,7 +331,7 @@ this week (`onde_caiu_o_preco`, published in 0.16.0) and the family
 weekly summary (`resumo_semanal_da_familia`, published in 0.18.0) and
 the local fuel diary (`registrar_abastecimento`,
 `listar_abastecimentos`, `remover_abastecimento`,
-`diario_do_meu_carro`, on main, not yet released) — plus five
+`diario_do_meu_carro`, published in 0.19.0) — plus five
 ready-made prompts. The weekly
 card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
@@ -444,7 +441,7 @@ limit. Checking is explicit and local, when the person asks every
 week: **no automatic alert, no account, no sync and no data leaving
 the machine, and the weekly collection is not real time**. No station
 or fuel recommendation. Example: "How did my family's price look this
-week in Vitória?" The local fuel diary (on main, not yet released)
+week in Vitória?" The local fuel diary
 records fill-ups — date, fuel, litres (m³ for CNG), amount paid,
 optional odometer and full-tank flag — in a JSON file on this machine,
 and `diario_do_meu_carro` computes real consumption only from valid

@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.19.0] - 2026-12-31
+
 ### Adicionado
 
 - Diário local de abastecimento do meu carro
@@ -35,8 +37,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   OAuth, o arquivo do diário é separado por pessoa, como o das
   vigias; com credencial compartilhada, o diário padrão de quem opera
   é compartilhado, como declarado nos READMEs. Exportação
-  Markdown/CSV com fonte e parcialidade. Total na main: 30
-  ferramentas e 5 roteiros; a versão publicada segue a 0.18.0.
+  Markdown/CSV com fonte e parcialidade. Total: 30 ferramentas e 5
+  roteiros.
 
 ## [0.18.0] - 2026-12-30
 
@@ -460,7 +462,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.18.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.19.0
 [0.18.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.18.0
 [0.17.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.17.0
 [0.16.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.16.0

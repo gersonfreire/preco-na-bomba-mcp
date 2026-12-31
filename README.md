@@ -51,16 +51,15 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Na main, ainda não lançado:** diário local de abastecimento do meu
+**Versão 0.19.0 (31/12/2026)**: diário local de abastecimento do meu
 carro (`registrar_abastecimento`, `listar_abastecimentos`,
-`remover_abastecimento` e `diario_do_meu_carro`, item 24 do roadmap,
-issue #19) — consumo real só de pares válidos de tanque cheio com
-odômetro, custo por km, gasto do mês e paridade etanol × gasolina com o
-rendimento medido da pessoa, cruzada com as medianas ANP da cidade num
-cartão mensal de até 600 caracteres. As quatro ferramentas novas ainda
-não estão na versão publicada; o total na main é de trinta ferramentas.
-
-**Versão 0.18.0 (30/12/2026)**: resumo semanal da família
+`remover_abastecimento` e `diario_do_meu_carro`, 27ª a 30ª
+ferramentas, item 24 do roadmap, issue #19) — consumo real só de pares
+válidos de tanque cheio com odômetro, custo por km, gasto do mês e
+paridade etanol × gasolina com o rendimento medido da pessoa, cruzada
+com as medianas ANP da cidade num cartão mensal de até 600 caracteres,
+sem conta, sincronização ou dado saindo da máquina. Testado sem
+internet. Da 0.18.0, o resumo semanal da família
 (`resumo_semanal_da_familia`, 26ª ferramenta, item 23 do roadmap,
 issue #13) — vigias locais e cesta da cidade num cartão recorrente,
 variação pareada por revenda, maior queda e alta entre as pareadas e
@@ -83,8 +82,7 @@ semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, vinte e seis ferramentas publicadas via stdio
-(trinta na main com o diário ainda não lançado), o
+ferramenta). Pipeline semanal, trinta ferramentas via stdio, o
 modo HTTP protegido opcional do item 3 do roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
 usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
@@ -127,8 +125,7 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Trinta ferramentas na main — vinte e seis publicadas na 0.18.0 e as
-quatro do diário ainda não lançadas —, todas com o bloco
+Trinta ferramentas (publicadas na 0.19.0), todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -162,10 +159,10 @@ CNPJ:
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
 | `resumo_semanal_da_familia` | Resumo recorrente da família: vigias locais e cesta num cartão, variação pareada por revenda, maior queda/alta e diferença mediana × menor pesquisado com fórmula e limites |
-| `registrar_abastecimento` | Registra abastecimento no diário local do carro: data, combustível, litros, valor, odômetro e tanque cheio opcionais *(na main, não lançado)* |
-| `listar_abastecimentos` | Lista os abastecimentos do diário local, com filtro por combustível e mês *(na main, não lançado)* |
-| `remover_abastecimento` | Remove um abastecimento do diário local pelo id *(na main, não lançado)* |
-| `diario_do_meu_carro` | Consumo real, custo por km, gasto do mês e paridade com rendimento medido, cruzada com as medianas ANP da cidade e cartão mensal *(na main, não lançado)* |
+| `registrar_abastecimento` | Registra abastecimento no diário local do carro: data, combustível, litros, valor, odômetro e tanque cheio opcionais |
+| `listar_abastecimentos` | Lista os abastecimentos do diário local, com filtro por combustível e mês |
+| `remover_abastecimento` | Remove um abastecimento do diário local pelo id |
+| `diario_do_meu_carro` | Consumo real, custo por km, gasto do mês e paridade com rendimento medido, cruzada com as medianas ANP da cidade e cartão mensal |
 
 Cinco roteiros prontos acompanham o servidor: "Etanol ou gasolina na
 minha cidade", "Raio-X da minha cidade", "Onde caiu o preço esta semana", "Acompanhe o preço
@@ -335,7 +332,7 @@ sincronização nem dado saindo da máquina, e a coleta semanal não é
 tempo real**. Sem recomendação de posto nem de combustível. Exemplo:
 "Como ficou o preço da minha família esta semana em Vitória?"
 
-**Diário do meu carro (na main, ainda não lançado):**
+**Diário do meu carro:**
 `registrar_abastecimento` guarda data, combustível, litros (m³ no
 GNV), valor, odômetro opcional e se encheu o tanque num arquivo JSON
 desta máquina (`dados/diario-abastecimentos.json`, configurável por
