@@ -6,6 +6,38 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Diário local de abastecimento do meu carro
+  (`registrar_abastecimento`, `listar_abastecimentos`,
+  `remover_abastecimento` e `diario_do_meu_carro`, 27ª a 30ª
+  ferramentas, issue #19, item 24 do roadmap): abastecimentos (data,
+  combustível, litros — m³ no GNV —, valor, odômetro opcional e tanque
+  cheio) guardados num arquivo JSON da própria pessoa
+  (`dados/diario-abastecimentos.json`, configurável por
+  `PRECO_NA_BOMBA_DIARIO`), fora da base de preços; apagar o arquivo
+  apaga o diário, e nenhum registro sai da máquina por este servidor.
+  Consumo real só com pares válidos de tanque cheio com odômetro do
+  mesmo combustível, com denominador declarado (litros colocados
+  depois do primeiro tanque cheio até o segundo, sobre a distância
+  entre os odômetros); par com combustível misturado, odômetro que
+  não avança ou consumo fora da faixa plausível é descartado e
+  declarado. Custo por km registrado e gasto mensal com período
+  explícito. Paridade etanol × gasolina com o rendimento medido da
+  pessoa; sem pares suficientes, regra de referência dos 70% rotulada
+  como referência. Com a cidade, cruza com as medianas ANP da semana
+  (amostra e fonte declaradas) e monta o cartão mensal compartilhável
+  de até 600 caracteres, com a fórmula da diferença estimada por
+  1.000 km; cidade fora da amostra vem declarada, sem preço estimado
+  e sem derrubar o diário. Sem conta, sincronização, GPS ou leitura
+  automática de nota fiscal, e sem indicação de posto ou combustível,
+  com teste varrendo termos proibidos. No HTTP com token nomeado ou
+  OAuth, o arquivo do diário é separado por pessoa, como o das
+  vigias; com credencial compartilhada, o diário padrão de quem opera
+  é compartilhado, como declarado nos READMEs. Exportação
+  Markdown/CSV com fonte e parcialidade. Total na main: 30
+  ferramentas e 5 roteiros; a versão publicada segue a 0.18.0.
+
 ## [0.18.0] - 2026-12-30
 
 ### Adicionado

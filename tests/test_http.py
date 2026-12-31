@@ -132,6 +132,44 @@ def test_vigias_separadas_por_usuario_nomeado(tmp_path, monkeypatch):
     assert "Vitória" not in texto_bruno
 
 
+def test_diario_separado_por_usuario_nomeado(tmp_path, monkeypatch):
+    monkeypatch.setenv(
+        "PRECO_NA_BOMBA_DIARIO", str(tmp_path / "diario.json")
+    )
+    monkeypatch.setenv("PRECO_NA_BOMBA_PEDIDO_ESTRELA", "0")
+    protecao = Protecao(
+        tokens_por_usuario=(("ana", TOKEN_ANA), ("bruno", TOKEN_BRUNO))
+    )
+    registrar = _chamada(
+        "registrar_abastecimento",
+        {
+            "data": "2026-12-20",
+            "combustivel": "gasolina",
+            "litros": 38.5,
+            "valor_total_rs": 232.40,
+            "odometro_km": 84500,
+            "tanque_cheio": True,
+        },
+    )
+    resposta = _post(
+        protecao, "/mcp", {"authorization": f"Bearer {TOKEN_ANA}"}, registrar
+    )
+    assert resposta.status_code == 200
+    assert (tmp_path / "diario-ana.json").is_file()
+    assert not (tmp_path / "diario.json").exists()
+    assert not (tmp_path / "diario-bruno.json").exists()
+
+    listar = _chamada("listar_abastecimentos")
+    da_ana = _post(
+        protecao, "/mcp", {"authorization": f"Bearer {TOKEN_ANA}"}, listar
+    )
+    do_bruno = _post(
+        protecao, "/mcp", {"authorization": f"Bearer {TOKEN_BRUNO}"}, listar
+    )
+    assert "84500" in json.dumps(da_ana.json(), ensure_ascii=False)
+    assert "84500" not in json.dumps(do_bruno.json(), ensure_ascii=False)
+
+
 def test_caminho_secreto():
     protecao = Protecao(segredo=SEGREDO)
     efetivo, resposta = asyncio.run(_requisitar(protecao, "POST", f"/mcp/{SEGREDO}"))

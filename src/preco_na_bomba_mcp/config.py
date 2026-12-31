@@ -12,6 +12,7 @@ from pathlib import Path
 
 ENV_BASE = "PRECO_NA_BOMBA_BASE"
 ENV_VIGIAS = "PRECO_NA_BOMBA_VIGIAS"
+ENV_DIARIO = "PRECO_NA_BOMBA_DIARIO"
 ENV_TRANSPORTE = "MCP_TRANSPORT"
 ENV_HOST = "MCP_HOST"
 ENV_PORTA = "PORT"
@@ -47,6 +48,9 @@ class Config:
     # Arquivo JSON das vigias locais de preço, fora da base de preços.
     # None = caminho padrão do vigia (dados/vigias.json).
     caminho_vigias: Path | None = None
+    # Arquivo JSON do diário local de abastecimento, fora da base.
+    # None = caminho padrão do diário (dados/diario-abastecimentos.json).
+    caminho_diario: Path | None = None
     transporte: str = "stdio"
     # Modo HTTP (só com transporte http): endereço, porta e caminho do
     # endpoint MCP. O padrão escuta só na máquina local.
@@ -63,9 +67,11 @@ class Config:
     def do_ambiente(cls) -> "Config":
         base = os.environ.get(ENV_BASE, "").strip()
         vigias = os.environ.get(ENV_VIGIAS, "").strip()
+        diario = os.environ.get(ENV_DIARIO, "").strip()
         return cls(
             caminho_base=Path(base) if base else None,
             caminho_vigias=Path(vigias) if vigias else None,
+            caminho_diario=Path(diario) if diario else None,
             transporte=os.environ.get(ENV_TRANSPORTE, "stdio").strip().lower() or "stdio",
             host=os.environ.get(ENV_HOST, "127.0.0.1").strip() or "127.0.0.1",
             porta=_int(ENV_PORTA, _int(ENV_PORTA_MCP, 8000)),

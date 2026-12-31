@@ -15,7 +15,8 @@ em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
 comparação entre cidades, rankings de capitais e UFs, dispersão local,
 bandeira branca contra bandeiradas, a cesta mensal da casa, se vale a pena
-desviar até o posto mais barato e o vigia local de preço.
+desviar até o posto mais barato, o vigia local de preço e o diário
+local de abastecimento do carro.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
 não pede credencial nenhuma. No modo HTTP opcional, quem opera o servidor pode
@@ -50,6 +51,15 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
+**Na main, ainda não lançado:** diário local de abastecimento do meu
+carro (`registrar_abastecimento`, `listar_abastecimentos`,
+`remover_abastecimento` e `diario_do_meu_carro`, item 24 do roadmap,
+issue #19) — consumo real só de pares válidos de tanque cheio com
+odômetro, custo por km, gasto do mês e paridade etanol × gasolina com o
+rendimento medido da pessoa, cruzada com as medianas ANP da cidade num
+cartão mensal de até 600 caracteres. As quatro ferramentas novas ainda
+não estão na versão publicada; o total na main é de trinta ferramentas.
+
 **Versão 0.18.0 (30/12/2026)**: resumo semanal da família
 (`resumo_semanal_da_familia`, 26ª ferramenta, item 23 do roadmap,
 issue #13) — vigias locais e cesta da cidade num cartão recorrente,
@@ -73,7 +83,8 @@ semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, vinte e seis ferramentas via stdio, o
+ferramenta). Pipeline semanal, vinte e seis ferramentas publicadas via stdio
+(trinta na main com o diário ainda não lançado), o
 modo HTTP protegido opcional do item 3 do roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
 usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
@@ -116,7 +127,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e seis ferramentas (publicadas na 0.18.0), todas com o bloco
+Trinta ferramentas na main — vinte e seis publicadas na 0.18.0 e as
+quatro do diário ainda não lançadas —, todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -150,6 +162,10 @@ CNPJ:
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
 | `resumo_semanal_da_familia` | Resumo recorrente da família: vigias locais e cesta num cartão, variação pareada por revenda, maior queda/alta e diferença mediana × menor pesquisado com fórmula e limites |
+| `registrar_abastecimento` | Registra abastecimento no diário local do carro: data, combustível, litros, valor, odômetro e tanque cheio opcionais *(na main, não lançado)* |
+| `listar_abastecimentos` | Lista os abastecimentos do diário local, com filtro por combustível e mês *(na main, não lançado)* |
+| `remover_abastecimento` | Remove um abastecimento do diário local pelo id *(na main, não lançado)* |
+| `diario_do_meu_carro` | Consumo real, custo por km, gasto do mês e paridade com rendimento medido, cruzada com as medianas ANP da cidade e cartão mensal *(na main, não lançado)* |
 
 Cinco roteiros prontos acompanham o servidor: "Etanol ou gasolina na
 minha cidade", "Raio-X da minha cidade", "Onde caiu o preço esta semana", "Acompanhe o preço
@@ -319,6 +335,35 @@ sincronização nem dado saindo da máquina, e a coleta semanal não é
 tempo real**. Sem recomendação de posto nem de combustível. Exemplo:
 "Como ficou o preço da minha família esta semana em Vitória?"
 
+**Diário do meu carro (na main, ainda não lançado):**
+`registrar_abastecimento` guarda data, combustível, litros (m³ no
+GNV), valor, odômetro opcional e se encheu o tanque num arquivo JSON
+desta máquina (`dados/diario-abastecimentos.json`, configurável por
+`PRECO_NA_BOMBA_DIARIO`), fora da base de preços;
+`listar_abastecimentos` e `remover_abastecimento` gerenciam os
+registros. `diario_do_meu_carro` calcula o consumo real só com **pares
+válidos de tanque cheio com odômetro** do mesmo combustível: o
+denominador é a soma dos litros colocados depois do primeiro tanque
+cheio até o segundo, inclusive, sobre a distância entre os odômetros,
+com pares, quilômetros e litros declarados. Par com combustível
+misturado, odômetro que não avança ou consumo fora da faixa plausível
+é descartado e declarado, nunca corrigido em silêncio. A resposta traz
+ainda o custo por km registrado, o gasto do mês com período explícito
+e a paridade etanol × gasolina com o **rendimento medido da pessoa** —
+sem pares suficientes, a regra de referência dos 70% aparece rotulada
+como referência. Com a cidade, cruza com as medianas ANP da semana
+(amostra e fonte declaradas) e monta o cartão mensal compartilhável de
+até 600 caracteres, com a fórmula da diferença estimada por 1.000 km;
+cidade fora da amostra vem declarada, sem preço estimado e sem
+derrubar o diário. Limites honestos: **sem conta, sincronização, GPS,
+leitura automática de nota ou dado saindo da máquina**; apagar o
+arquivo do diário apaga todos os registros, e o cartão traz o gasto do
+mês registrado — confira o texto antes de compartilhar. Sem indicação
+de posto nem de combustível: os cenários aparecem lado a lado.
+Exemplo: "Registre 38 litros de gasolina por R$ 232, odômetro 84500,
+tanque cheio" e depois "Quanto meu carro consome e gastou no mês em
+Vitória?"
+
 - "Etanol ou gasolina em Campinas esta semana?"
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Postos de gasolina mais baratos em Jardim Camburi, Vitória?"
@@ -334,6 +379,7 @@ tempo real**. Sem recomendação de posto nem de combustível. Exemplo:
 - "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em Vitória?"
 - "Me avise quando a gasolina em Vitória cair abaixo de R$ 6,20"
 - "Como ficou o preço da minha família esta semana em Vitória?"
+- "Quanto meu carro consome de verdade, e quanto gastei no mês?"
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
 declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
@@ -376,6 +422,12 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   em segundo plano nem envia aviso por conta própria. O resumo semanal
   da família segue a mesma regra: conferência explícita e local, sem
   alerta automático e sem dado saindo da máquina.
+- **Diário só nesta máquina.** Os abastecimentos do diário ficam num
+  arquivo JSON local, fora da base; sem conta, sincronização ou envio.
+  Consumo só com pares válidos de tanque cheio com odômetro — sem par,
+  a paridade usa a regra de referência dos 70%, rotulada. No HTTP com
+  credencial compartilhada, quem compartilha a credencial compartilha
+  também o diário padrão de quem opera (ver modo HTTP abaixo).
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
 - **Painel visual depende do cliente.** O painel MCP App só
@@ -529,8 +581,9 @@ docker run --rm -i -v preco-na-bomba-dados:/dados \
 ```
 
 A imagem já define `PRECO_NA_BOMBA_BASE=/dados/precos.db` e
-`PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json`, para as vigias também ficarem
-no volume. Para alongar a
+`PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json` e
+`PRECO_NA_BOMBA_DIARIO=/dados/diario-abastecimentos.json`, para vigias
+e diário também ficarem no volume. Para alongar a
 série na primeira carga, acrescente `--historico-meses 24` ao comando de
 atualização. Quem preferir montar uma pasta do hospedeiro no lugar do
 volume nomeado (`-v /caminho/para/dados:/dados`) precisa garantir escrita
@@ -561,24 +614,25 @@ protege de outro jeito, como autenticação num proxy ou rede privada):
 - `MCP_TOKENS_POR_USUARIO`: um token por pessoa, no formato
   `nome=token,outra=token`, exigido como `Authorization: Bearer <token>`.
   Cada nome identifica quem chamou dentro do processo: o arquivo de
-  vigias é separado por pessoa (`dados/vigias-<nome>.json`, ao lado do
-  padrão) e revogar alguém é tirar a entrada dela e reiniciar, sem
+  vigias e o diário são separados por pessoa (`dados/vigias-<nome>.json`
+  e `dados/diario-abastecimentos-<nome>.json`, ao lado dos padrões) e
+  revogar alguém é tirar a entrada dela e reiniciar, sem
   trocar o token das outras. No máximo 100 tokens nomeados.
 - `MCP_TOKEN`: um token compartilhado, também como
   `Authorization: Bearer <token>`, para clientes que permitem configurar
   cabeçalhos. Sem identidade: quem compartilha o token compartilha
-  também o arquivo de vigias padrão de quem opera.
+  também os arquivos padrão de vigias e do diário de quem opera.
 - `MCP_SEGREDO_URL`: caminho secreto; o endpoint passa a ser
   `/mcp/<segredo>`, para clientes que não enviam cabeçalho de
   autenticação próprio. Trate a URL completa como uma senha. Também sem
-  identidade por pessoa: as vigias são as do arquivo padrão.
+  identidade por pessoa: vigias e diário são os dos arquivos padrão.
 - **OAuth 2.1 com provedor externo** (`MCP_OAUTH_ISSUER`): para quem já
   tem um provedor de identidade (Keycloak, Auth0, Google, Microsoft
   Entra etc.), o servidor valida o access token JWT de quem chama
   contra as chaves públicas do provedor (JWKS), conferindo emissor,
   audiência e validade, e serve os metadados de descoberta do recurso
   protegido (RFC 9728) para o cliente achar o provedor sozinho. O `sub`
-  do token separa as vigias por pessoa. É só validação: sem contas
+  do token separa vigias e diário por pessoa. É só validação: sem contas
   próprias, sem tela de login e sem cobrança — o stdio local continua
   gratuito e completo, e no HTTP quem se autentica usa as mesmas
   ferramentas. Configuração mínima:
@@ -701,6 +755,7 @@ Variáveis de ambiente (nenhuma obrigatória):
 |---|---|
 | `PRECO_NA_BOMBA_BASE` | Caminho do arquivo SQLite com a base tratada de preços |
 | `PRECO_NA_BOMBA_VIGIAS` | Caminho do arquivo JSON das vigias locais de preço (padrão `dados/vigias.json`, fora da base) |
+| `PRECO_NA_BOMBA_DIARIO` | Caminho do arquivo JSON do diário local de abastecimento (padrão `dados/diario-abastecimentos.json`, fora da base) |
 | `PRECO_NA_BOMBA_PEDIDO_ESTRELA` | `0` desliga o pedido de estrela no GitHub que aparece uma vez por sessão, na quinta resposta com sucesso, fora dos dados e do bloco `fonte` |
 | `MCP_TRANSPORT` | `stdio` (padrão) ou `http` (streamable-http protegido) |
 | `MCP_HOST` | Endereço do modo HTTP (padrão `127.0.0.1`; `0.0.0.0` em contêiner) |

@@ -13,7 +13,8 @@ set of weekly CSV downloads — into plain-language questions: current price by
 city, cheapest stations, ethanol or gasoline, the LPG canister price, history,
 weekly change, city comparisons, state-capital rankings, local price
 dispersion, unbranded versus branded stations, the monthly household
-basket and whether a detour to the cheapest surveyed station pays off.
+basket, whether a detour to the cheapest surveyed station pays off and
+a local fuel diary for your own car.
 
 **No key, no sign-up, no cost to use:** the source is open data and asks for
 no credential at all. In the optional HTTP mode, whoever operates the server
@@ -49,6 +50,15 @@ help.
 
 ## Project status and validation
 
+**On main, not yet released:** a local fuel diary for your own car
+(`registrar_abastecimento`, `listar_abastecimentos`,
+`remover_abastecimento` and `diario_do_meu_carro`, roadmap item 24,
+issue #19) — real consumption from valid full-tank pairs with odometer
+readings only, cost per kilometre, monthly spend and ethanol ×
+gasoline parity using your own measured yield, crossed with the city's
+ANP medians in a monthly card of up to 600 characters. The four new
+tools are not in the published version yet; main has thirty tools.
+
 **Version 0.18.0 (2026-12-30)**: the family weekly summary
 (`resumo_semanal_da_familia`, 26th tool, roadmap item 23, issue #13)
 — local price watches and the city basket in one recurring card,
@@ -71,7 +81,8 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, twenty-six tools over stdio, the optional
+tool). Weekly pipeline, twenty-six published tools over stdio (thirty
+on main with the unreleased diary), the optional
 protected HTTP mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
 authenticates over HTTP uses the same tools — and the pre-2023
@@ -150,6 +161,14 @@ household basket (`cesta_mensal`), the local price watch (`criar_vigia`,
   simplified municipal mesh, stored in `fronteiras.json` with source and
   method): median difference, persistence over the weekly series and
   per-tank savings with the detour always supplied, never computed.
+- **Diary on this machine only.** Fuel-diary records live in a local
+  JSON file (`dados/diario-abastecimentos.json`, settable via
+  `PRECO_NA_BOMBA_DIARIO`), outside the price database; no account, no
+  sync, no data leaving the machine. Consumption comes only from valid
+  full-tank pairs with odometer readings — without a pair, parity uses
+  the labelled 70% reference rule. Over HTTP with a shared credential,
+  whoever shares the credential also shares the operator's default
+  diary file.
 - **No station or brand recommendations.** It sorts by collected price and
   shows the data; fuel quality and service are not measured by the source.
 - **Visual panel depends on the client.** The MCP App panel
@@ -297,7 +316,8 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-six (published in 0.18.0) — the six MVP tools, history
+Tools: thirty on main (twenty-six published in 0.18.0, plus the four
+unreleased diary tools) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -311,8 +331,11 @@ border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
 in 0.14.0), the weekly shareable city card
 (`cartao_semanal_cidade`, published in 0.15.0) and where the price fell
 this week (`onde_caiu_o_preco`, published in 0.16.0) and the family
-weekly summary (`resumo_semanal_da_familia`, published in 0.18.0) —
-plus five ready-made prompts. The weekly
+weekly summary (`resumo_semanal_da_familia`, published in 0.18.0) and
+the local fuel diary (`registrar_abastecimento`,
+`listar_abastecimentos`, `remover_abastecimento`,
+`diario_do_meu_carro`, on main, not yet released) — plus five
+ready-made prompts. The weekly
 card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
 city/state, collection week, median, cheapest surveyed price and retailer
@@ -421,7 +444,25 @@ limit. Checking is explicit and local, when the person asks every
 week: **no automatic alert, no account, no sync and no data leaving
 the machine, and the weekly collection is not real time**. No station
 or fuel recommendation. Example: "How did my family's price look this
-week in Vitória?" In comparison
+week in Vitória?" The local fuel diary (on main, not yet released)
+records fill-ups — date, fuel, litres (m³ for CNG), amount paid,
+optional odometer and full-tank flag — in a JSON file on this machine,
+and `diario_do_meu_carro` computes real consumption only from valid
+full-tank pairs with odometer readings of the same fuel (denominator
+declared; mixed or implausible pairs are discarded and declared), cost
+per kilometre, monthly spend with an explicit period and ethanol ×
+gasoline parity from your own measured yield, falling back to the
+labelled 70% reference rule when there are not enough pairs. With a
+city it crosses with the week's ANP medians (sample and source
+declared) and builds a shareable monthly card of up to 600 characters
+with the formula for the estimated difference per 1,000 km; a city
+outside the sample is declared as such, with no estimated price and
+the diary still answered. No account, sync, GPS, automatic receipt
+reading or data leaving the machine; deleting the diary file deletes
+every record, and the card carries the month's recorded spend — check
+the text before sharing. No station or fuel indication: the scenarios
+sit side by side. Example: "How much does my car really consume, and
+what did I spend this month in Vitória?" In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
 tool also accepts `formato="markdown"` (a report with title, parameters,
@@ -463,8 +504,9 @@ docker run --rm -i -v preco-na-bomba-dados:/dados \
 ```
 
 The image already sets `PRECO_NA_BOMBA_BASE=/dados/precos.db` and
-`PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json`, so price watches also live in
-the volume. To load a
+`PRECO_NA_BOMBA_VIGIAS=/dados/vigias.json` and
+`PRECO_NA_BOMBA_DIARIO=/dados/diario-abastecimentos.json`, so price
+watches and the fuel diary also live in the volume. To load a
 longer series on the first run, add `--historico-meses 24` to the update
 command. If you bind-mount a host folder instead of the named volume, make
 sure the container user (uid 10001) can write to it. To build locally:
@@ -495,25 +537,28 @@ another way, such as authentication in a proxy or a private network):
 - `MCP_TOKENS_POR_USUARIO`: one token per person, as
   `name=token,other=token`, required as `Authorization: Bearer <token>`.
   Each name identifies the caller inside the process: the price-watch
-  file is separate per person (`dados/vigias-<name>.json`, next to the
-  default) and revoking someone means removing their entry and
+  and fuel-diary files are separate per person
+  (`dados/vigias-<name>.json` and
+  `dados/diario-abastecimentos-<name>.json`, next to the defaults) and
+  revoking someone means removing their entry and
   restarting, without changing anyone else's token. At most 100 named
   tokens.
 - `MCP_TOKEN`: one shared token, also as `Authorization: Bearer <token>`,
   for clients that allow custom headers. No identity: whoever shares the
-  token also shares the operator's default price-watch file.
+  token also shares the operator's default price-watch and fuel-diary
+  files.
 - `MCP_SEGREDO_URL`: secret path; the endpoint becomes `/mcp/<secret>`,
   for clients that cannot send their own authentication header. Treat
   the full URL as a password. Also no per-person identity: price watches
-  live in the default file.
+  and the fuel diary live in the default files.
 - **OAuth 2.1 with an external provider** (`MCP_OAUTH_ISSUER`): if you
   already run an identity provider (Keycloak, Auth0, Google, Microsoft
   Entra, etc.), the server validates each caller's JWT access token
   against the provider's public keys (JWKS), checking issuer, audience
   and expiry, and serves the protected-resource metadata (RFC 9728) so
   clients can discover the provider on their own. The token `sub`
-  separates price watches per person. Validation only: no built-in
-  accounts, no login screen and no charging — local stdio stays free and
+  separates price watches and the fuel diary per person. Validation
+  only: no built-in accounts, no login screen and no charging — local stdio stays free and
   complete, and over HTTP anyone authenticated uses the same
   tools. Minimal setup:
 

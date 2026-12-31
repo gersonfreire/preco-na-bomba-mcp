@@ -14,10 +14,12 @@ def test_padrao_sem_variaveis(monkeypatch):
 
 def test_variaveis_do_ambiente(monkeypatch):
     monkeypatch.setenv("PRECO_NA_BOMBA_BASE", "/tmp/precos.db")
+    monkeypatch.setenv("PRECO_NA_BOMBA_DIARIO", "/tmp/diario.json")
     monkeypatch.setenv("MCP_TRANSPORT", "HTTP")
     monkeypatch.setenv("PORT", "9000")
     config = Config.do_ambiente()
     assert config.caminho_base == Path("/tmp/precos.db")
+    assert config.caminho_diario == Path("/tmp/diario.json")
     assert config.transporte == "http"
     assert config.porta == 9000
 

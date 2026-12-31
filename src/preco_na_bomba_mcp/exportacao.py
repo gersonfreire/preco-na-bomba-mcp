@@ -45,6 +45,10 @@ TITULOS = {
     "apagar_vigia": "Preço na Bomba — vigia local apagada",
     "conferir_vigias": "Preço na Bomba — conferência das vigias locais",
     "resumo_semanal_da_familia": "Preço na Bomba — resumo semanal da família",
+    "registrar_abastecimento": "Preço na Bomba — abastecimento registrado no diário",
+    "listar_abastecimentos": "Preço na Bomba — diário local de abastecimento",
+    "remover_abastecimento": "Preço na Bomba — abastecimento removido do diário",
+    "diario_do_meu_carro": "Preço na Bomba — diário do meu carro",
 }
 
 
@@ -284,7 +288,10 @@ def _secoes_e_motivos(
 
     if "erro" in resposta:
         linha = {"erro": resposta["erro"]}
-        for chave in ("instrucao", "estado", "alternativa"):
+        for chave in (
+            "instrucao", "estado", "alternativa", "arquivo_vigias",
+            "arquivo_diario",
+        ):
             if resposta.get(chave):
                 linha[chave] = resposta[chave]
         secao("Erro", [linha], sempre=True)
@@ -1059,6 +1066,122 @@ def _secoes_e_motivos(
         secao(
             "Economia estimada — por cenário",
             economia.get("por_cenario"),
+            sempre=True,
+        )
+        falhas()
+    elif ferramenta in ("registrar_abastecimento", "remover_abastecimento"):
+        chave = (
+            "abastecimento_registrado"
+            if ferramenta == "registrar_abastecimento"
+            else "abastecimento_removido"
+        )
+        secao(
+            "Abastecimento",
+            [resposta[chave]] if resposta.get(chave) else [],
+            sempre=True,
+        )
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                ("total_registros", "arquivo_diario", "observacao"),
+            ),
+            sempre=True,
+        )
+    elif ferramenta == "listar_abastecimentos":
+        secao("Abastecimentos", resposta.get("abastecimentos"), sempre=True)
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "ordenacao", "filtros", "total_registros",
+                    "total_filtrados", "retornados", "truncado",
+                    "arquivo_diario", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        if resposta.get("truncado"):
+            motivos.append(
+                "lista cortada pelo limite pedido: "
+                f"{resposta.get('retornados')} de "
+                f"{resposta.get('total_filtrados')} abastecimentos "
+                "filtrados"
+            )
+    elif ferramenta == "diario_do_meu_carro":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "arquivo_diario", "total_registros",
+                    "periodo_registrado", "caracteres_cartao",
+                    "limite_caracteres_cartao", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Gasto do mês",
+            [resposta["gasto_mes"]] if resposta.get("gasto_mes") else [],
+            sempre=True,
+        )
+        secao(
+            "Gasto do mês — por combustível",
+            (resposta.get("gasto_mes") or {}).get("por_combustivel"),
+        )
+        secao("Gasto por mês", resposta.get("gasto_por_mes"))
+        consumo = resposta.get("consumo") or {}
+        secao(
+            "Consumo — por combustível",
+            consumo.get("por_combustivel"),
+            sempre=True,
+        )
+        secao(
+            "Consumo — intervalos válidos",
+            consumo.get("intervalos_validos"),
+            sempre=True,
+        )
+        secao(
+            "Consumo — intervalos descartados",
+            consumo.get("intervalos_descartados"),
+        )
+        secao(
+            "Custo por km registrado",
+            [resposta["custo_por_km_registrado"]]
+            if resposta.get("custo_por_km_registrado") else [],
+            sempre=True,
+        )
+        secao(
+            "Paridade etanol × gasolina",
+            [resposta["paridade_etanol_gasolina"]]
+            if resposta.get("paridade_etanol_gasolina") else [],
+            sempre=True,
+        )
+        comparacao = resposta.get("comparacao_anp") or {}
+        secao(
+            "Comparação ANP",
+            [
+                {
+                    chave: valor
+                    for chave, valor in comparacao.items()
+                    if chave not in ("gasolina", "etanol")
+                }
+            ],
+            sempre=True,
+        )
+        secao(
+            "Comparação ANP — gasolina",
+            [comparacao["gasolina"]] if comparacao.get("gasolina") else [],
+        )
+        secao(
+            "Comparação ANP — etanol",
+            [comparacao["etanol"]] if comparacao.get("etanol") else [],
+        )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
             sempre=True,
         )
         falhas()

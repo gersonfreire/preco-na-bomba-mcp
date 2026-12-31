@@ -44,7 +44,9 @@ ferramenta) foi publicado na 0.15.0 (29/12/2026) e o item 21 (issue
 (29/12/2026), o item 22 (issue #12, painel visual MCP App) foi
 publicado na 0.17.0 (30/12/2026) e o item 23 (issue #13,
 `resumo_semanal_da_familia`, 26ª ferramenta) foi publicado na 0.18.0
-(30/12/2026).
+(30/12/2026). O item 24 (issue #19, diário local de abastecimento do
+meu carro, ferramentas 27ª a 30ª) está implementado na main, ainda sem
+release; a fila de implementação segue vazia.
 
 ## Itens, em ordem
 
@@ -380,6 +382,34 @@ publicado na 0.17.0 (30/12/2026) e o item 23 (issue #13,
     0.18.0, 30/12/2026: `resumo_semanal_da_familia`, 26ª ferramenta, e
     o quinto roteiro.)*
 
+24. **Diário local de abastecimento do meu carro** (issue #19) — valor
+    5, complexidade 3, adoção. Registrar, listar e remover
+    abastecimentos (data, combustível, litros, valor, odômetro
+    opcional e tanque cheio) em JSON local da pessoa, fora da base;
+    consumo real só com pares válidos de tanque cheio com odômetro do
+    mesmo combustível, denominador declarado e par misturado ou
+    implausível descartado e declarado; custo por km registrado, gasto
+    mensal com período explícito e paridade etanol × gasolina com o
+    rendimento medido da pessoa — sem pares suficientes, regra de
+    referência dos 70% rotulada — cruzada com as medianas ANP da cidade
+    na semana, com cartão mensal compartilhável de até 600 caracteres,
+    fórmula da diferença estimada por 1.000 km, semana, amostra e fonte
+    ANP. Fora de escopo: conta, sincronização, GPS/rotas, leitura
+    automática de nota fiscal e qualquer envio de dados. Pronto quando:
+    registrar/listar/remover em JSON local, consumo só com pares
+    válidos, paridade medida ou referência rotulada, custo por km e
+    gasto mensal com período, cartão dentro do limite, cidade fora da
+    amostra declarada sem preço estimado, nenhuma indicação de posto
+    ou combustível e testes sem internet de consumo, paridade, arquivo
+    corrompido e termos proibidos. *(Implementado na main, ainda sem
+    release: `registrar_abastecimento`, `listar_abastecimentos`,
+    `remover_abastecimento` e `diario_do_meu_carro`, 27ª a 30ª
+    ferramentas, arquivo local separado por pessoa no HTTP com token
+    nomeado ou OAuth, exportação Markdown/CSV com fonte e
+    parcialidade e testes sem internet. Total na main: trinta
+    ferramentas e cinco roteiros; publicado segue a 0.18.0, com vinte
+    e seis ferramentas.)*
+
 ## Já feito
 
 - Estrutura inicial do repositório e spike de validação da fonte ANP
@@ -466,3 +496,10 @@ publicado na 0.17.0 (30/12/2026) e o item 23 (issue #13,
   conferência explícita e local, sem alerta automático, conta ou dado
   saindo da máquina e sem recomendação de posto ou combustível.
   Total: vinte e seis ferramentas e cinco roteiros.
+- **Não lançado (na main)**: item 24 implementado — diário local de
+  abastecimento do meu carro (issue #19, ferramentas 27ª a 30ª):
+  consumo real de pares válidos de tanque cheio, custo por km, gasto
+  mensal e paridade com rendimento medido cruzada com as medianas ANP
+  da cidade, cartão mensal de até 600 caracteres, sem conta,
+  sincronização ou dado saindo da máquina. Aguarda a próxima release;
+  a versão publicada segue a 0.18.0.

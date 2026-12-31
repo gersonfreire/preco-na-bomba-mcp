@@ -21,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, exportacao, painel, resumo, servidor_http, vigias
+from . import consultas, diario, exportacao, painel, resumo, servidor_http, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -32,8 +32,8 @@ etanol ou gasolina, botijão, histórico e variação, comparação entre cidade
 rankings de capitais e UFs, dispersão local, bandeira branca contra
 bandeiradas, cesta mensal da casa, se vale a pena desviar até o posto mais
 barato, alinhamento de preços da cidade, fronteira de preço entre UFs
-vizinhas, dossiê do posto, raio-X da cidade e a comparação governo × bomba com
-recusa quando não comparável.
+vizinhas, dossiê do posto, raio-X da cidade, a comparação governo × bomba com
+recusa quando não comparável e o diário local de abastecimento do carro.
 
 Como usar:
 - Os dados são uma amostra semanal da ANP em cerca de 459 localidades, não um
@@ -99,6 +99,22 @@ Como usar:
   em segundo plano, sem conta e sem dado saindo da máquina; a coleta
   semanal não é tempo real. Apresente o cartao_compartilhavel como veio,
   sem transformar em recomendação de posto nem de combustível.
+- Diário do meu carro: registrar_abastecimento guarda data, combustível,
+  litros (m³ no GNV), valor, odômetro opcional e tanque cheio num arquivo
+  JSON desta máquina, fora da base; listar_abastecimentos e
+  remover_abastecimento gerenciam, e diario_do_meu_carro devolve consumo
+  real só de pares válidos de tanque cheio com odômetro (denominador
+  declarado; par misturado ou implausível é descartado e declarado),
+  custo por km registrado, gasto do mês com período explícito e a
+  paridade etanol × gasolina com o rendimento medido da pessoa — sem
+  pares suficientes, regra de referência dos 70% rotulada. Com cidade,
+  cruza com as medianas ANP da semana (amostra e fonte declaradas) e
+  monta o cartão mensal de até 600 caracteres com a fórmula; cidade fora
+  da amostra vem declarada, sem preço estimado e sem derrubar o diário.
+  Sem conta, sincronização, GPS ou dado saindo da máquina; o cartão traz
+  o gasto do mês registrado, confira antes de compartilhar. Apresente os
+  cenários lado a lado, sem transformar em indicação de posto nem de
+  combustível.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -170,22 +186,38 @@ def _caminho_base() -> Path | None:
     return Config.do_ambiente().caminho_base
 
 
-def _caminho_vigias() -> Path | None:
-    """Arquivo de vigias de quem chamou.
+def _caminho_local_usuario(
+    configurado: Path | None, padrao: Path
+) -> Path | None:
+    """Arquivo local (vigias ou diário) de quem chamou.
 
-    No HTTP com token nomeado ou OAuth, cada pessoa tem o seu arquivo, ao lado do
-    padrão: `dados/vigias.json` vira `dados/vigias-<nome>.json` (o nome já
-    foi validado na configuração, sem separador de caminho). No stdio, com
-    token compartilhado, só com caminho secreto ou sem autenticação, vale
-    o arquivo padrão de quem opera — quem compartilha a credencial
-    compartilha também as vigias, como declarado nos READMEs.
+    No HTTP com token nomeado ou OAuth, cada pessoa tem o seu arquivo, ao
+    lado do padrão: `dados/vigias.json` vira `dados/vigias-<nome>.json`
+    e o diário segue a mesma regra (o nome já foi validado na
+    configuração, sem separador de caminho). No stdio, com token
+    compartilhado, só com caminho secreto ou sem autenticação, vale o
+    arquivo padrão de quem opera — quem compartilha a credencial
+    compartilha também vigias e diário, como declarado nos READMEs.
     """
-    configurado = Config.do_ambiente().caminho_vigias
     usuario = servidor_http.usuario_http_atual()
     if usuario is None:
         return configurado
-    base = configurado if configurado is not None else vigias.DESTINO_PADRAO_VIGIAS
+    base = configurado if configurado is not None else padrao
     return base.with_name(f"{base.stem}-{usuario}{base.suffix}")
+
+
+def _caminho_vigias() -> Path | None:
+    return _caminho_local_usuario(
+        Config.do_ambiente().caminho_vigias,
+        vigias.DESTINO_PADRAO_VIGIAS,
+    )
+
+
+def _caminho_diario() -> Path | None:
+    return _caminho_local_usuario(
+        Config.do_ambiente().caminho_diario,
+        diario.DESTINO_PADRAO_DIARIO,
+    )
 
 
 # Pedido de estrela: uma única vez por sessão, na quinta resposta com sucesso —
@@ -981,6 +1013,109 @@ def resumo_semanal_da_familia(
         marcar_como_visto=marcar_como_visto,
         caminho_base=_caminho_base(),
         caminho_vigias=_caminho_vigias(),
+    )
+
+
+@mcp.tool(
+    name="registrar_abastecimento",
+    description=(
+        "Registra um abastecimento no diário local do carro: data, "
+        "combustível, litros (m³ no GNV), valor, odômetro e tanque cheio "
+        "opcionais, em arquivo desta máquina. Use para 'registre 38 litros "
+        "de gasolina por R$ 232, odômetro 84500, tanque cheio'. Não lê nota "
+        "nem envia dado. Exemplo: gasolina em 20/12/2026. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=ESCRITA_LOCAL,
+)
+@_com_formato("registrar_abastecimento")
+def registrar_abastecimento(
+    data: str,
+    combustivel: str,
+    litros: float,
+    valor_total_rs: float,
+    odometro_km: float | None = None,
+    tanque_cheio: bool = False,
+) -> dict[str, Any]:
+    return diario.registrar_abastecimento(
+        data,
+        combustivel,
+        litros,
+        valor_total_rs,
+        odometro_km=odometro_km,
+        tanque_cheio=tanque_cheio,
+        caminho_diario=_caminho_diario(),
+    )
+
+
+@mcp.tool(
+    name="listar_abastecimentos",
+    description=(
+        "Lista os abastecimentos do diário local do carro, mais recentes "
+        "primeiro, com filtro opcional por combustível e mês. Use para "
+        "'quais abastecimentos eu registrei em dezembro?'. Não calcula "
+        "consumo (diario_do_meu_carro). Exemplo: listar os de etanol. "
+        "Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("listar_abastecimentos")
+def listar_abastecimentos(
+    combustivel: str | None = None,
+    mes: str | None = None,
+    limite: int = 50,
+) -> dict[str, Any]:
+    return diario.listar_abastecimentos(
+        combustivel=combustivel,
+        mes=mes,
+        limite=limite,
+        caminho_diario=_caminho_diario(),
+    )
+
+
+@mcp.tool(
+    name="remover_abastecimento",
+    description=(
+        "Remove um abastecimento do diário local do carro pelo id, do "
+        "arquivo desta máquina. Use para 'remova o abastecimento tal'. "
+        "Não apaga preço nem base. Exemplo: remover o id abc123. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=APAGAR_LOCAL,
+)
+@_com_formato("remover_abastecimento")
+def remover_abastecimento(abastecimento_id: str) -> dict[str, Any]:
+    return diario.remover_abastecimento(
+        abastecimento_id, caminho_diario=_caminho_diario()
+    )
+
+
+@mcp.tool(
+    name="diario_do_meu_carro",
+    description=(
+        "Diário do meu carro: consumo real de pares de tanque cheio, custo "
+        "por km, gasto do mês e paridade etanol × gasolina com o "
+        "rendimento medido, cruzada com as medianas ANP da cidade e cartão "
+        "mensal. Use para 'quanto meu carro consome e gastou no mês em "
+        "Vitória?'. Não indica posto nem combustível. Exemplo: diário em "
+        "Vitória, ES. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("diario_do_meu_carro")
+def diario_do_meu_carro(
+    cidade: str | None = None,
+    uf: str | None = None,
+    mes: str | None = None,
+    semana: str | None = None,
+) -> dict[str, Any]:
+    return diario.diario_do_meu_carro(
+        cidade=cidade,
+        uf=uf,
+        mes=mes,
+        semana=semana,
+        caminho_base=_caminho_base(),
+        caminho_diario=_caminho_diario(),
     )
 
 

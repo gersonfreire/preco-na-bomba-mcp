@@ -32,25 +32,28 @@ OAuth, quem apresenta um access token válido do provedor configurado.
   (`MCP_OAUTH_ISSUER`), salvo se
   quem opera definir explicitamente `MCP_PERMITIR_SEM_AUTENTICACAO=1`
   por já ter outra proteção na frente. Nesse caso, quem souber a URL usa
-  o servidor e o arquivo de vigias padrão de quem opera.
+  o servidor e os arquivos padrão de vigias e do diário de quem opera.
 - `MCP_TOKENS_POR_USUARIO` aceita um token por pessoa, no formato
   `nome=token,outra=token` (no máximo 100), exigido como
   `Authorization: Bearer <token>`. O nome identifica quem chamou dentro
-  do processo: o arquivo de vigias é separado por pessoa
-  (`vigias-<nome>.json`, ao lado do arquivo padrão) e o pedido de estrela
+  do processo: os arquivos de vigias e do diário são separados por
+  pessoa (`vigias-<nome>.json` e `diario-abastecimentos-<nome>.json`,
+  ao lado dos arquivos padrão) e o pedido de estrela
   conta por pessoa. Revogar uma pessoa é tirar a entrada dela e
   reiniciar, sem trocar o token das outras. Nome repetido, token repetido
   ou nome com caractere fora de letras, números, `.`, `-` e `_` são
   recusados na inicialização.
 - `MCP_TOKEN` é um token compartilhado, também como
   `Authorization: Bearer <token>`. Não há identidade: quem compartilha o
-  token compartilha também o arquivo de vigias padrão de quem opera —
-  qualquer pessoa com o token pode criar, listar e apagar as vigias
-  desse arquivo.
+  token compartilha também os arquivos padrão de vigias e do diário de
+  quem opera — qualquer pessoa com o token pode criar, listar e apagar
+  as vigias e registrar, listar e remover os abastecimentos desses
+  arquivos.
 - `MCP_SEGREDO_URL` muda o endpoint para `/mcp/<segredo>` (ou o caminho
   base configurado mais o segredo), para clientes que não enviam
   cabeçalho de autenticação próprio. O caminho comum responde 404. Também
-  não há identidade por pessoa: as vigias são as do arquivo padrão.
+  não há identidade por pessoa: vigias e diário são os dos arquivos
+  padrão.
   Token e caminho secreto podem ser usados juntos; nesse caso, os dois
   são exigidos.
 - A comparação de token usa `hmac.compare_digest`, contra todos os
@@ -63,9 +66,10 @@ OAuth, quem apresenta um access token válido do provedor configurado.
   `python -c "import secrets; print(secrets.token_urlsafe(32))"`, e não
   use palavra, nome do projeto ou valor reaproveitado de outro serviço.
 - Não há papéis nem permissões por ferramenta: quem entra pode chamar as
-  vinte e três ferramentas, inclusive criar e apagar vigias do próprio arquivo
-  (token nomeado) ou do arquivo compartilhado (token compartilhado,
-  caminho secreto ou dispensa). Não há período de sobreposição na
+  ferramentas (trinta na main; vinte e seis na 0.18.0 publicada),
+  inclusive criar e apagar vigias e registrar e remover abastecimentos
+  do próprio arquivo (token nomeado) ou do arquivo compartilhado
+  (token compartilhado, caminho secreto ou dispensa). Não há período de sobreposição na
   rotação: trocar um valor e reiniciar invalida o antigo na hora.
 - O aplicativo não limita tentativas de autenticação nem de adivinhação
   do caminho. A entropia do valor gerado é a proteção principal; quem
@@ -77,7 +81,8 @@ OAuth, quem apresenta um access token válido do provedor configurado.
   caminho secreto podem ser observados no caminho.
 
 Verificação: `tests/test_http.py` cobre token ausente e errado, token por
-usuário com vigias separadas, caminho secreto, uso cumulativo dos dois,
+usuário com vigias e diário separados, caminho secreto, uso cumulativo
+dos dois,
 recusa de exposição sem proteção, valores curtos ou inválidos e avisos de
 configuração.
 
@@ -114,7 +119,7 @@ configuração.
   válido sem os escopos exigidos recebe 403 `insufficient_scope`
   (RFC 6750); provedor inacessível para buscar as chaves recebe 503 com
   `Retry-After`, sem culpar a credencial de quem chamou.
-- Identidade: o `sub` do token separa o arquivo de vigias por pessoa,
+- Identidade: o `sub` do token separa vigias e diário por pessoa,
   como o token nomeado. `sub` fora do formato de nome de arquivo vira
   `oauth-<hash>` estável, sem dado pessoal no nome do arquivo.
 - Combinações: OAuth pode coexistir com token compartilhado e tokens
@@ -163,7 +168,8 @@ identifica usuários.
   identidade, quando há token nomeado, vem do cabeçalho de cada chamada.
   Reiniciar o processo zera a contagem do pedido de estrela.
 - Não há limite de taxa, cota por pessoa ou por endereço. Abuso por quem
-  já tem acesso pode consumir CPU e disco de vigias de quem opera;
+  já tem acesso pode consumir CPU e disco de vigias e do diário de
+  quem opera;
   limite de taxa e cotas pertencem ao proxy quando o servidor é público.
 
 ### Rota `/health`
@@ -236,10 +242,11 @@ captura de tela ou registro do incidente.
    de valer imediatamente, sem período de sobreposição. Atualize os
    clientes legítimos pelo canal já usado para distribuir a
    configuração.
-4. **Confira as vigias.** Revise os arquivos `vigias*.json` de quem
-   opera: vigia criada ou apagada por quem não devia é sinal de acesso
-   indevido ao arquivo correspondente (o da pessoa, no token nomeado; o
-   padrão, nas credenciais compartilhadas).
+4. **Confira vigias e diário.** Revise os arquivos `vigias*.json` e
+   `diario-abastecimentos*.json` de quem opera: vigia ou abastecimento
+   criado ou apagado por quem não devia é sinal de acesso indevido ao
+   arquivo correspondente (o da pessoa, no token nomeado; o padrão,
+   nas credenciais compartilhadas).
 5. **Verifique.** Confira `/health`, uma chamada legítima com a
    configuração nova e a recusa com a configuração antiga. Observe erros
    401/404 e volume no proxy sem registrar segredos.
@@ -261,8 +268,9 @@ rotacione o JWKS no provedor — este servidor busca as chaves novas pelo
 1 hora. Access token já emitido continua válido aqui até expirar, mesmo
 revogado no provedor; se isso não for aceitável durante o incidente,
 tire o servidor do ar no proxy até os tokens vencerem ou troque a
-audiência configurada. Confira as vigias dos arquivos `vigias-*.json`
-como nos demais modos.
+audiência configurada. Confira vigias e diário dos arquivos
+`vigias-*.json` e `diario-abastecimentos-*.json` como nos demais
+modos.
 
 ### Token ou caminho secreto vazado
 
