@@ -6,6 +6,35 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Resumo semanal da família (`resumo_semanal_da_familia`, 26ª
+  ferramenta, issue #13, item 23 do roadmap): vigias locais conferidos
+  na semana da cesta (transição declarada; "sem amostra" nunca tratado
+  como cruzamento nem silêncio) e cesta mensal da cidade com consumos
+  informados ou padrões declarados, num cartão recorrente de até 600
+  caracteres com semana, amostra por produto, fonte ANP e links da
+  vitrine e do projeto. Variação frente à semana anterior pareada por
+  revenda (só revendas presentes nas duas semanas, por CNPJ; mediana
+  pareada de cada produto multiplicada pela quantidade do mês), maior
+  queda e maior alta entre as revendas pareadas da cidade nos produtos
+  acompanhados (cesta e vigias), com amostra e semana de coleta, e
+  diferença estimada no mês entre pagar a mediana e pagar o menor preço
+  pesquisado, com fórmula e limites declarados (sem descontar
+  deslocamento ou tempo; o menor preço pode não se manter; amostra
+  pequena sinalizada). Sem vigia cadastrado, responde com a cesta e
+  explica como criar o primeiro; cidade fora da amostra não gera cartão
+  nem preço estimado; arquivo de vigias corrompido vem como bloco
+  indisponível com motivo e parcialidade declarada, sem derrubar a
+  cesta. Nenhuma linguagem de recomendação de posto ou combustível, com
+  teste varrendo termos proibidos na resposta inteira. Novo roteiro
+  "Acompanhe o preço da minha família toda semana" (quinto), deixando
+  claro que a conferência é explícita e local: sem alerta automático,
+  conta, sincronização ou dado saindo da máquina, e a coleta semanal não
+  é tempo real. Exportação Markdown/CSV com fonte e parcialidade.
+  Total na `main`: 26 ferramentas e 5 roteiros (publicados na 0.17.0:
+  25 ferramentas e 4 roteiros).
+
 ## [0.17.0] - 2026-12-30
 
 ### Adicionado

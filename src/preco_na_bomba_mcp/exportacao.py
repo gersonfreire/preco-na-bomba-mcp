@@ -44,6 +44,7 @@ TITULOS = {
     "listar_vigias": "Preço na Bomba — vigias locais de preço",
     "apagar_vigia": "Preço na Bomba — vigia local apagada",
     "conferir_vigias": "Preço na Bomba — conferência das vigias locais",
+    "resumo_semanal_da_familia": "Preço na Bomba — resumo semanal da família",
 }
 
 
@@ -943,6 +944,124 @@ def _secoes_e_motivos(
                 "vigia(s) sem amostra na semana de referência: "
                 "cruzamento não pôde ser conferido, sem estimativa"
             )
+    elif ferramenta == "resumo_semanal_da_familia":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "recorte", "semana_referencia",
+                    "produtos_acompanhados", "caracteres_cartao",
+                    "limite_caracteres_cartao", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
+            sempre=True,
+        )
+        vigias_bloco = resposta.get("vigias") or {}
+        secao(
+            "Vigias — resumo",
+            [
+                {
+                    chave: valor
+                    for chave, valor in vigias_bloco.items()
+                    if chave not in ("conferencias", "vigias_sem_amostra")
+                }
+            ],
+            sempre=True,
+        )
+        secao(
+            "Vigias — conferências",
+            vigias_bloco.get("conferencias"),
+            sempre=True,
+        )
+        secao(
+            "Vigias sem amostra",
+            vigias_bloco.get("vigias_sem_amostra"),
+        )
+        cesta_bloco = resposta.get("cesta") or {}
+        secao(
+            "Cesta — premissas",
+            [cesta_bloco["premissas"]] if cesta_bloco.get("premissas") else [],
+            sempre=True,
+        )
+        secao("Cesta — cenários", cesta_bloco.get("cenarios"), sempre=True)
+        secao(
+            "Cesta — botijão",
+            [cesta_bloco["botijao"]] if cesta_bloco.get("botijao") else [],
+            sempre=True,
+        )
+        secao(
+            "Produtos sem amostra",
+            cesta_bloco.get("produtos_sem_amostra"),
+        )
+        variacao = resposta.get("variacao_pareada_cesta") or {}
+        secao(
+            "Variação pareada da cesta — resumo",
+            [
+                {
+                    chave: valor
+                    for chave, valor in variacao.items()
+                    if chave not in ("por_cenario", "botijao")
+                }
+            ],
+            sempre=True,
+        )
+        secao(
+            "Variação pareada da cesta — por cenário",
+            variacao.get("por_cenario"),
+            sempre=True,
+        )
+        secao(
+            "Variação pareada da cesta — botijão",
+            [variacao["botijao"]] if variacao.get("botijao") else [],
+        )
+        extremos = resposta.get("maior_queda_e_alta") or {}
+        secao(
+            "Maior queda e maior alta — resumo",
+            [
+                {
+                    chave: valor
+                    for chave, valor in extremos.items()
+                    if chave
+                    not in ("maior_queda", "maior_alta", "por_produto")
+                }
+            ],
+            sempre=True,
+        )
+        secao(
+            "Maior queda pareada",
+            [extremos["maior_queda"]] if extremos.get("maior_queda") else [],
+        )
+        secao(
+            "Maior alta pareada",
+            [extremos["maior_alta"]] if extremos.get("maior_alta") else [],
+        )
+        secao(
+            "Extremos — amostra pareada por produto",
+            extremos.get("por_produto"),
+        )
+        economia = resposta.get("economia_estimada") or {}
+        secao(
+            "Economia estimada — fórmula e limites",
+            [
+                {
+                    "formula": economia.get("formula"),
+                    "limites": economia.get("limites"),
+                }
+            ],
+            sempre=True,
+        )
+        secao(
+            "Economia estimada — por cenário",
+            economia.get("por_cenario"),
+            sempre=True,
+        )
+        falhas()
     elif ferramenta == "raio_x_cidade":
         secao(
             "Resumo",

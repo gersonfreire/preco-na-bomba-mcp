@@ -21,7 +21,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
 from . import __version__
-from . import consultas, exportacao, painel, servidor_http, vigias
+from . import consultas, exportacao, painel, resumo, servidor_http, vigias
 from .fonte import montar_fonte
 from .config import Config
 
@@ -87,6 +87,18 @@ Como usar:
   amostra, nunca tratada como cruzamento. Não há notificação em segundo
   plano nem dado saindo da máquina: a conferência acontece quando a
   pessoa pergunta.
+- Resumo semanal da família: resumo_semanal_da_familia junta, num cartão
+  recorrente, as vigias locais conferidas na semana da cesta (transição
+  declarada; sem amostra nunca é cruzamento nem silêncio), a cesta mensal
+  da cidade com premissas declaradas, a variação pareada por revenda
+  contra a semana anterior, a maior queda e a maior alta entre as
+  revendas pareadas da cidade nos produtos acompanhados e a diferença
+  estimada no mês entre a mediana e o menor preço pesquisado, com fórmula
+  e limites. Sem vigia cadastrado, responde com a cesta e explica como
+  criar o primeiro. A conferência é explícita e local, sem notificação
+  em segundo plano, sem conta e sem dado saindo da máquina; a coleta
+  semanal não é tempo real. Apresente o cartao_compartilhavel como veio,
+  sem transformar em recomendação de posto nem de combustível.
 - Respostas com posto ou revenda trazem "cruzamento_sugerido" com o CNPJ:
   com o conector mcp-portal-transparencia instalado, dá para consultar
   contratos com o governo e sanções do mesmo CNPJ. Este servidor não chama
@@ -929,6 +941,49 @@ def conferir_vigias(
     )
 
 
+@mcp.tool(
+    name="resumo_semanal_da_familia",
+    description=(
+        "Resumo semanal da família: vigias locais e cesta da cidade num "
+        "cartão recorrente, variação pareada por revenda, maior queda e "
+        "alta e diferença mediana × menor pesquisado com fórmula e "
+        "limites. Use para 'como ficou o preço da minha família esta "
+        "semana?'. Não recomenda posto nem avisa sozinho. Exemplo: resumo "
+        "da família em Vitória, ES. Aceita formato='markdown' ou 'csv'."
+    ),
+    annotations=ESCRITA_LOCAL,
+)
+@_com_formato("resumo_semanal_da_familia")
+def resumo_semanal_da_familia(
+    cidade: str,
+    uf: str | None = None,
+    km_por_mes: float | None = None,
+    consumo_gasolina_km_l: float | None = None,
+    consumo_etanol_km_l: float | None = None,
+    consumo_gnv_km_m3: float | None = None,
+    consumo_diesel_km_l: float | None = None,
+    tipo_diesel: str = "diesel_s10",
+    botijoes_por_mes: float | None = None,
+    semana: str | None = None,
+    marcar_como_visto: bool = True,
+) -> dict[str, Any]:
+    return resumo.resumo_semanal_da_familia(
+        cidade,
+        uf=uf,
+        km_por_mes=km_por_mes,
+        consumo_gasolina_km_l=consumo_gasolina_km_l,
+        consumo_etanol_km_l=consumo_etanol_km_l,
+        consumo_gnv_km_m3=consumo_gnv_km_m3,
+        consumo_diesel_km_l=consumo_diesel_km_l,
+        tipo_diesel=tipo_diesel,
+        botijoes_por_mes=botijoes_por_mes,
+        semana=semana,
+        marcar_como_visto=marcar_como_visto,
+        caminho_base=_caminho_base(),
+        caminho_vigias=_caminho_vigias(),
+    )
+
+
 # ------------------------------------------------- painel visual (MCP App)
 
 
@@ -1005,6 +1060,37 @@ def roteiro_onde_caiu(produto: str = "gasolina", uf: str = "") -> str:
         "compartilhar, apresente o campo cartao_compartilhavel como veio. "
         "Não transforme variação passada em recomendação de posto nem em "
         "promessa para a semana seguinte."
+    )
+
+
+@mcp.prompt(
+    name="acompanhe_preco_da_minha_familia",
+    title="Acompanhe o preço da minha família toda semana",
+    description=(
+        "Resumo recorrente com vigias locais, cesta, variação pareada e "
+        "cartão compartilhável, em conferência explícita e local."
+    ),
+)
+def roteiro_resumo_familia(cidade: str, uf: str = "") -> str:
+    onde = f"{cidade}, {uf}" if uf else cidade
+    return (
+        f"Use a ferramenta resumo_semanal_da_familia para {onde}. "
+        "Apresente o estado de cada vigia local (cruzou, continua "
+        "cruzado, não cruzou ou sem amostra — sem amostra nunca é "
+        "cruzamento nem silêncio), a cesta do mês com as premissas "
+        "declaradas, a variação pareada por revenda contra a semana "
+        "anterior, a maior queda e a maior alta entre as revendas "
+        "pareadas e a diferença estimada entre a mediana e o menor preço "
+        "pesquisado, com a fórmula e os limites da resposta. Cite a "
+        "semana de coleta, a amostra de cada produto e a fonte ANP do "
+        "bloco fonte, e apresente o cartao_compartilhavel como veio se a "
+        "pessoa quiser compartilhar. Se não houver vigia cadastrado, "
+        "explique como criar o primeiro a partir da resposta. Deixe "
+        "claro que a conferência é explícita e local, quando a pessoa "
+        "pergunta toda semana: não há notificação em segundo plano, "
+        "conta nem dado saindo da máquina, e a coleta semanal da ANP não "
+        "é tempo real. Não transforme o resumo em recomendação de posto "
+        "nem de combustível."
     )
 
 

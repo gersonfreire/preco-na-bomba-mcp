@@ -32,6 +32,7 @@ FERRAMENTAS = {
     "listar_vigias",
     "apagar_vigia",
     "conferir_vigias",
+    "resumo_semanal_da_familia",
 }
 
 ROTEIROS = {
@@ -39,6 +40,7 @@ ROTEIROS = {
     "raio_x_da_minha_cidade",
     "investigar_um_posto_pelo_cnpj",
     "onde_caiu_o_preco_esta_semana",
+    "acompanhe_preco_da_minha_familia",
 }
 
 
@@ -77,4 +79,4 @@ def test_descricoes_ricas_com_teto() -> None:
         assert "Use para" in descricao or "Use quando" in descricao
         assert "Exemplo:" in descricao
         assert len(descricao) <= 400
-    assert sum(len(f.description or "") for f in ferramentas) <= 8_800
+    assert sum(len(f.description or "") for f in ferramentas) <= 9_200

@@ -50,6 +50,16 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
+**Não lançado (na `main`)**: resumo semanal da família
+(`resumo_semanal_da_familia`, 26ª ferramenta, issue #13) — vigias
+locais e cesta da cidade num cartão recorrente, variação pareada por
+revenda, maior queda e alta entre as pareadas e diferença estimada
+entre a mediana e o menor preço pesquisado, com fórmula e limites,
+sem recomendação e sem dado saindo da máquina; conferência explícita
+e local, sem alerta automático nem coleta em tempo real. Quinto
+roteiro pronto, "Acompanhe o preço da minha família toda semana".
+Testado sem internet; ainda não publicado em release.
+
 **Versão 0.17.0 (30/12/2026)**: painel semanal visual interativo da
 cidade (MCP App, item 22 do roadmap, issue #12) para
 `cartao_semanal_cidade` e `onde_caiu_o_preco`, com variação pareada da
@@ -64,10 +74,11 @@ semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, vinte e cinco ferramentas via stdio, o modo HTTP protegido opcional do item 3 do
+ferramenta). Pipeline semanal, vinte e seis ferramentas via stdio na `main`
+(vinte e cinco publicadas na 0.17.0), o modo HTTP protegido opcional do item 3 do
 roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
-usa as mesmas vinte e cinco — e os arquivos semestrais anteriores a 2023
+usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
 na ingestão histórica — incluindo histórico com agregados mensais,
 combinadas, a comparação governo × bomba, as comparações e rankings
 dedicados, a exportação Markdown/CSV, o filtro por bairro, rua ou trecho
@@ -107,9 +118,10 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Vinte e cinco ferramentas (publicadas na 0.17.0), todas com o bloco
-`fonte` (semana de
-referência, datas de coleta, tamanho da amostra, método e limitações) e,
+Vinte e seis ferramentas na `main` (vinte e cinco publicadas na
+0.17.0; o resumo semanal da família ainda não foi lançado), todas com o
+bloco `fonte` (semana de referência, datas de coleta, tamanho da amostra,
+método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
 CNPJ:
 
@@ -140,10 +152,13 @@ CNPJ:
 | `listar_vigias` | Lista as vigias locais guardadas e a última conferência de cada uma |
 | `apagar_vigia` | Apaga uma vigia local pelo id |
 | `conferir_vigias` | Confere as vigias contra a semana vigente: cruzou, continua cruzado, não cruzou ou sem amostra |
+| `resumo_semanal_da_familia` | Resumo recorrente da família: vigias locais e cesta num cartão, variação pareada por revenda, maior queda/alta e diferença mediana × menor pesquisado com fórmula e limites (na `main`, ainda não lançado) |
 
-Quatro roteiros prontos acompanham o servidor: "Etanol ou gasolina na minha cidade", "Raio-X da minha
-cidade", "Onde caiu o preço esta semana" e "Investigar um posto pelo
-CNPJ" (este encadeia o cruzamento com o projeto irmão).
+Cinco roteiros prontos acompanham o servidor na `main` (quatro
+publicados na 0.17.0): "Etanol ou gasolina na minha cidade", "Raio-X
+da minha cidade", "Onde caiu o preço esta semana", "Acompanhe o preço
+da minha família toda semana" e "Investigar um posto pelo CNPJ" (este
+encadeia o cruzamento com o projeto irmão).
 
 Produtos: `gasolina_c`, `gasolina_aditivada`, `etanol`, `diesel_s10`,
 `diesel_s500`, `gnv` e `glp_p13` (apelidos como `gasolina`, `diesel` e `glp`
@@ -284,6 +299,30 @@ pessoa pergunta, ou ao atualizar a base se ela ligar a opção
 `preco-na-bomba-atualizar --conferir-vigias`. Apagar o arquivo de vigias
 apaga todas, e nenhum dado de vigia entra na base de preços.
 
+**Resumo semanal da família (na `main`, ainda não lançado):**
+`resumo_semanal_da_familia` junta, num cartão recorrente de até 600
+caracteres, as vigias locais conferidas na semana da cesta (transição
+declarada; "sem amostra" nunca é cruzamento nem silêncio), a cesta
+mensal da cidade com os consumos informados ou os padrões declarados,
+a variação frente à semana anterior **pareada por revenda** (só
+revendas presentes nas duas semanas, por CNPJ; mediana pareada de
+cada produto multiplicada pela quantidade do mês), a maior queda e a
+maior alta entre as revendas pareadas da cidade nos produtos
+acompanhados (cesta e vigias), com amostra e semana de coleta, e a
+diferença estimada no mês entre pagar a mediana e pagar o menor preço
+pesquisado, com fórmula e limites (não desconta deslocamento nem
+tempo, o menor preço pode não se manter e amostra pequena vem
+sinalizada). Sem vigia cadastrado, o resumo ainda responde com a
+cesta e explica como criar o primeiro vigia; cidade fora da amostra
+não gera cartão nem preço estimado. O `cartao_compartilhavel` traz
+semana, amostra por produto, fonte ANP e os links da vitrine e do
+projeto, dentro do limite testado. O roteiro "Acompanhe o preço da
+minha família toda semana" deixa claro que a conferência é explícita
+e local, quando a pessoa pergunta: **não há alerta automático, conta,
+sincronização nem dado saindo da máquina, e a coleta semanal não é
+tempo real**. Sem recomendação de posto nem de combustível. Exemplo:
+"Como ficou o preço da minha família esta semana em Vitória?"
+
 - "Etanol ou gasolina em Campinas esta semana?"
 - "Quais os postos de diesel S10 mais baratos em Curitiba?"
 - "Postos de gasolina mais baratos em Jardim Camburi, Vitória?"
@@ -298,6 +337,7 @@ apaga todas, e nenhum dado de vigia entra na base de preços.
 - "Quanto minha casa gasta por mês com combustível e botijão em Vitória, rodando 800 km?"
 - "Vale a pena desviar 6 km para abastecer 40 litros de gasolina em Vitória?"
 - "Me avise quando a gasolina em Vitória cair abaixo de R$ 6,20"
+- "Como ficou o preço da minha família esta semana em Vitória?"
 
 Nos rankings de comparação, recorte com amostra menor que a mínima
 declarada (5 preços, por padrão) fica fora do ranking e aparece sinalizado,
@@ -337,7 +377,9 @@ do próprio conteúdo, no mesmo padrão do projeto irmão.
   forma declarada.
 - **Vigia sem notificação.** O vigia local só confere quando a pessoa
   pergunta (ou na atualização da base, com a opção ligada); ele não vigia
-  em segundo plano nem envia aviso por conta própria.
+  em segundo plano nem envia aviso por conta própria. O resumo semanal
+  da família segue a mesma regra: conferência explícita e local, sem
+  alerta automático e sem dado saindo da máquina.
 - **Não recomenda posto nem marca.** Ordena por preço coletado e mostra os
   dados; qualidade de combustível e atendimento não são medidos pela fonte.
 - **Painel visual depende do cliente.** O painel MCP App só
@@ -512,7 +554,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 Por padrão ele escuta só em `127.0.0.1:8000`, com o endpoint MCP em
 `/mcp` e a rota aberta `GET /health` (status, versão e se a base está no
-lugar — nunca caminho nem credencial). As vinte e três ferramentas respondem
+lugar — nunca caminho nem credencial). As ferramentas respondem
 igual ao stdio, sobre a base local de quem opera.
 
 **Proteção.** Fora da máquina local (`MCP_HOST` diferente de `127.0.0.1`),
@@ -542,7 +584,7 @@ protege de outro jeito, como autenticação num proxy ou rede privada):
   protegido (RFC 9728) para o cliente achar o provedor sozinho. O `sub`
   do token separa as vigias por pessoa. É só validação: sem contas
   próprias, sem tela de login e sem cobrança — o stdio local continua
-  gratuito e completo, e no HTTP quem se autentica usa as vinte e três
+  gratuito e completo, e no HTTP quem se autentica usa as mesmas
   ferramentas. Configuração mínima:
 
   ```bash

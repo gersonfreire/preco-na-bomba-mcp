@@ -49,6 +49,18 @@ help.
 
 ## Project status and validation
 
+**Unreleased (on `main`)**: the family weekly summary
+(`resumo_semanal_da_familia`, 26th tool, issue #13) — local price
+watches and the city basket in one recurring card, retailer-paired
+change against the previous week, the biggest fall and rise among
+paired retailers and the estimated monthly difference between the
+median and the cheapest surveyed price, with formula and limits, no
+recommendation and no data leaving the machine; checking is explicit
+and local, with no automatic alert and no real-time collection. Fifth
+ready-made prompt, "Acompanhe o preço da minha família toda semana"
+(track my family's price every week). Tested offline; not yet
+published in a release.
+
 **Version 0.17.0 (2026-12-30)**: interactive visual weekly city panel
 (MCP App, roadmap item 22, issue #12) for `cartao_semanal_cidade` and
 `onde_caiu_o_preco`, with the paired median change in the card and in
@@ -61,10 +73,11 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, twenty-five tools over stdio, the optional protected HTTP
+tool). Weekly pipeline, twenty-six tools over stdio on `main`
+(twenty-five published in 0.17.0), the optional protected HTTP
 mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
-authenticates over HTTP uses the same twenty-five — and the pre-2023
+authenticates over HTTP uses the same tools — and the pre-2023
 semester files in the historical ingestion — including history with
 monthly aggregates, combined tools, the government-versus-pump
 comparison, dedicated comparisons and rankings, Markdown/CSV export, the
@@ -287,7 +300,9 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: twenty-five (published in 0.17.0) — the six MVP tools, history and combined tools
+Tools: twenty-six on `main` (twenty-five published in 0.17.0; the
+family weekly summary is not released yet) — the six MVP tools, history
+and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
 (`comparar_cidades`, `ranking_ufs_capitais`, `dispersao_local`,
@@ -299,8 +314,10 @@ published in 0.9.0) and city price alignment and the cross-state price
 border (`alinhamento_de_precos_cidade`, `fronteira_de_preco`, published
 in 0.14.0), the weekly shareable city card
 (`cartao_semanal_cidade`, published in 0.15.0) and where the price fell
-this week (`onde_caiu_o_preco`, published in 0.16.0) — plus four
-ready-made prompts. The weekly card is a short text (up to 600 characters, a
+this week (`onde_caiu_o_preco`, published in 0.16.0) and the family
+weekly summary (`resumo_semanal_da_familia`, on `main`, unreleased) —
+plus five ready-made prompts on `main` (four published in 0.17.0). The
+weekly card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
 city/state, collection week, median, cheapest surveyed price and retailer
 with CNPJ, sample size, ANP source and the project link in the footer.
@@ -386,7 +403,29 @@ The local price watch
 (`criar_vigia` / `conferir_vigias`) stores a limit per product and city or
 state — for example, gasoline below R$ 6.20 in Vitória — and reports the
 crossing once, when asked. Example: "Let me know when gasoline in Vitória
-falls below R$ 6.20." In comparison
+falls below R$ 6.20." The family weekly summary
+(`resumo_semanal_da_familia`, on `main`, unreleased) combines, in one
+recurring card of up to 600 characters, the local watches checked in
+the basket week (declared transition; "no sample" is never a crossing
+nor silence), the city monthly basket with supplied or declared
+default consumption, the change against the previous week **paired by
+retailer** (only retailers present in both weeks, by CNPJ; each
+product's paired median times the monthly quantity), the biggest
+fall and rise among paired retailers in the city for the tracked
+products (basket and watches), with sample and collection week, and
+the estimated monthly difference between paying the median and paying
+the cheapest surveyed price, with formula and limits (no detour or
+time deducted, the cheapest price may not hold, small samples are
+flagged). With no watch registered, the summary still answers with
+the basket and explains how to create the first watch; a city outside
+the sample gets no card and no estimated price. The
+`cartao_compartilhavel` carries the week, the sample per product, the
+ANP source and the showcase and project links, within the tested
+limit. Checking is explicit and local, when the person asks every
+week: **no automatic alert, no account, no sync and no data leaving
+the machine, and the weekly collection is not real time**. No station
+or fuel recommendation. Example: "How did my family's price look this
+week in Vitória?" In comparison
 rankings, a slice with fewer prices than the declared minimum sample (5 by
 default) stays out of the ranking, flagged and without a position. Every
 tool also accepts `formato="markdown"` (a report with title, parameters,
@@ -448,7 +487,7 @@ MCP_TRANSPORT=http preco-na-bomba-mcp
 
 By default it listens only on `127.0.0.1:8000`, with the MCP endpoint at
 `/mcp` and an open `GET /health` route (status, version and whether the
-database is in place — never a path or a credential). All twenty-three tools
+database is in place — never a path or a credential). All tools
 answer exactly as over stdio, on the operator's local database.
 
 **Protection.** Outside the local machine (`MCP_HOST` other than
@@ -479,7 +518,7 @@ another way, such as authentication in a proxy or a private network):
   clients can discover the provider on their own. The token `sub`
   separates price watches per person. Validation only: no built-in
   accounts, no login screen and no charging — local stdio stays free and
-  complete, and over HTTP anyone authenticated uses all twenty-three
+  complete, and over HTTP anyone authenticated uses the same
   tools. Minimal setup:
 
   ```bash

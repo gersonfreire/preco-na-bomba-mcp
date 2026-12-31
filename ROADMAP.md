@@ -356,6 +356,29 @@ publicado na 0.17.0 (30/12/2026).
     30/12/2026; testado sem internet, ainda não num cliente MCP Apps
     real — nenhum cliente declarado como testado para o painel.)*
 
+23. **Resumo semanal da família** (issue #13) — valor 5,
+    complexidade 3, adoção. Vigias locais e cesta da cidade num cartão
+    recorrente: estado dos vigias na semana mais recente com transição
+    declarada ("sem amostra" nunca é cruzamento nem silêncio), cesta com
+    consumos informados ou padrões declarados e variação frente à semana
+    anterior pareada por revenda, maior queda e maior alta entre as
+    revendas pareadas nos produtos acompanhados, diferença estimada no
+    mês entre a mediana e o menor preço pesquisado com fórmula e limites,
+    cartão compartilhável curto com semana, amostra, fonte ANP e links
+    da vitrine/projeto, e o roteiro "Acompanhe o preço da minha família
+    toda semana", com conferência explícita e local, sem notificação em
+    segundo plano, conta ou dado saindo da máquina. Pronto quando: sem
+    vigia cadastrado o resumo responde com a cesta e explica como criar o
+    primeiro; variação só entre revendas nas duas semanas, com amostra
+    pequena e cidade fora da amostra declaradas e sem preço estimado;
+    nenhuma linguagem de recomendação, com teste varrendo termos
+    proibidos; cartão dentro do limite testado sem perder semana, amostra
+    e fonte; exportação Markdown/CSV com fonte e parcialidade e testes
+    sem internet dos estados do vigia e da cesta. *(Implementado na
+    `main` em 30/12/2026: `resumo_semanal_da_familia`, 26ª ferramenta, e
+    o quinto roteiro; ainda não lançado em release — a versão publicada
+    continua a 0.17.0, com vinte e cinco ferramentas e quatro roteiros.)*
+
 ## Já feito
 
 - Estrutura inicial do repositório e spike de validação da fonte ANP
