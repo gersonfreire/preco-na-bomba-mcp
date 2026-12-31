@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.20.0] - 2026-12-31
+
 ### Adicionado
 
 - Modo demonstração hospedado somente leitura (`MCP_DEMO=1` no HTTP,
@@ -483,7 +485,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.19.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.20.0
 [0.19.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.19.0
 [0.18.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.18.0
 [0.17.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.17.0

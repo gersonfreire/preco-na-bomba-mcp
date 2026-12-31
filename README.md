@@ -51,8 +51,19 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.19.0 (31/12/2026)**: diário local de abastecimento do meu
-carro (`registrar_abastecimento`, `listar_abastecimentos`,
+**Versão 0.20.0 (31/12/2026)**: modo demonstração hospedado somente
+leitura (`MCP_DEMO=1` no HTTP, item 25 do roadmap, issue #21) —
+endpoint público sem chave e sem conta, só com as 21 consultas sobre a
+base ANP, com limite de taxa por origem e global, teto de uso mensal e
+de requisições simultâneas, aviso de demonstração na sessão e log de
+acesso desligado; as nove ferramentas locais não aparecem nem
+respondem e nenhum arquivo local é lido ou escrito. Nenhuma
+demonstração está hospedada: a decisão registrada em
+[docs/demonstracao-hospedada.md](docs/demonstracao-hospedada.md) é não
+hospedar sem teto financeiro mensal rígido aprovado, provedor e
+domínio escolhidos. Testado sem internet. Da 0.19.0, o diário local de
+abastecimento do meu carro (`registrar_abastecimento`,
+`listar_abastecimentos`,
 `remover_abastecimento` e `diario_do_meu_carro`, 27ª a 30ª
 ferramentas, item 24 do roadmap, issue #19) — consumo real só de pares
 válidos de tanque cheio com odômetro, custo por km, gasto do mês e
@@ -125,7 +136,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Trinta ferramentas (publicadas na 0.19.0), todas com o bloco
+Trinta ferramentas (publicadas até a 0.19.0; o modo demonstração
+somente leitura é da 0.20.0), todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -667,7 +679,7 @@ num proxy confiável, aplica limite de taxa e alertas nele e define
 contra DNS rebinding). O detalhe, com o plano de resposta a incidentes,
 está em [docs/seguranca-http.md](docs/seguranca-http.md).
 
-**Demonstração hospedada (preparada, não no ar).** `MCP_DEMO=1` no
+**Demonstração hospedada (0.20.0; preparada, não no ar).** `MCP_DEMO=1` no
 transporte HTTP liga o modo demonstração: endpoint público somente
 leitura, sem chave e sem conta, só com as 21 consultas sobre a base ANP
 — vigias locais, resumo da família e diário não aparecem nem respondem,

@@ -47,9 +47,9 @@ publicado na 0.17.0 (30/12/2026), o item 23 (issue #13,
 (30/12/2026) e o item 24 (issue #19, diário local de abastecimento do
 meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
 (31/12/2026) e o item 25 (issue #21, demonstração hospedada somente
-leitura) tem código e decisão prontos, ainda não lançado, com a
-hospedagem em si pendente de teto de custo aprovado; a fila de
-implementação segue vazia.
+leitura) foi publicado na 0.20.0 (31/12/2026), com a hospedagem em si
+pendente de teto de custo aprovado; a fila de implementação segue
+vazia.
 
 ## Itens, em ordem
 
@@ -421,8 +421,8 @@ implementação segue vazia.
     limites declarados e desligamento simples tirando `MCP_DEMO`.
     Pronto quando: decisão registrada com teto de custo, código e
     testes prontos sem contratar hospedagem, e hospedar virar só
-    decisão de custo/operação. *(Código e decisão prontos, ainda não
-    lançado: modo `MCP_DEMO` implementado e testado sem internet, e a
+    decisão de custo/operação. *(Concluído na 0.20.0, 31/12/2026:
+    modo `MCP_DEMO` implementado e testado sem internet, e a
     decisão registrada em docs/demonstracao-hospedada.md é **não
     hospedar ainda** — nenhuma hospedagem contratada, nenhum custo
     gerado; falta aprovar teto financeiro mensal rígido, escolher
@@ -524,3 +524,12 @@ implementação segue vazia.
   da cidade, cartão mensal de até 600 caracteres, sem conta,
   sincronização ou dado saindo da máquina. Total: trinta ferramentas
   e cinco roteiros.
+- **0.20.0 (31/12/2026)**: item 25 publicado — modo demonstração
+  hospedado somente leitura (issue #21, `MCP_DEMO=1` no HTTP): só as
+  21 consultas sobre a base ANP, sem chave e sem conta, com limite de
+  taxa por origem e global, teto de uso mensal e de requisições
+  simultâneas, aviso de demonstração na sessão e log de acesso
+  desligado; as nove ferramentas locais fora da lista e recusadas na
+  chamada. Nenhuma demonstração está hospedada: falta aprovar teto
+  financeiro mensal rígido, escolher provedor e domínio. Total: trinta
+  ferramentas e cinco roteiros.

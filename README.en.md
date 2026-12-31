@@ -50,7 +50,17 @@ help.
 
 ## Project status and validation
 
-**Version 0.19.0 (2026-12-31)**: a local fuel diary for your own car
+**Version 0.20.0 (2026-12-31)**: a hosted read-only demo mode
+(`MCP_DEMO=1` over HTTP, roadmap item 25, issue #21) — a public
+endpoint with no key and no account, serving only the 21 ANP database
+queries, with per-origin and global rate limits, a monthly usage cap
+and a concurrency cap, a demo notice in the session and access logging
+off; the nine local tools neither appear nor answer and no local file
+is read or written. No demo is hosted: the decision recorded in
+[docs/demonstracao-hospedada.md](docs/demonstracao-hospedada.md) (in
+Portuguese) is not to host without an approved hard monthly cost cap
+and a chosen provider and domain. Tested offline. From 0.19.0, a local
+fuel diary for your own car
 (`registrar_abastecimento`, `listar_abastecimentos`,
 `remover_abastecimento` and `diario_do_meu_carro`, 27th to 30th tools,
 roadmap item 24, issue #19) — real consumption from valid full-tank
@@ -314,7 +324,8 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: thirty (published in 0.19.0) — the six MVP tools, history
+Tools: thirty (published up to 0.19.0; the read-only demo mode is
+from 0.20.0) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -593,7 +604,7 @@ in a trusted proxy, applies rate limiting and alerts there, and sets
 against DNS rebinding). Details and the incident-response plan are in
 [docs/seguranca-http.md](docs/seguranca-http.md) (in Portuguese).
 
-**Hosted demo (prepared, not live).** `MCP_DEMO=1` over HTTP enables
+**Hosted demo (0.20.0; prepared, not live).** `MCP_DEMO=1` over HTTP enables
 demo mode: a public read-only endpoint with no key and no account,
 serving only the 21 ANP database queries — local price watches, the
 family summary and the fuel diary neither appear nor answer, and no
