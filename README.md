@@ -52,7 +52,17 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
-**Versão 0.21.0 (01/01/2027)**: custo da viagem da família entre duas
+**Versão 0.22.0 (01/01/2027)**: cesta de combustíveis da casa
+(`cesta_combustiveis_da_casa`, 32ª ferramenta, item 27 do roadmap,
+issue #22) — custo mensal direto do cenário declarado de litros do
+carro (gasolina ou etanol; padrão rotulado de 80 litros) somado aos
+botijões de GLP P13 (padrão de 1), pelos preços medianos da cidade na
+mesma semana ANP, com semana, coleta e amostra por produto, custo
+pelo menor preço pesquisado também mostrado, variação contra a
+semana e o mês anteriores quando há histórico comparável e cartão de
+até 600 caracteres; produto ou cidade fora da amostra declarado e
+fora do total, sem preço estimado. Testado sem internet. Da 0.21.0, o
+custo da viagem da família entre duas
 cidades (`custo_da_viagem_familia`, 31ª ferramenta, item 26 do roadmap,
 issue #20) — litros e custo pela mediana e pelo menor preço pesquisado
 de cada cidade na mesma semana ANP, distância e consumo informados ou
@@ -101,8 +111,8 @@ semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, trinta e uma ferramentas via stdio
-(publicadas na 0.21.0), o
+ferramenta). Pipeline semanal, trinta e duas ferramentas via stdio
+(publicadas na 0.22.0), o
 modo HTTP protegido opcional do item 3 do roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
 usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
@@ -145,8 +155,7 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Trinta e duas ferramentas na main (31 publicadas na 0.21.0 e a
-`cesta_combustiveis_da_casa` ainda sem release), todas com o bloco
+Trinta e duas ferramentas (publicadas na 0.22.0), todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o

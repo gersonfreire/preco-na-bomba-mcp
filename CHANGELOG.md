@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.22.0] - 2027-01-01
+
 ### Adicionado
 
 - Cesta de combustíveis da casa (`cesta_combustiveis_da_casa`, 32ª
@@ -21,8 +23,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   compartilhável de até 600 caracteres e exportação Markdown/CSV com
   fonte ANP e limites (coleta semanal, não tempo real), sem
   recomendação de posto ou combustível. Testes sem internet em
-  `tests/test_cesta_combustiveis_da_casa.py`. Total na main: 32
-  ferramentas e 5 roteiros, ainda sem release.
+  `tests/test_cesta_combustiveis_da_casa.py`. Total: 32 ferramentas
+  e 5 roteiros.
 
 ## [0.21.0] - 2027-01-01
 
@@ -524,7 +526,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.21.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.22.0
 [0.21.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.21.0
 [0.20.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.20.0
 [0.19.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.19.0

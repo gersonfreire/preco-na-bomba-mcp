@@ -51,7 +51,17 @@ help.
 
 ## Project status and validation
 
-**Version 0.21.0 (2027-01-01)**: the family trip cost between two
+**Version 0.22.0 (2027-01-01)**: the household fuel basket
+(`cesta_combustiveis_da_casa`, 32nd tool, roadmap item 27, issue
+#22) — the direct monthly cost of a declared car-litres scenario
+(gasoline or ethanol; labelled default of 80 litres) plus LPG P13
+canisters (default 1), at the city median prices in the same ANP
+week, with week, collection dates and sample per product, the cost
+at the cheapest surveyed price also shown, change against the
+previous week and month when comparable history exists, and a card
+of up to 600 characters; a product or city outside the sample is
+declared and left out of the total, with no estimated price. Tested
+offline. From 0.21.0, the family trip cost between two
 cities (`custo_da_viagem_familia`, 31st tool, roadmap item 26, issue
 #20) — litres and cost from each city's median and cheapest surveyed
 price in the same ANP week, distance and consumption supplied or from
@@ -98,8 +108,8 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, thirty-two tools over stdio on main (31 published in
-0.21.0 and `cesta_combustiveis_da_casa` not yet released), the optional
+tool). Weekly pipeline, thirty-two tools over stdio (published in 0.22.0),
+the optional
 protected HTTP mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
 authenticates over HTTP uses the same tools — and the pre-2023
@@ -333,7 +343,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: thirty-two on main (31 published in 0.21.0; `cesta_combustiveis_da_casa` not yet released) — the six MVP tools, history
+Tools: thirty-two (published in 0.22.0) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -352,8 +362,8 @@ the local fuel diary (`registrar_abastecimento`,
 `listar_abastecimentos`, `remover_abastecimento`,
 `diario_do_meu_carro`, published in 0.19.0) and the family trip cost
 (`custo_da_viagem_familia`, published in 0.21.0) and the household fuel
-basket by litres plus canister (`cesta_combustiveis_da_casa`, on main,
-not yet released) — plus five
+basket by litres plus canister (`cesta_combustiveis_da_casa`,
+published in 0.22.0) — plus five
 ready-made prompts. The weekly
 card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,

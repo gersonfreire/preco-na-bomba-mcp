@@ -50,7 +50,9 @@ meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
 leitura) foi publicado na 0.20.0 (31/12/2026), com a hospedagem em si
 pendente de teto de custo aprovado, e o item 26 (issue #20,
 `custo_da_viagem_familia`, 31ª ferramenta) foi publicado na 0.21.0
-(01/01/2027); a fila de implementação segue vazia.
+(01/01/2027) e o item 27 (issue #22,
+`cesta_combustiveis_da_casa`, 32ª ferramenta) foi publicado na
+0.22.0 (01/01/2027); a fila de implementação segue vazia.
 
 ## Itens, em ordem
 
@@ -468,10 +470,10 @@ pendente de teto de custo aprovado, e o item 26 (issue #20,
     recomendação de posto ou combustível. Pronto quando: conta
     confere à mão nos cenários padrão e informado, GLP ausente,
     cidade fora da amostra e histórico insuficiente declarados,
-    cartão dentro do limite e testes sem internet. *(Implementado na
-    main, ainda sem release: `cesta_combustiveis_da_casa`, 32ª
-    ferramenta; total de trinta e duas ferramentas e cinco roteiros.
-    A `cesta_mensal` existente segue para quem parte de km/mês e
+    cartão dentro do limite e testes sem internet. *(Concluído na
+    0.22.0, 01/01/2027: `cesta_combustiveis_da_casa`, 32ª ferramenta;
+    total de trinta e duas ferramentas e cinco roteiros. A
+    `cesta_mensal` existente segue para quem parte de km/mês e
     consumo.)*
 
 ## Já feito
@@ -585,3 +587,12 @@ pendente de teto de custo aprovado, e o item 26 (issue #20,
   origem só com os dois lados na amostra, cartão de até 600
   caracteres e pedágio, tempo e preço no caminho fora da conta.
   Total: trinta e uma ferramentas e cinco roteiros.
+- **0.22.0 (01/01/2027)**: item 27 publicado — cesta de
+  combustíveis da casa (issue #22, `cesta_combustiveis_da_casa`,
+  32ª ferramenta): custo mensal direto do cenário declarado de
+  litros do carro somado aos botijões de GLP P13, pelos preços
+  medianos da cidade na mesma semana ANP, com variação contra a
+  semana e o mês anteriores quando há histórico comparável e
+  cartão de até 600 caracteres; fora da amostra declarado e fora
+  do total, sem preço estimado. Total: trinta e duas ferramentas
+  e cinco roteiros.
