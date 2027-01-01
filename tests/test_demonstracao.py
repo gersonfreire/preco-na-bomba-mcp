@@ -77,8 +77,8 @@ def test_tools_list_sem_ferramentas_locais():
     assert resposta.status_code == 200
     nomes = {item["name"] for item in resposta.json()["result"]["tools"]}
     assert not nomes & demonstracao.FERRAMENTAS_FORA_DA_DEMONSTRACAO
-    # As consultas continuam: 31 ferramentas menos as 9 locais.
-    assert len(nomes) == 22
+    # As consultas continuam: 32 ferramentas menos as 9 locais.
+    assert len(nomes) == 23
     assert "preco_atual" in nomes and "cobertura_e_metodologia" in nomes
 
 

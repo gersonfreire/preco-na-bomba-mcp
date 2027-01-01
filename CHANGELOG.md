@@ -6,6 +6,24 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Cesta de combustíveis da casa (`cesta_combustiveis_da_casa`, 32ª
+  ferramenta, issue #22, item 27 do roadmap): custo mensal direto do
+  cenário declarado de litros do carro (gasolina ou etanol; padrão
+  rotulado de 80 litros) somado aos botijões de GLP P13 (padrão de 1),
+  pelos preços medianos da cidade na mesma semana ANP, com semana,
+  coleta e amostra por produto e o custo pelo menor preço pesquisado
+  de cada parte também mostrado. Variação contra a semana anterior e
+  o mês anterior quando há histórico comparável; produto ou cidade
+  fora da amostra vem declarado e aquela parte fica fora do total, sem
+  preço estimado, com amostra pequena sinalizada. Cartão
+  compartilhável de até 600 caracteres e exportação Markdown/CSV com
+  fonte ANP e limites (coleta semanal, não tempo real), sem
+  recomendação de posto ou combustível. Testes sem internet em
+  `tests/test_cesta_combustiveis_da_casa.py`. Total na main: 32
+  ferramentas e 5 roteiros, ainda sem release.
+
 ## [0.21.0] - 2027-01-01
 
 ### Adicionado

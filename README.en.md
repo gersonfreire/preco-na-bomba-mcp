@@ -98,8 +98,8 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, thirty-one tools over stdio (published in
-0.21.0), the optional
+tool). Weekly pipeline, thirty-two tools over stdio on main (31 published in
+0.21.0 and `cesta_combustiveis_da_casa` not yet released), the optional
 protected HTTP mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
 authenticates over HTTP uses the same tools — and the pre-2023
@@ -333,7 +333,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: thirty-one (published in 0.21.0) — the six MVP tools, history
+Tools: thirty-two on main (31 published in 0.21.0; `cesta_combustiveis_da_casa` not yet released) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -351,7 +351,9 @@ weekly summary (`resumo_semanal_da_familia`, published in 0.18.0) and
 the local fuel diary (`registrar_abastecimento`,
 `listar_abastecimentos`, `remover_abastecimento`,
 `diario_do_meu_carro`, published in 0.19.0) and the family trip cost
-(`custo_da_viagem_familia`, published in 0.21.0) — plus five
+(`custo_da_viagem_familia`, published in 0.21.0) and the household fuel
+basket by litres plus canister (`cesta_combustiveis_da_casa`, on main,
+not yet released) — plus five
 ready-made prompts. The weekly
 card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,
@@ -414,7 +416,15 @@ no sample leaves the scenario with a warning, with no price estimated from
 another city or week, and the answer does not point to a fuel or station:
 it presents the scenarios and ethanol-versus-gasoline parity with the 70%
 rule caveats. Example: "How much does my household spend per month on fuel
-and the canister in Vitória, driving 800 km?" `vale_a_pena_desviar` takes
+and the canister in Vitória, driving 800 km?" For a direct monthly
+amount, `cesta_combustiveis_da_casa` adds declared litres of gasoline or
+ethanol (labelled default: 80 litres) and LPG canisters (default: 1) at
+the city medians from the same ANP week, with week, collection and
+sample per product, change against the previous week and previous month
+when comparable history exists, and a shareable card of up to 600
+characters. A product or city outside the sample is declared and that
+part stays out of the total, with no estimated price; small samples are
+flagged and there is no station or fuel recommendation. `vale_a_pena_desviar` takes
 the cheapest surveyed stations in the city — the same candidates as
 `postos_mais_baratos`, with optional `trecho_endereco` — and, from the
 intended amount (litres, or m³ for CNG), the car's consumption (km/l, or

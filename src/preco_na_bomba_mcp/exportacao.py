@@ -37,6 +37,7 @@ TITULOS = {
     "dispersao_local": "Preço na Bomba — dispersão local",
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
     "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
+    "cesta_combustiveis_da_casa": "Preço na Bomba — cesta de combustíveis da casa",
     "custo_da_viagem_familia": "Preço na Bomba — custo da viagem da família",
     "vale_a_pena_desviar": "Preço na Bomba — vale a pena desviar?",
     "alinhamento_de_precos_cidade": "Preço na Bomba — alinhamento de preços da cidade",
@@ -814,6 +815,68 @@ def _secoes_e_motivos(
                 [variacao["diferenca_botijao"]]
                 if variacao.get("diferenca_botijao") else [],
             )
+        falhas()
+    elif ferramenta == "cesta_combustiveis_da_casa":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "recorte", "semana_referencia", "premissas",
+                    "total_disponivel", "total_casa_mediana_rs",
+                    "total_casa_mais_barato_rs", "total_casa_rs",
+                    "formula_total", "caracteres_cartao",
+                    "limite_caracteres_cartao", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Carro",
+            [resposta["carro"]] if resposta.get("carro") else [],
+            sempre=True,
+        )
+        secao(
+            "Botijão",
+            [resposta["botijao"]] if resposta.get("botijao") else [],
+            sempre=True,
+        )
+        secao("Produtos sem amostra", resposta.get("produtos_sem_amostra"))
+        for periodo, variacao in (resposta.get("variacoes") or {}).items():
+            rotulo = (
+                "semana anterior" if periodo == "semana_anterior"
+                else "mês anterior"
+            )
+            secao(
+                f"Variação — {rotulo}",
+                [
+                    {
+                        chave: valor
+                        for chave, valor in variacao.items()
+                        if chave not in (
+                            "carro", "botijao", "produtos_sem_amostra",
+                        )
+                    }
+                ],
+                sempre=True,
+            )
+            secao(
+                f"Variação — {rotulo} — carro",
+                [variacao["carro"]] if variacao.get("carro") else [],
+            )
+            secao(
+                f"Variação — {rotulo} — botijão",
+                [variacao["botijao"]] if variacao.get("botijao") else [],
+            )
+            secao(
+                f"Variação — {rotulo} — produtos sem amostra",
+                variacao.get("produtos_sem_amostra"),
+            )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
+            sempre=True,
+        )
         falhas()
     elif ferramenta == "custo_da_viagem_familia":
         secao(

@@ -455,6 +455,25 @@ pendente de teto de custo aprovado, e o item 26 (issue #20,
     hospedagem da #21, que aguarda decisão de teto de custo,
     provedor e domínio.)*
 
+27. **Cesta de combustíveis da casa (carro + botijão)** (issue #22) —
+    valor 5, complexidade 3, adoção. Custo mensal direto do cenário
+    declarado de litros do carro (gasolina ou etanol; padrão rotulado
+    de 80 litros) somado aos botijões de GLP P13 (padrão de 1), pelos
+    preços medianos da cidade na mesma semana ANP, com semana, coleta
+    e amostra por produto, variação contra a semana anterior e o mês
+    anterior quando há histórico comparável e cartão compartilhável
+    de até 600 caracteres. Produto ou cidade fora da amostra declarado
+    e fora do total, sem preço estimado; amostra pequena sinalizada;
+    exportação Markdown/CSV com fonte e limites e nenhuma
+    recomendação de posto ou combustível. Pronto quando: conta
+    confere à mão nos cenários padrão e informado, GLP ausente,
+    cidade fora da amostra e histórico insuficiente declarados,
+    cartão dentro do limite e testes sem internet. *(Implementado na
+    main, ainda sem release: `cesta_combustiveis_da_casa`, 32ª
+    ferramenta; total de trinta e duas ferramentas e cinco roteiros.
+    A `cesta_mensal` existente segue para quem parte de km/mês e
+    consumo.)*
+
 ## Já feito
 
 - Estrutura inicial do repositório e spike de validação da fonte ANP

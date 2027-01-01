@@ -25,6 +25,7 @@ FERRAMENTAS = {
     "dispersao_local",
     "bandeira_vs_branca",
     "cesta_mensal",
+    "cesta_combustiveis_da_casa",
     "custo_da_viagem_familia",
     "vale_a_pena_desviar",
     "alinhamento_de_precos_cidade",

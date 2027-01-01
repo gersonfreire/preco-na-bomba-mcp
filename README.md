@@ -61,7 +61,7 @@ origem só com os dois lados na amostra, cartão de até 600 caracteres e
 pedágio, tempo e preço no caminho fora da conta. Testado sem internet.
 Da 0.20.0, o modo demonstração hospedado somente
 leitura (`MCP_DEMO=1` no HTTP, item 25 do roadmap, issue #21) —
-endpoint público sem chave e sem conta, só com as 21 consultas sobre a
+endpoint público sem chave e sem conta, só com as consultas sobre a
 base ANP, com limite de taxa por origem e global, teto de uso mensal e
 de requisições simultâneas, aviso de demonstração na sessão e log de
 acesso desligado; as nove ferramentas locais não aparecem nem
@@ -145,7 +145,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Trinta e uma ferramentas (publicadas na 0.21.0), todas com o bloco
+Trinta e duas ferramentas na main (31 publicadas na 0.21.0 e a
+`cesta_combustiveis_da_casa` ainda sem release), todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -171,6 +172,7 @@ CNPJ:
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
+| `cesta_combustiveis_da_casa` | Custo mensal direto por litros do carro + botijões, mediana da cidade, variação semana/mês anterior e cartão |
 | `custo_da_viagem_familia` | Custo de combustível de uma viagem entre duas cidades: litros, mediana × menor pesquisado de cada lado, diferença e cartão |
 | `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas |
 | `alinhamento_de_precos_cidade` | Concentração dos preços da cidade: percentual de postos no preço mais comum, série semanal e comparação com a UF |
@@ -271,6 +273,19 @@ o mesmo mês do ano anterior, quando a base guarda. Produto sem amostra sai
 do cenário com aviso, sem preço estimado de outra cidade ou semana, e a
 resposta não indica combustível nem posto: apresenta os cenários e a
 paridade etanol × gasolina com as ressalvas da regra dos 70%.
+
+**Cesta de combustíveis da casa:** `cesta_combustiveis_da_casa` faz a
+conta direta de quem já sabe quantos litros usa: litros do carro
+(gasolina ou etanol) e botijões de GLP por mês, informados ou no
+cenário padrão declarado de 80 litros + 1 botijão, custeados pelos
+preços medianos da cidade na mesma semana ANP. A resposta traz semana,
+coleta e amostra de cada produto, o custo pelo menor preço pesquisado
+de cada parte, a variação contra a semana anterior e o mês anterior
+quando há histórico comparável e um cartão compartilhável de até 600
+caracteres. Produto ou cidade fora da amostra vem declarado e aquela
+parte fica fora do total, sem preço estimado; amostra pequena vem
+sinalizada. Sem recomendação de posto ou combustível. Para partir de
+km/mês e consumo do carro, a ferramenta é a `cesta_mensal` acima.
 
 **Vale a pena desviar:** `vale_a_pena_desviar` pega os
 postos pesquisados mais baratos da cidade — os mesmos candidatos de

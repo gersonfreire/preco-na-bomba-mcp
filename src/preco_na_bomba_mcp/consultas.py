@@ -4117,6 +4117,607 @@ def cesta_mensal(
     return _com_base(caminho_base, consultar)
 
 
+# ------------------------------------------------ cesta de combustíveis da casa
+
+# Cenário padrão declarado: quantidade direta do mês, sem converter km nem
+# consumo. Quem consulta pode trocar litros, combustível e botijões; a origem
+# de cada premissa viaja na resposta para a conta conferir à mão.
+_CESTA_CASA_LITROS_PADRAO = 80.0
+_CESTA_CASA_BOTIJOES_PADRAO = 1.0
+
+
+def _premissas_cesta_casa(
+    *,
+    litros_por_mes: float | None,
+    combustivel: str,
+    botijoes_por_mes: float | None,
+) -> dict[str, Any]:
+    produto = _resolver_produto(combustivel or "gasolina_c")
+    if produto not in {"gasolina_c", "etanol"}:
+        raise _ErroConsulta(
+            "A cesta de combustíveis da casa aceita gasolina ou etanol "
+            f"para o carro; recebido: {combustivel!r}. Para GNV ou diesel "
+            "por km e consumo, use cesta_mensal."
+        )
+    if litros_por_mes is None:
+        litros = _CESTA_CASA_LITROS_PADRAO
+        origem_litros = "padrão declarado da ferramenta"
+    else:
+        litros = _numero_cesta("litros_por_mes", litros_por_mes, 10000)
+        origem_litros = "informado na consulta"
+    if botijoes_por_mes is None:
+        botijoes = _CESTA_CASA_BOTIJOES_PADRAO
+        origem_botijoes = "padrão declarado da ferramenta"
+    else:
+        botijoes = _numero_cesta(
+            "botijoes_por_mes", botijoes_por_mes, 100, permitir_zero=True
+        )
+        origem_botijoes = "informado na consulta"
+    publicas = {
+        "litros_por_mes": litros,
+        "origem_litros_por_mes": origem_litros,
+        "combustivel": produto,
+        "origem_combustivel": (
+            "padrão declarado da ferramenta"
+            if not combustivel or combustivel == "gasolina_c"
+            else "informado na consulta"
+        ),
+        "botijoes_por_mes": botijoes,
+        "origem_botijoes_por_mes": origem_botijoes,
+        "base_preco": "mediana",
+        "formula": (
+            "total da casa = litros_por_mes × preço mediano do combustível "
+            "na cidade + botijoes_por_mes × preço mediano do GLP P13, na "
+            "mesma semana ANP; o custo pelo menor preço pesquisado de cada "
+            "parte também é mostrado."
+        ),
+    }
+    return {
+        "litros_por_mes": litros,
+        "combustivel": produto,
+        "botijoes_por_mes": botijoes,
+        "publicas": publicas,
+    }
+
+
+def _item_cesta_casa(
+    observacao: dict[str, Any] | None,
+    *,
+    nome: str,
+    produto: str,
+    quantidade: float,
+    unidade_quantidade: str,
+    rotulo_local: str,
+    rotulo_periodo: str,
+) -> tuple[dict[str, Any], str | None, str | None]:
+    """Uma parte da cesta; sem amostra, custo ausente e nunca estimado."""
+    comum: dict[str, Any] = {
+        "item": nome,
+        "produto": _produto_dict(produto),
+        "quantidade_mes": quantidade,
+        "unidade_quantidade": unidade_quantidade,
+    }
+    if nome == "botijao" and quantidade == 0:
+        return (
+            {
+                **comum,
+                "disponivel": True,
+                "incluido": False,
+                "custo_mediana_rs": 0.0,
+                "custo_mais_barato_rs": 0.0,
+                "custo_rs": 0.0,
+                "formula": "0 botijão informado; GLP fora do total.",
+                "motivo": "Quantidade zero informada; botijão fora da cesta.",
+            },
+            None,
+            None,
+        )
+    if observacao is None:
+        motivo = (
+            f"Sem amostra de {PRODUTOS[produto][2]} em {rotulo_local} "
+            f"{rotulo_periodo}; esta parte ficou fora do total, sem preço "
+            "estimado de outra cidade ou período."
+        )
+        return (
+            {
+                **comum,
+                "disponivel": False,
+                "incluido": True,
+                "custo_mediana_rs": None,
+                "custo_mais_barato_rs": None,
+                "custo_rs": None,
+                "motivo": motivo,
+            },
+            motivo,
+            None,
+        )
+    custo_mediana = round(quantidade * observacao["mediana"], 2)
+    custo_mais_barato = round(quantidade * observacao["minimo"], 2)
+    unidade_preco = "litro" if nome == "carro" else "botijão de 13 kg"
+    item: dict[str, Any] = {
+        **comum,
+        "disponivel": True,
+        "incluido": True,
+        "origem_precos": observacao["origem_precos"],
+        "media": observacao["media"],
+        "preco_mediana": observacao["mediana"],
+        "preco_mais_barato_pesquisado": observacao["minimo"],
+        "preco_usado": observacao["mediana"],
+        "base_preco_usado": "mediana",
+        "amostra_precos": observacao["amostra_precos"],
+        "revendas_pesquisadas": observacao["revendas_pesquisadas"],
+        "amostra_pequena": observacao["revendas_pesquisadas"] < AMOSTRA_PEQUENA,
+        "custo_mediana_rs": custo_mediana,
+        "custo_mais_barato_rs": custo_mais_barato,
+        "custo_rs": custo_mediana,
+        "formula": (
+            f"{_fmt_cesta(quantidade)} {unidade_quantidade} × "
+            f"R$ {_fmt_cesta(round(observacao['mediana'], 3))}/{unidade_preco}"
+            f" = R$ {_fmt_cesta(custo_mediana)}"
+        ),
+    }
+    if nome == "carro":
+        item["posto_mais_barato_pesquisado"] = observacao[
+            "posto_mais_barato_pesquisado"
+        ]
+    else:
+        item["revenda_mais_barata_pesquisada"] = observacao[
+            "posto_mais_barato_pesquisado"
+        ]
+    if observacao["origem_precos"] == "agregado_mensal":
+        item["agregado_completo"] = observacao["agregado_completo"]
+        item["semanas_agregadas"] = observacao["semanas_agregadas"]
+        item["observacao_preco"] = (
+            "Preços do agregado mensal: mediana e mínimo do mês, sem "
+            "revenda identificada para o mínimo."
+        )
+    alerta = None
+    if item["amostra_pequena"]:
+        alerta = (
+            f"Amostra pequena de {PRODUTOS[produto][2]} em {rotulo_local} "
+            f"{rotulo_periodo}: {observacao['revendas_pesquisadas']} "
+            "revenda(s) pesquisada(s); o custo desta parte é indicativo."
+        )
+    return item, None, alerta
+
+
+def _montar_cesta_casa(
+    observacoes: dict[str, dict[str, Any] | None],
+    premissas: dict[str, Any],
+    *,
+    rotulo_local: str,
+    rotulo_periodo: str,
+) -> dict[str, Any]:
+    produto = premissas["combustivel"]
+    carro, falha_carro, alerta_carro = _item_cesta_casa(
+        observacoes.get(produto),
+        nome="carro",
+        produto=produto,
+        quantidade=premissas["litros_por_mes"],
+        unidade_quantidade="litros",
+        rotulo_local=rotulo_local,
+        rotulo_periodo=rotulo_periodo,
+    )
+    botijao, falha_botijao, alerta_botijao = _item_cesta_casa(
+        observacoes.get("glp_p13"),
+        nome="botijao",
+        produto="glp_p13",
+        quantidade=premissas["botijoes_por_mes"],
+        unidade_quantidade="botijões de 13 kg",
+        rotulo_local=rotulo_local,
+        rotulo_periodo=rotulo_periodo,
+    )
+    falhas = [falha for falha in (falha_carro, falha_botijao) if falha]
+    alertas = [alerta for alerta in (alerta_carro, alerta_botijao) if alerta]
+    sem_amostra = [
+        {
+            "item": item["item"],
+            "produto": item["produto"],
+            "motivo": item["motivo"],
+        }
+        for item in (carro, botijao)
+        if not item["disponivel"]
+    ]
+    total_disponivel = carro["disponivel"] and botijao["disponivel"]
+    total_mediana = (
+        round(carro["custo_mediana_rs"] + botijao["custo_mediana_rs"], 2)
+        if total_disponivel else None
+    )
+    total_mais_barato = (
+        round(carro["custo_mais_barato_rs"] + botijao["custo_mais_barato_rs"], 2)
+        if total_disponivel else None
+    )
+    linhas = [
+        linha
+        for observacao in observacoes.values()
+        if observacao
+        for linha in observacao.get("linhas") or []
+    ]
+    cruzamentos: dict[str, dict[str, Any]] = {}
+    for item in (carro, botijao):
+        revenda = (
+            item.get("posto_mais_barato_pesquisado")
+            or item.get("revenda_mais_barata_pesquisada")
+        )
+        if revenda:
+            cruzamentos[revenda["cnpj"]] = revenda["cruzamento_sugerido"]
+    return {
+        "carro": carro,
+        "botijao": botijao,
+        "total_disponivel": total_disponivel,
+        "total_casa_mediana_rs": total_mediana,
+        "total_casa_mais_barato_rs": total_mais_barato,
+        "total_casa_rs": total_mediana,
+        "formula_total": (
+            f"{carro.get('formula', 'carro sem amostra')} + "
+            f"{botijao.get('formula', 'botijão sem amostra')}"
+            + (
+                f" = R$ {_fmt_cesta(total_mediana)}"
+                if total_mediana is not None
+                else "; total não calculado por falta de amostra"
+            )
+        ),
+        "produtos_sem_amostra": sem_amostra,
+        "falhas_parciais": falhas,
+        "alertas": alertas,
+        "linhas": linhas,
+        "cruzamentos_sugeridos": list(cruzamentos.values()),
+        "algum_disponivel": bool(
+            carro["disponivel"]
+            or (botijao["disponivel"] and botijao["incluido"])
+        ),
+    }
+
+
+def _diferenca_cesta_casa(
+    atual: dict[str, Any],
+    comparado: dict[str, Any],
+    *,
+    rotulo_comparado: str,
+) -> dict[str, Any]:
+    total_atual = atual["total_casa_rs"]
+    total_comparado = comparado["total_casa_rs"]
+    base: dict[str, Any] = {
+        "carro": comparado["carro"],
+        "botijao": comparado["botijao"],
+        "produtos_sem_amostra": comparado["produtos_sem_amostra"],
+        "total_casa_atual_rs": total_atual,
+        f"total_casa_{rotulo_comparado}_rs": total_comparado,
+    }
+    if total_atual is None or total_comparado is None:
+        return {
+            **base,
+            "disponivel": False,
+            "diferenca_atual_menos_comparado_rs": None,
+            "diferenca_pct": None,
+            "motivo": (
+                "Total da casa indisponível em um dos períodos "
+                "(combustível ou botijão sem amostra); diferença não "
+                "estimada."
+            ),
+        }
+    diferenca = round(total_atual - total_comparado, 2)
+    return {
+        **base,
+        "disponivel": True,
+        "diferenca_atual_menos_comparado_rs": diferenca,
+        "diferenca_pct": (
+            round(100 * diferenca / total_comparado, 2)
+            if total_comparado else None
+        ),
+    }
+
+
+def _cartao_cesta_casa(
+    *,
+    municipio: str,
+    uf: str,
+    semana: str,
+    premissas: dict[str, Any],
+    cesta: dict[str, Any],
+    variacoes: dict[str, Any],
+) -> str:
+    dia = date.fromisoformat(semana).strftime("%d/%m/%Y")
+    rotulo = _ROTULO_CURTO_CARTAO[premissas["combustivel"]]
+    carro = cesta["carro"]
+    botijao = cesta["botijao"]
+    linhas = [
+        f"🧺 Cesta da casa em {municipio}/{uf} — semana de {dia}",
+        (
+            f"Cenário: {_fmt_cesta(premissas['litros_por_mes'])} litros de "
+            f"{rotulo.lower()} + {_fmt_cesta(premissas['botijoes_por_mes'])} "
+            "botijão(ões) por mês."
+        ),
+    ]
+    if carro["disponivel"]:
+        linhas.append(
+            f"Carro: {_fmt_preco_cartao(carro['custo_rs'])} "
+            f"(mediana {_fmt_preco_cartao(carro['preco_mediana'])}/litro; "
+            f"amostra {carro['revendas_pesquisadas']})."
+        )
+    else:
+        linhas.append("Carro: sem amostra nesta cidade/semana; fora do total.")
+    if not botijao["incluido"]:
+        linhas.append("Botijão: fora do cenário (quantidade zero).")
+    elif botijao["disponivel"]:
+        linhas.append(
+            f"Botijão: {_fmt_preco_cartao(botijao['custo_rs'])} "
+            f"(mediana {_fmt_preco_cartao(botijao['preco_mediana'])}; "
+            f"amostra {botijao['revendas_pesquisadas']})."
+        )
+    else:
+        linhas.append("Botijão: sem amostra nesta cidade/semana; fora do total.")
+    if cesta["total_disponivel"]:
+        linhas.append(
+            f"Total estimado: {_fmt_preco_cartao(cesta['total_casa_rs'])}/mês."
+        )
+    else:
+        linhas.append("Total: não calculado por falta de amostra de uma parte.")
+    variacoes_linhas: list[str] = []
+    for chave, rotulo_periodo in (
+        ("semana_anterior", "semana anterior"),
+        ("mes_anterior", "mês anterior"),
+    ):
+        variacao = variacoes.get(chave) or {}
+        if variacao.get("disponivel"):
+            variacoes_linhas.append(
+                f"Contra {rotulo_periodo}: "
+                f"{_fmt_pct_cartao(variacao['diferenca_pct'])} "
+                f"({_fmt_preco_cartao(variacao['diferenca_atual_menos_comparado_rs'])})."
+            )
+    if variacoes_linhas:
+        linhas.append(" ".join(variacoes_linhas))
+    if carro.get("amostra_pequena") or botijao.get("amostra_pequena"):
+        linhas.append("⚠️ Amostra pequena em uma parte: valor indicativo.")
+    linhas += [
+        "Fonte: ANP, coleta semanal (não é tempo real).",
+        "Cenário declarado, sem recomendação de posto ou combustível.",
+        f"{URL_VITRINE} · {URL_PROJETO}",
+    ]
+    cartao = "\n".join(linhas)
+    if len(cartao) > LIMITE_CARACTERES_CARTAO and variacoes_linhas:
+        linhas.remove(" ".join(variacoes_linhas))
+        cartao = "\n".join(linhas)
+    if len(cartao) > LIMITE_CARACTERES_CARTAO:
+        cartao = cartao[: LIMITE_CARACTERES_CARTAO - 1].rstrip() + "…"
+    return cartao
+
+
+def cesta_combustiveis_da_casa(
+    cidade: str,
+    uf: str | None = None,
+    litros_por_mes: float | None = None,
+    combustivel: str = "gasolina_c",
+    botijoes_por_mes: float | None = None,
+    semana: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Custo mensal direto da casa: litros do carro + botijões de GLP.
+
+    Cenário declarado ou padrão rotulado (80 litros de gasolina e
+    1 botijão), preços medianos da mesma semana ANP, amostra por produto,
+    variação contra a semana anterior e o mês anterior quando comparáveis
+    e cartão de até 600 caracteres. Parte sem amostra fica fora do total,
+    sem preço estimado; nenhuma recomendação de posto ou combustível.
+    """
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        premissas = _premissas_cesta_casa(
+            litros_por_mes=litros_por_mes,
+            combustivel=combustivel,
+            botijoes_por_mes=botijoes_por_mes,
+        )
+        recorte, codigo_ibge, _ = _recorte(cidade, uf, cidade_obrigatoria=True)
+        assert codigo_ibge is not None
+        municipio = _resolver_cidade(cidade, uf)
+        produto = premissas["combustivel"]
+        produtos = [produto]
+        if premissas["botijoes_por_mes"] > 0:
+            produtos.append("glp_p13")
+        semana_pedida = _resolver_semana(base, semana)
+        if semana_pedida is not None:
+            semana_usada = semana_pedida
+        else:
+            por_semana: dict[str, set[str]] = {}
+            for registro in base.conexao.execute(
+                "SELECT DISTINCT semana, produto FROM precos "
+                "WHERE codigo_ibge = ?",
+                (codigo_ibge,),
+            ):
+                if registro[1] in produtos:
+                    por_semana.setdefault(registro[0], set()).add(registro[1])
+            semana_usada = next(
+                (
+                    candidata
+                    for candidata in sorted(por_semana, reverse=True)
+                    if set(produtos) <= por_semana[candidata]
+                ),
+                None,
+            ) or next(
+                (candidata for candidata in sorted(por_semana, reverse=True)),
+                None,
+            )
+            if semana_usada is None:
+                raise _ErroConsulta(
+                    f"Sem preço dos produtos da cesta para "
+                    f"{municipio.nome}/{municipio.uf}: a cidade não está "
+                    "na amostra semanal da ANP para eles, e nada é "
+                    "estimado. Veja cidades_da_uf_na_amostra para as da "
+                    "mesma UF com gasolina.",
+                    premissas=premissas["publicas"],
+                    cidades_da_uf_na_amostra=_cidades_da_uf(
+                        base, "gasolina_c", municipio.uf
+                    ),
+                )
+
+        def cesta_na_semana(semana_cesta: str) -> dict[str, Any]:
+            observacoes = {
+                item: _observacao_cesta_semana(
+                    base, produto=item, semana=semana_cesta,
+                    codigo_ibge=codigo_ibge,
+                )
+                for item in produtos
+            }
+            return _montar_cesta_casa(
+                observacoes,
+                premissas,
+                rotulo_local=f"{municipio.nome}/{municipio.uf}",
+                rotulo_periodo=f"na semana de {semana_cesta}",
+            )
+
+        cesta = cesta_na_semana(semana_usada)
+        if not cesta["algum_disponivel"]:
+            raise _ErroConsulta(
+                f"Sem preço dos produtos da cesta para "
+                f"{municipio.nome}/{municipio.uf} na semana de "
+                f"{semana_usada}: a cidade não está na amostra da ANP "
+                "para eles nesta semana, e nada é estimado.",
+                premissas=premissas["publicas"],
+                semana_referencia=semana_usada,
+                produtos_sem_amostra=cesta["produtos_sem_amostra"],
+                cidades_da_uf_na_amostra=_cidades_da_uf(
+                    base, "gasolina_c", municipio.uf
+                ),
+            )
+
+        variacoes: dict[str, Any] = {}
+        anteriores = [
+            candidata for candidata in base.semanas()
+            if candidata < semana_usada
+        ]
+        if not anteriores:
+            variacoes["semana_anterior"] = {
+                "disponivel": False,
+                "motivo": (
+                    "A base ainda não guarda uma semana anterior para "
+                    "comparar a cesta."
+                ),
+            }
+        else:
+            semana_anterior = anteriores[-1]
+            cesta_anterior = cesta_na_semana(semana_anterior)
+            variacoes["semana_anterior"] = {
+                "base_comparacao": "detalhe_semanal",
+                "semana_comparada": semana_anterior,
+                "intervalo_dias": (
+                    date.fromisoformat(semana_usada)
+                    - date.fromisoformat(semana_anterior)
+                ).days,
+                **_diferenca_cesta_casa(
+                    cesta, cesta_anterior, rotulo_comparado="semana_anterior"
+                ),
+            }
+
+        ano_mes_atual = semana_usada[:7]
+        ano_atual, mes_atual = map(int, ano_mes_atual.split("-"))
+        if mes_atual == 1:
+            ano_mes_anterior = f"{ano_atual - 1}-12"
+        else:
+            ano_mes_anterior = f"{ano_atual}-{mes_atual - 1:02d}"
+        observacoes_mes = {
+            item: _observacao_cesta_mes(
+                base, produto=item, ano_mes=ano_mes_anterior,
+                codigo_ibge=codigo_ibge,
+            )
+            for item in produtos
+        }
+        cesta_mes_anterior = _montar_cesta_casa(
+            observacoes_mes,
+            premissas,
+            rotulo_local=f"{municipio.nome}/{municipio.uf}",
+            rotulo_periodo=f"no mês de {ano_mes_anterior}",
+        )
+        if not cesta_mes_anterior["algum_disponivel"]:
+            variacoes["mes_anterior"] = {
+                "disponivel": False,
+                "base_comparacao": "agregado_mensal",
+                "ano_mes_comparado": ano_mes_anterior,
+                "produtos_sem_amostra": (
+                    cesta_mes_anterior["produtos_sem_amostra"]
+                ),
+                "motivo": (
+                    "A base ainda não guarda o mês anterior "
+                    f"({ano_mes_anterior}) para esta cidade; rode a "
+                    "ingestão com --historico-meses para alongar a série. "
+                    "Variação não estimada."
+                ),
+            }
+        else:
+            variacoes["mes_anterior"] = {
+                "base_comparacao": "agregado_mensal",
+                "ano_mes_comparado": ano_mes_anterior,
+                **_diferenca_cesta_casa(
+                    cesta, cesta_mes_anterior, rotulo_comparado="mes_anterior"
+                ),
+                "observacao": (
+                    "Comparação com o agregado mensal do mês anterior: "
+                    "mediana e mínimo do mês, com amostra e completude "
+                    "declaradas por produto."
+                ),
+            }
+
+        cartao = _cartao_cesta_casa(
+            municipio=municipio.nome,
+            uf=municipio.uf,
+            semana=semana_usada,
+            premissas=premissas,
+            cesta=cesta,
+            variacoes=variacoes,
+        )
+        metodo = (
+            "Cesta de combustíveis da casa com cenário declarado: "
+            f"{_fmt_cesta(premissas['litros_por_mes'])} litros/mês de "
+            f"{PRODUTOS[produto][2]} e "
+            f"{_fmt_cesta(premissas['botijoes_por_mes'])} botijão(ões) "
+            "de GLP P13 por mês. Total = litros × preço mediano do "
+            "combustível + botijões × preço mediano do GLP, na mesma "
+            "semana ANP; custo pelo menor preço pesquisado de cada parte "
+            "também mostrado. Mediana e mínimo simples sobre a amostra "
+            "semanal, sem peso por volume vendido; coleta semanal, não "
+            "tempo real."
+        )
+        resposta: dict[str, Any] = {
+            "recorte": recorte,
+            "semana_referencia": semana_usada,
+            "premissas": premissas["publicas"],
+            "carro": cesta["carro"],
+            "botijao": cesta["botijao"],
+            "total_disponivel": cesta["total_disponivel"],
+            "total_casa_mediana_rs": cesta["total_casa_mediana_rs"],
+            "total_casa_mais_barato_rs": cesta["total_casa_mais_barato_rs"],
+            "total_casa_rs": cesta["total_casa_rs"],
+            "formula_total": cesta["formula_total"],
+            "variacoes": variacoes,
+            "produtos_sem_amostra": cesta["produtos_sem_amostra"],
+            "falhas_parciais": cesta["falhas_parciais"],
+            "cartao_compartilhavel": cartao,
+            "caracteres_cartao": len(cartao),
+            "limite_caracteres_cartao": LIMITE_CARACTERES_CARTAO,
+            "cruzamentos_sugeridos": cesta["cruzamentos_sugeridos"],
+            "observacao": (
+                "Estimativa do cenário declarado com preços medianos da "
+                "cidade na semana ANP; parte sem amostra fica fora do "
+                "total, sem preço estimado. A resposta não indica posto "
+                "nem combustível, e a composição da amostra muda entre "
+                "semanas."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[
+                    linha["data_coleta"] for linha in cesta["linhas"]
+                ],
+                amostra=len(cesta["linhas"]),
+                metodo=metodo,
+            ),
+        }
+        if cesta["alertas"]:
+            resposta["alertas"] = cesta["alertas"]
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
 # ------------------------------------------------------- custo da viagem
 
 # Cenário padrão declarado da viagem: distância e consumo entram na
