@@ -25,6 +25,7 @@ FERRAMENTAS = {
     "dispersao_local",
     "bandeira_vs_branca",
     "cesta_mensal",
+    "custo_da_viagem_familia",
     "vale_a_pena_desviar",
     "alinhamento_de_precos_cidade",
     "fronteira_de_preco",
@@ -83,4 +84,4 @@ def test_descricoes_ricas_com_teto() -> None:
         assert "Use para" in descricao or "Use quando" in descricao
         assert "Exemplo:" in descricao
         assert len(descricao) <= 400
-    assert sum(len(f.description or "") for f in ferramentas) <= 10_400
+    assert sum(len(f.description or "") for f in ferramentas) <= 10_800

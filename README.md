@@ -15,7 +15,8 @@ em perguntas em linguagem comum: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, preço do botijão de GLP, histórico, variação da semana,
 comparação entre cidades, rankings de capitais e UFs, dispersão local,
 bandeira branca contra bandeiradas, a cesta mensal da casa, se vale a pena
-desviar até o posto mais barato, o vigia local de preço e o diário
+desviar até o posto mais barato, o custo da viagem da família entre
+duas cidades, o vigia local de preço e o diário
 local de abastecimento do carro.
 
 **Sem chave, sem cadastro e sem custo para quem usa:** a fonte é dado aberto e
@@ -51,6 +52,14 @@ imediata de ajudar.
 
 ## Estado do projeto e validação
 
+**Na main, ainda sem release**: custo da viagem da família entre duas
+cidades (`custo_da_viagem_familia`, 31ª ferramenta, item 26 do roadmap,
+issue #20) — litros e custo pela mediana e pelo menor preço pesquisado
+de cada cidade na mesma semana ANP, distância e consumo informados ou
+cenário padrão declarado (sem calcular rota), diferença destino −
+origem só com os dois lados na amostra, cartão de até 600 caracteres e
+pedágio, tempo e preço no caminho fora da conta. Testado sem internet.
+A versão publicada continua a 0.20.0, com trinta ferramentas.
 **Versão 0.20.0 (31/12/2026)**: modo demonstração hospedado somente
 leitura (`MCP_DEMO=1` no HTTP, item 25 do roadmap, issue #21) —
 endpoint público sem chave e sem conta, só com as 21 consultas sobre a
@@ -93,7 +102,8 @@ semanal compartilhável da cidade (`cartao_semanal_cidade`, 24ª
 ferramenta). Da 0.14.0, o
 alinhamento de preços da cidade (`alinhamento_de_precos_cidade`, 22ª
 ferramenta) e a fronteira de preço entre UFs (`fronteira_de_preco`, 23ª
-ferramenta). Pipeline semanal, trinta ferramentas via stdio, o
+ferramenta). Pipeline semanal, trinta e uma ferramentas via stdio na
+main (trinta publicadas até a 0.20.0), o
 modo HTTP protegido opcional do item 3 do roadmap, com OAuth 2.1 e provedor externo sem cobrança (0.13.0) — o
 stdio local continua gratuito e completo, e quem se autentica no HTTP
 usa as mesmas ferramentas — e os arquivos semestrais anteriores a 2023
@@ -136,8 +146,8 @@ o vigia local de preço (`criar_vigia`, `listar_vigias`, `apagar_vigia`,
 
 ## Ferramentas
 
-Trinta ferramentas (publicadas até a 0.19.0; o modo demonstração
-somente leitura é da 0.20.0), todas com o bloco
+Trinta e uma ferramentas na main (trinta publicadas até a 0.20.0; o
+custo da viagem ainda não foi lançado), todas com o bloco
 `fonte` (semana de referência, datas de coleta, tamanho da amostra,
 método e limitações) e,
 nas respostas com posto ou revenda, o bloco `cruzamento_sugerido` com o
@@ -163,6 +173,7 @@ CNPJ:
 | `dispersao_local` | Diferença entre o posto mais caro e o mais barato da cidade, quartis e economia potencial |
 | `bandeira_vs_branca` | Bandeira branca contra bandeiradas e preço por bandeira, na cidade, na UF ou no Brasil |
 | `cesta_mensal` | Quanto a casa gasta por mês com veículo e botijão, cenários lado a lado e premissas declaradas |
+| `custo_da_viagem_familia` | Custo de combustível de uma viagem entre duas cidades: litros, mediana × menor pesquisado de cada lado, diferença e cartão (na main, sem release) |
 | `vale_a_pena_desviar` | Se desviar até o posto pesquisado mais barato compensa: economia líquida, distância de equilíbrio e veredito com premissas |
 | `alinhamento_de_precos_cidade` | Concentração dos preços da cidade: percentual de postos no preço mais comum, série semanal e comparação com a UF |
 | `fronteira_de_preco` | Cidade × municípios limítrofes de outra UF: diferença de medianas, persistência e economia por tanque |
@@ -681,7 +692,8 @@ está em [docs/seguranca-http.md](docs/seguranca-http.md).
 
 **Demonstração hospedada (0.20.0; preparada, não no ar).** `MCP_DEMO=1` no
 transporte HTTP liga o modo demonstração: endpoint público somente
-leitura, sem chave e sem conta, só com as 21 consultas sobre a base ANP
+leitura, sem chave e sem conta, só com as consultas sobre a base ANP
+(22 na main; 21 na 0.20.0 publicada)
 — vigias locais, resumo da família e diário não aparecem nem respondem,
 e nenhum dado pessoal é guardado —, com limite de taxa por origem
 (30/min) e global (300/min), teto de uso mensal (100.000 requisições;

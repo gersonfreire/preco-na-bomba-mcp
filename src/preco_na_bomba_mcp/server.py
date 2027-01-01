@@ -30,7 +30,8 @@ Consulta os preços de combustíveis e do botijão de GLP P13 do Levantamento de
 Preços de Combustíveis da ANP: preço atual por cidade, postos mais baratos,
 etanol ou gasolina, botijão, histórico e variação, comparação entre cidades,
 rankings de capitais e UFs, dispersão local, bandeira branca contra
-bandeiradas, cesta mensal da casa, se vale a pena desviar até o posto mais
+bandeiradas, cesta mensal da casa, custo da viagem da família entre duas
+cidades, se vale a pena desviar até o posto mais
 barato, alinhamento de preços da cidade, fronteira de preço entre UFs
 vizinhas, dossiê do posto, raio-X da cidade, a comparação governo × bomba com
 recusa quando não comparável e o diário local de abastecimento do carro.
@@ -61,6 +62,17 @@ Como usar:
   base_preco="mais_barato_pesquisado", a revenda mais barata pesquisada —
   os dois custos aparecem. Produto sem amostra sai do cenário com aviso,
   sem preço estimado, e a resposta não indica combustível nem posto.
+- Custo da viagem: custo_da_viagem_familia estima litros (m³ no GNV) e
+  custo de uma viagem entre duas cidades a partir da distância e do
+  consumo informados ou do cenário padrão declarado (a distância padrão
+  não é a distância entre as cidades; nenhuma rota é calculada, pois a
+  fonte não traz coordenadas). Cada lado usa mediana e menor preço
+  pesquisado da mesma semana ANP, com amostra e coleta declaradas; a
+  diferença destino − origem só sai com os dois lados na amostra, e
+  lado fora dela vem declarado sem preço estimado. Pedágio, tempo e
+  preço no caminho ficam fora. Cartão compartilhável de até 600
+  caracteres; apresente como veio, sem transformar em indicação de
+  posto, combustível ou onde abastecer. GLP fora, com recusa explicada.
 - Vale a pena desviar: vale_a_pena_desviar avalia os postos pesquisados
   mais baratos com quantidade, consumo e, se informado, o desvio extra de
   ida e volta em quilômetros — distância sempre informada por quem
@@ -780,6 +792,45 @@ def cesta_mensal(
         base_preco=base_preco,
         cidade_comparacao=cidade_comparacao,
         uf_comparacao=uf_comparacao,
+        semana=semana,
+        caminho_base=_caminho_base(),
+    )
+
+
+@mcp.tool(
+    name="custo_da_viagem_familia",
+    description=(
+        "Custo de combustível de viagem entre duas cidades: litros e "
+        "custo pela mediana e pelo menor pesquisado de cada lado, mesma "
+        "semana, diferença destino − origem e cartão. Distância/consumo "
+        "informados ou cenário padrão declarado; sem rota, pedágio nem "
+        "preço no caminho. Use para 'quanto gasto de Vitória a Campinas?'. "
+        "Exemplo: Vitória a Campinas, 900 km, ida e volta. Aceita "
+        "formato='markdown' ou 'csv'."
+    ),
+    annotations=LEITURA,
+)
+@_com_formato("custo_da_viagem_familia")
+def custo_da_viagem_familia(
+    origem: str,
+    destino: str,
+    uf_origem: str | None = None,
+    uf_destino: str | None = None,
+    distancia_km: float | None = None,
+    consumo_km_por_unidade: float | None = None,
+    produto: str = "gasolina_c",
+    ida_e_volta: bool = False,
+    semana: str | None = None,
+) -> dict[str, Any]:
+    return consultas.custo_da_viagem_familia(
+        origem,
+        destino,
+        uf_origem=uf_origem,
+        uf_destino=uf_destino,
+        distancia_km=distancia_km,
+        consumo_km_por_unidade=consumo_km_por_unidade,
+        produto=produto,
+        ida_e_volta=ida_e_volta,
         semana=semana,
         caminho_base=_caminho_base(),
     )

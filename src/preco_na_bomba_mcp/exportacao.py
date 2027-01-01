@@ -37,6 +37,7 @@ TITULOS = {
     "dispersao_local": "Preço na Bomba — dispersão local",
     "bandeira_vs_branca": "Preço na Bomba — bandeira branca × bandeiradas",
     "cesta_mensal": "Preço na Bomba — cesta mensal da casa",
+    "custo_da_viagem_familia": "Preço na Bomba — custo da viagem da família",
     "vale_a_pena_desviar": "Preço na Bomba — vale a pena desviar?",
     "alinhamento_de_precos_cidade": "Preço na Bomba — alinhamento de preços da cidade",
     "fronteira_de_preco": "Preço na Bomba — fronteira de preço entre UFs",
@@ -304,6 +305,7 @@ def _secoes_e_motivos(
         if resposta.get("premissas"):
             secao("Premissas", [resposta["premissas"]])
         secao("Produtos sem amostra", resposta.get("produtos_sem_amostra"))
+        secao("Lados sem amostra", resposta.get("lados_sem_amostra"))
         if resposta.get("filtro_endereco"):
             secao("Filtro de endereço", [resposta["filtro_endereco"]])
         secao("Sugestões de endereço", resposta.get("sugestoes_endereco"))
@@ -812,6 +814,35 @@ def _secoes_e_motivos(
                 [variacao["diferenca_botijao"]]
                 if variacao.get("diferenca_botijao") else [],
             )
+        falhas()
+    elif ferramenta == "custo_da_viagem_familia":
+        secao(
+            "Resumo",
+            _resumo(
+                resposta,
+                (
+                    "produto", "semana_referencia", "premissas",
+                    "diferenca_destino_menos_origem", "caracteres_cartao",
+                    "limite_caracteres_cartao", "observacao",
+                ),
+            ),
+            sempre=True,
+        )
+        secao(
+            "Origem",
+            [resposta["origem"]] if resposta.get("origem") else [],
+            sempre=True,
+        )
+        secao(
+            "Destino",
+            [resposta["destino"]] if resposta.get("destino") else [],
+            sempre=True,
+        )
+        secao(
+            "Cartão compartilhável",
+            [{"cartao": resposta.get("cartao_compartilhavel")}],
+            sempre=True,
+        )
         falhas()
     elif ferramenta == "vale_a_pena_desviar":
         secao(

@@ -57,7 +57,8 @@ pede chave nenhuma, e é isso que torna a vitrine possível.
   servidor, com explicação e o caminho da instalação local. O roteiro
   do resumo da família também sai de `prompts/list`/`prompts/get`.
   Nenhum arquivo de vigias ou diário é lido ou escrito e nenhum dado
-  pessoal é guardado. Restam as 21 consultas sobre a base ANP, que já
+  pessoal é guardado. Restam as 22 consultas sobre a base ANP na main
+  (21 na 0.20.0 publicada), que já
   abre em modo somente leitura.
 - **Sem chave, sem conta, sem cobrança.** Demonstração não combina com
   token, caminho secreto nem OAuth — a combinação é recusada na

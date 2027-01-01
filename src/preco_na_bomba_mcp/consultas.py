@@ -4117,6 +4117,521 @@ def cesta_mensal(
     return _com_base(caminho_base, consultar)
 
 
+# ------------------------------------------------------- custo da viagem
+
+# Cenário padrão declarado da viagem: distância e consumo entram na
+# resposta com a origem, para a conta conferir à mão e para quem consulta
+# trocar cada premissa. A distância padrão NÃO é a distância entre as duas
+# cidades — a fonte não traz coordenadas e o servidor não calcula rota.
+_VIAGEM_DISTANCIA_PADRAO_KM = 300.0
+_VIAGEM_CONSUMO_PADRAO = {
+    "gasolina_c": 12.0,
+    "gasolina_aditivada": 12.0,
+    "etanol": 8.4,
+    "diesel_s500": 10.0,
+    "diesel_s10": 10.0,
+    "gnv": 12.0,
+}
+
+
+def _lado_viagem(
+    base: _Base,
+    *,
+    rotulo: str,
+    municipio: Municipio,
+    produto: str,
+    semana: str,
+    quantidade: float,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Um lado da viagem (origem ou destino) na semana comparada.
+
+    Sem amostra do produto na cidade e semana, o lado volta declarado
+    indisponível, sem preço estimado de outra cidade ou semana.
+    """
+    recorte = {
+        "tipo": "municipio",
+        "municipio": municipio.nome,
+        "uf": municipio.uf,
+        "codigo_ibge": municipio.codigo_ibge,
+    }
+    linhas = _linhas_semana(
+        base, produto=produto, semana=semana,
+        codigo_ibge=municipio.codigo_ibge,
+    )
+    if not linhas:
+        rotulo_produto = PRODUTOS[produto][2]
+        return (
+            {
+                "lado": rotulo,
+                "recorte": recorte,
+                "disponivel": False,
+                "semana_referencia": semana,
+                "motivo": (
+                    f"Sem preço de {rotulo_produto} para "
+                    f"{municipio.nome}/{municipio.uf} na semana de "
+                    f"{semana}: a cidade não está na amostra semanal da "
+                    "ANP para este produto nesta semana (cerca de 459 "
+                    "localidades pesquisadas; fora delas não há dado, e "
+                    "nada é estimado)."
+                ),
+                "cidades_da_uf_na_amostra": _cidades_da_uf(
+                    base, produto, municipio.uf
+                ),
+            },
+            [],
+        )
+    estatisticas = _estatisticas(linhas)
+    mais_barata = min(
+        linhas, key=lambda linha: (linha["preco"], linha["revenda"])
+    )
+    return (
+        {
+            "lado": rotulo,
+            "recorte": recorte,
+            "disponivel": True,
+            "semana_referencia": semana,
+            "datas_coleta": sorted({linha["data_coleta"] for linha in linhas}),
+            "media": estatisticas["media"],
+            "mediana": estatisticas["mediana"],
+            "minimo": estatisticas["minimo"],
+            "maximo": estatisticas["maximo"],
+            "amostra_postos": len(linhas),
+            "amostra_pequena": len(linhas) < AMOSTRA_PEQUENA,
+            "posto_mais_barato_pesquisado": _posto_dict(mais_barata),
+            "custo_mediana_rs": round(quantidade * estatisticas["mediana"], 2),
+            "custo_mais_barato_pesquisado_rs": round(
+                quantidade * estatisticas["minimo"], 2
+            ),
+        },
+        linhas,
+    )
+
+
+def _cartao_viagem(
+    *,
+    produto: str,
+    semana: str,
+    premissas: dict[str, Any],
+    origem: dict[str, Any],
+    destino: dict[str, Any],
+    diferenca: dict[str, Any] | None,
+) -> str:
+    """Cartão da viagem de até 600 caracteres, sem recomendação.
+
+    Semana, premissas, amostra de cada lado e fonte nunca saem do
+    cartão; para caber, saem primeiro os menores preços pesquisados,
+    depois o link do repositório e por último parte dos nomes das
+    cidades.
+    """
+    dia = date.fromisoformat(semana).strftime("%d/%m/%Y")
+    rotulo = _ROTULO_CURTO_CARTAO[produto]
+    sufixo = _SUFIXO_UNIDADE_CARTAO[produto]
+    unidade = premissas["unidade_quantidade"]
+    trecho = "ida e volta" if premissas["ida_e_volta"] else "ida"
+    cenario_padrao = (
+        premissas["origem_distancia_km"] != "informada na consulta"
+        or premissas["origem_consumo"] != "informado na consulta"
+    )
+
+    def nome(lado: dict[str, Any], corte: int | None) -> str:
+        recorte = lado["recorte"]
+        municipio = recorte["municipio"]
+        if corte and len(municipio) > corte:
+            municipio = municipio[: corte - 1].rstrip() + "…"
+        return f"{municipio}/{recorte['uf']}"
+
+    def linha_lado(
+        rotulo_lado: str, lado: dict[str, Any], com_menor: bool
+    ) -> str:
+        if not lado["disponivel"]:
+            return (
+                f"{rotulo_lado} {nome(lado, None)}: sem amostra deste "
+                "produto na semana; nada estimado."
+            )
+        linha = (
+            f"{rotulo_lado} {nome(lado, None)}: mediana "
+            f"{_fmt_preco_cartao(lado['mediana'])}{sufixo} → "
+            f"{_fmt_preco_cartao(lado['custo_mediana_rs'])} "
+            f"(amostra: {lado['amostra_postos']} posto(s))"
+        )
+        if com_menor:
+            linha += (
+                f"; menor pesquisado {_fmt_preco_cartao(lado['minimo'])}"
+                f"{sufixo} → "
+                f"{_fmt_preco_cartao(lado['custo_mais_barato_pesquisado_rs'])}"
+            )
+        return linha + "."
+
+    def montar(com_menor: bool, com_link_projeto: bool, corte: int | None) -> str:
+        linhas = [
+            f"🚗 Viagem {nome(origem, corte)} → {nome(destino, corte)} "
+            f"— semana de {dia}",
+            f"{rotulo}: {_fmt_cesta(premissas['distancia_total_km'])} km "
+            f"({trecho}) ÷ {_fmt_cesta(premissas['consumo_km_por_unidade'])} "
+            f"{premissas['unidade_consumo']} = "
+            f"{_fmt_cesta(round(premissas['quantidade_estimada'], 2))} "
+            f"{unidade}"
+            + (" (cenário padrão declarado)" if cenario_padrao else "")
+            + ".",
+            linha_lado("Origem", origem, com_menor),
+            linha_lado("Destino", destino, com_menor),
+        ]
+        if diferenca is not None:
+            valor = diferenca["mediana_destino_menos_origem_rs"]
+            valor_texto = (
+                f"+{_fmt_preco_cartao(valor)}" if valor > 0
+                else f"-{_fmt_preco_cartao(abs(valor))}" if valor < 0
+                else _fmt_preco_cartao(valor)
+            )
+            linhas.append(
+                "Diferença destino − origem (mediana): "
+                f"{valor_texto} "
+                f"({_fmt_pct_cartao(diferenca['mediana_destino_menos_origem_pct'])})."
+            )
+        else:
+            linhas.append(
+                "Sem os dois lados na amostra, a diferença não é calculada."
+            )
+        pequenas = [
+            rotulo_lado
+            for rotulo_lado, lado in (("origem", origem), ("destino", destino))
+            if lado.get("amostra_pequena")
+        ]
+        if pequenas:
+            linhas.append(
+                "⚠️ Amostra pequena na " + " e na ".join(pequenas)
+                + ": indicativo, não retrato da cidade inteira."
+            )
+        linhas.append(
+            "Fonte: ANP (Levantamento de Preços de Combustíveis), coleta "
+            "semanal, não tempo real. Pedágio, tempo e preço no caminho "
+            "fora da conta; sem recomendação de posto nem de rota."
+        )
+        linhas.append(
+            f"{URL_VITRINE} · {URL_PROJETO}" if com_link_projeto else URL_VITRINE
+        )
+        return "\n".join(linhas)
+
+    for com_menor, com_link, corte in (
+        (True, True, None),
+        (False, True, None),
+        (False, False, None),
+        (False, False, 18),
+        (False, False, 10),
+    ):
+        cartao = montar(com_menor, com_link, corte)
+        if len(cartao) <= LIMITE_CARACTERES_CARTAO:
+            return cartao
+    return cartao[: LIMITE_CARACTERES_CARTAO - 1].rstrip() + "…"
+
+
+def custo_da_viagem_familia(
+    origem: str,
+    destino: str,
+    uf_origem: str | None = None,
+    uf_destino: str | None = None,
+    distancia_km: float | None = None,
+    consumo_km_por_unidade: float | None = None,
+    produto: str = "gasolina_c",
+    ida_e_volta: bool = False,
+    semana: str | None = None,
+    *,
+    caminho_base: Path | None = None,
+) -> dict[str, Any]:
+    """Custo estimado de combustível de uma viagem entre duas cidades.
+
+    Distância e consumo informados por quem consulta ou cenário padrão
+    declarado (a distância padrão não é a distância entre as cidades:
+    a fonte não traz coordenadas e nenhuma rota é calculada). Litros
+    (m³ no GNV) estimados pela fórmula visível, custeados pela mediana
+    e pelo menor preço pesquisado de cada cidade na mesma semana ANP,
+    com amostra e coleta de cada lado e a diferença destino − origem
+    só quando os dois lados têm amostra comparável. Lado fora da
+    amostra vem declarado, sem preço estimado e sem diferença. Pedágio,
+    tempo e preço no caminho ficam fora, declarados. Cartão
+    compartilhável de até 600 caracteres, sem recomendação de posto,
+    combustível ou rota. GLP fica fora, com recusa explicada.
+    """
+    # A recusa do GLP não depende da base nem da amostra das cidades.
+    try:
+        codigo_pedido = _resolver_produto(produto)
+    except _ErroConsulta as erro:
+        return {"erro": erro.mensagem, **erro.extras, "fonte": montar_fonte()}
+    if codigo_pedido == "glp_p13":
+        return {
+            "erro": (
+                "custo_da_viagem_familia não se aplica ao GLP P13: o "
+                "botijão de 13 kg não abastece o carro da viagem, então "
+                "não há litros nem custo de trajeto para estimar. "
+                "Nenhum número foi estimado."
+            ),
+            "produto": _produto_dict(codigo_pedido),
+            "alternativa": (
+                "Para o preço do botijão use botijao_glp; para o gasto "
+                "da casa com veículo e botijão, cesta_mensal."
+            ),
+            "fonte": montar_fonte(),
+        }
+
+    def consultar(base: _Base) -> dict[str, Any]:
+        codigo = codigo_pedido
+        if not isinstance(ida_e_volta, bool):
+            raise _ErroConsulta(
+                f"ida_e_volta inválido: {ida_e_volta!r}. Use true para "
+                "dobrar a distância do trecho, ou false para só a ida."
+            )
+        if distancia_km is None:
+            distancia = _VIAGEM_DISTANCIA_PADRAO_KM
+            origem_distancia = (
+                "cenário padrão declarado da ferramenta (não é a "
+                "distância entre as duas cidades)"
+            )
+        else:
+            distancia = _numero_cesta("distancia_km", distancia_km, 20000)
+            origem_distancia = "informada na consulta"
+        if consumo_km_por_unidade is None:
+            consumo = _VIAGEM_CONSUMO_PADRAO[codigo]
+            origem_consumo = "padrão declarado da ferramenta"
+        else:
+            consumo = _numero_cesta(
+                "consumo_km_por_unidade", consumo_km_por_unidade, 100
+            )
+            origem_consumo = "informado na consulta"
+        distancia_total = distancia * (2 if ida_e_volta else 1)
+        quantidade = distancia_total / consumo
+        unidade_quantidade = "m³" if codigo == "gnv" else "litros"
+        unidade_consumo = "km/m³" if codigo == "gnv" else "km/l"
+        premissas = {
+            "distancia_km_trecho": distancia,
+            "origem_distancia_km": origem_distancia,
+            "ida_e_volta": ida_e_volta,
+            "distancia_total_km": distancia_total,
+            "consumo_km_por_unidade": consumo,
+            "unidade_consumo": unidade_consumo,
+            "origem_consumo": origem_consumo,
+            "quantidade_estimada": round(quantidade, 3),
+            "unidade_quantidade": unidade_quantidade,
+            "formula": (
+                "quantidade estimada = distância total ÷ consumo; "
+                "custo de cada lado = quantidade estimada × preço da "
+                "cidade na semana (mediana e menor preço pesquisado); "
+                "diferença = custo do destino − custo da origem, só com "
+                "os dois lados na amostra da mesma semana."
+            ),
+            "fora_da_conta": [
+                "pedágio",
+                "tempo de viagem",
+                "preço no caminho entre as cidades",
+                "autonomia do tanque e paradas para abastecer",
+            ],
+        }
+        municipio_origem = _resolver_cidade(origem, uf_origem)
+        municipio_destino = _resolver_cidade(destino, uf_destino)
+        if municipio_origem.codigo_ibge == municipio_destino.codigo_ibge:
+            raise _ErroConsulta(
+                "Origem e destino são a mesma cidade "
+                f"({municipio_origem.nome}/{municipio_origem.uf}); "
+                "informe outra cidade para comparar o custo da viagem.",
+                premissas=premissas,
+            )
+        semana_pedida = _resolver_semana(base, semana)
+        if semana_pedida is not None:
+            semana_usada = semana_pedida
+        else:
+            semanas_por_lado = {}
+            for rotulo, municipio in (
+                ("origem", municipio_origem),
+                ("destino", municipio_destino),
+            ):
+                semanas_por_lado[rotulo] = [
+                    registro[0]
+                    for registro in base.conexao.execute(
+                        "SELECT DISTINCT semana FROM precos WHERE "
+                        "produto = ? AND codigo_ibge = ? ORDER BY semana",
+                        (codigo, municipio.codigo_ibge),
+                    )
+                ]
+            comuns = sorted(
+                set(semanas_por_lado["origem"])
+                & set(semanas_por_lado["destino"])
+            )
+            if comuns:
+                semana_usada = comuns[-1]
+            elif semanas_por_lado["origem"] and semanas_por_lado["destino"]:
+                raise _ErroConsulta(
+                    "Origem e destino têm preço deste produto em semanas "
+                    "diferentes, sem nenhuma semana em comum na base; a "
+                    "diferença entre semanas distintas não é comparável "
+                    "e nada foi estimado.",
+                    premissas=premissas,
+                    semana_mais_recente_origem=semanas_por_lado["origem"][-1],
+                    semana_mais_recente_destino=semanas_por_lado["destino"][-1],
+                )
+            elif semanas_por_lado["origem"] or semanas_por_lado["destino"]:
+                semana_usada = max(
+                    semanas_por_lado["origem"] + semanas_por_lado["destino"]
+                )
+            else:
+                rotulo_produto = PRODUTOS[codigo][2]
+                raise _ErroConsulta(
+                    f"Sem preço de {rotulo_produto} para "
+                    f"{municipio_origem.nome}/{municipio_origem.uf} nem "
+                    f"para {municipio_destino.nome}/"
+                    f"{municipio_destino.uf}: nenhuma das duas está na "
+                    "amostra semanal da ANP para este produto, e nada é "
+                    "estimado.",
+                    premissas=premissas,
+                    cidades_da_uf_na_amostra={
+                        "origem": _cidades_da_uf(
+                            base, codigo, municipio_origem.uf
+                        ),
+                        "destino": _cidades_da_uf(
+                            base, codigo, municipio_destino.uf
+                        ),
+                    },
+                )
+        lado_origem, linhas_origem = _lado_viagem(
+            base, rotulo="origem", municipio=municipio_origem,
+            produto=codigo, semana=semana_usada, quantidade=quantidade,
+        )
+        lado_destino, linhas_destino = _lado_viagem(
+            base, rotulo="destino", municipio=municipio_destino,
+            produto=codigo, semana=semana_usada, quantidade=quantidade,
+        )
+        if not lado_origem["disponivel"] and not lado_destino["disponivel"]:
+            raise _ErroConsulta(
+                "Sem preço deste produto na semana de "
+                f"{semana_usada} para nenhuma das duas cidades; nada "
+                "foi estimado.",
+                premissas=premissas,
+                semana_referencia=semana_usada,
+                lados_sem_amostra=[lado_origem, lado_destino],
+            )
+        falhas = [
+            lado["motivo"]
+            for lado in (lado_origem, lado_destino)
+            if not lado["disponivel"]
+        ]
+        alertas = []
+        for rotulo, lado in (
+            ("origem", lado_origem), ("destino", lado_destino)
+        ):
+            if lado.get("amostra_pequena"):
+                alertas.append(
+                    f"Amostra pequena na {rotulo}: apenas "
+                    f"{lado['amostra_postos']} revenda(s) pesquisada(s) "
+                    "nesta semana; trate o custo desse lado como "
+                    "indicativo, não como retrato da cidade inteira."
+                )
+        diferenca: dict[str, Any] | None = None
+        if lado_origem["disponivel"] and lado_destino["disponivel"]:
+            mediana_rs = round(
+                lado_destino["custo_mediana_rs"]
+                - lado_origem["custo_mediana_rs"],
+                2,
+            )
+            menor_rs = round(
+                lado_destino["custo_mais_barato_pesquisado_rs"]
+                - lado_origem["custo_mais_barato_pesquisado_rs"],
+                2,
+            )
+            if mediana_rs > 0:
+                leitura = (
+                    "Na mediana, abastecer toda a quantidade estimada no "
+                    "destino sairia mais caro que na origem, nesta "
+                    "conta e nesta semana."
+                )
+            elif mediana_rs < 0:
+                leitura = (
+                    "Na mediana, abastecer toda a quantidade estimada no "
+                    "destino sairia mais barato que na origem, nesta "
+                    "conta e nesta semana."
+                )
+            else:
+                leitura = (
+                    "Na mediana, o custo estimado é o mesmo nos dois "
+                    "lados, nesta conta e nesta semana."
+                )
+            diferenca = {
+                "mediana_destino_menos_origem_rs": mediana_rs,
+                "mediana_destino_menos_origem_pct": round(
+                    100 * mediana_rs / lado_origem["custo_mediana_rs"], 2
+                )
+                if lado_origem["custo_mediana_rs"]
+                else None,
+                "mais_barato_pesquisado_destino_menos_origem_rs": menor_rs,
+                "leitura": leitura,
+                "observacao": (
+                    "Abastecer toda a quantidade estimada num lado só é "
+                    "o cenário de comparação da conta; autonomia do "
+                    "tanque, paradas e preço no caminho ficam fora, e "
+                    "a composição da amostra muda entre cidades."
+                ),
+            }
+        cartao = _cartao_viagem(
+            produto=codigo,
+            semana=semana_usada,
+            premissas=premissas,
+            origem=lado_origem,
+            destino=lado_destino,
+            diferenca=diferenca,
+        )
+        cruzamentos = {
+            lado["posto_mais_barato_pesquisado"]["cnpj"]: (
+                lado["posto_mais_barato_pesquisado"]["cruzamento_sugerido"]
+            )
+            for lado in (lado_origem, lado_destino)
+            if lado["disponivel"]
+        }
+        metodo = (
+            "Custo da viagem com premissas declaradas: "
+            f"{_fmt_cesta(distancia_total)} km no total "
+            f"({'ida e volta' if ida_e_volta else 'ida'}; distância "
+            f"{origem_distancia}) ÷ {_fmt_cesta(consumo)} "
+            f"{unidade_consumo} (consumo {origem_consumo}) = "
+            f"{_fmt_cesta(round(quantidade, 2))} {unidade_quantidade}; "
+            "custo de cada lado = quantidade × mediana e × menor preço "
+            "pesquisado da cidade na mesma semana. Mediana e mínimo são "
+            "simples sobre a amostra semanal, sem peso por volume "
+            "vendido. Pedágio, tempo e preço no caminho fora da conta."
+        )
+        resposta: dict[str, Any] = {
+            "produto": _produto_dict(codigo),
+            "semana_referencia": semana_usada,
+            "premissas": premissas,
+            "origem": lado_origem,
+            "destino": lado_destino,
+            "diferenca_destino_menos_origem": diferenca,
+            "falhas_parciais": falhas,
+            "cruzamentos_sugeridos": list(cruzamentos.values()),
+            "cartao_compartilhavel": cartao,
+            "caracteres_cartao": len(cartao),
+            "limite_caracteres_cartao": LIMITE_CARACTERES_CARTAO,
+            "observacao": (
+                "Estimativa de combustível da viagem a partir da "
+                "distância e do consumo declarados e dos preços "
+                "pesquisados nas duas cidades na mesma semana; não é "
+                "preço no caminho, não calcula rota e não indica posto, "
+                "combustível nem onde abastecer. O menor preço é entre "
+                "os pesquisados na semana."
+            ),
+            "fonte": montar_fonte(
+                semana_referencia=semana_usada,
+                datas_coleta=[
+                    linha["data_coleta"]
+                    for linha in linhas_origem + linhas_destino
+                ],
+                amostra=len(linhas_origem) + len(linhas_destino),
+                metodo=metodo,
+            ),
+        }
+        if alertas:
+            resposta["alertas"] = alertas
+        return resposta
+
+    return _com_base(caminho_base, consultar)
+
+
 # ------------------------------------------------------- vale a pena desviar
 
 # Margem declarada do veredito "empata": economia líquida dentro dela, para

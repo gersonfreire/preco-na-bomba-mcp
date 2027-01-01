@@ -6,6 +6,26 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+
+- Custo da viagem da família entre duas cidades
+  (`custo_da_viagem_familia`, 31ª ferramenta, issue #20, item 26 do
+  roadmap): litros estimados (m³ no GNV) a partir da distância e do
+  consumo informados ou do cenário padrão declarado (300 km; a
+  distância padrão não é a distância entre as cidades e nenhuma rota
+  é calculada), custeados pela mediana e pelo menor preço pesquisado
+  de cada cidade na mesma semana ANP, com semana, coleta e amostra de
+  cada lado e diferença destino − origem só com os dois lados na
+  amostra. Lado fora da amostra ou produto ausente vem declarado, sem
+  preço estimado e sem diferença; semanas sem nenhuma em comum não
+  são comparadas. Pedágio, tempo e preço no caminho fora da conta,
+  declarados. Cartão compartilhável de até 600 caracteres e
+  exportação Markdown/CSV com fonte e parcialidade, sem recomendação
+  de posto, combustível ou rota; GLP fora, com recusa explicada.
+  Testes sem internet em `tests/test_custo_viagem_familia.py`. Total
+  na main: 31 ferramentas e 5 roteiros; a versão publicada continua a
+  0.20.0, com 30 ferramentas.
+
 ## [0.20.0] - 2026-12-31
 
 ### Adicionado
