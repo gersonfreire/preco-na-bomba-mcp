@@ -51,16 +51,14 @@ help.
 
 ## Project status and validation
 
-**On main, not yet released**: the family trip cost between two cities
-(`custo_da_viagem_familia`, 31st tool, roadmap item 26, issue #20) —
-litres and cost from each city's median and cheapest surveyed price in
-the same ANP week, distance and consumption supplied or from a
-declared default scenario (no route is computed), destination −
+**Version 0.21.0 (2027-01-01)**: the family trip cost between two
+cities (`custo_da_viagem_familia`, 31st tool, roadmap item 26, issue
+#20) — litres and cost from each city's median and cheapest surveyed
+price in the same ANP week, distance and consumption supplied or from
+a declared default scenario (no route is computed), destination −
 origin difference only when both sides are in the sample, a card of up
 to 600 characters, and tolls, travel time and en-route prices out of
-the math. Tested offline. The published version is still 0.20.0, with
-thirty tools.
-**Version 0.20.0 (2026-12-31)**: a hosted read-only demo mode
+the math. Tested offline. From 0.20.0, a hosted read-only demo mode
 (`MCP_DEMO=1` over HTTP, roadmap item 25, issue #21) — a public
 endpoint with no key and no account, serving only the 21 ANP database
 queries, with per-origin and global rate limits, a monthly usage cap
@@ -100,8 +98,8 @@ Apps client. From 0.16.0, where the price fell this week
 (`onde_caiu_o_preco`, 25th tool). From 0.15.0, the weekly
 shareable city card (`cartao_semanal_cidade`, 24th tool). From 0.14.0, city price alignment (`alinhamento_de_precos_cidade`, 22nd
 tool) and the cross-state price border (`fronteira_de_preco`, 23rd
-tool). Weekly pipeline, thirty-one tools over stdio on main (thirty
-published up to 0.20.0), the optional
+tool). Weekly pipeline, thirty-one tools over stdio (published in
+0.21.0), the optional
 protected HTTP mode from roadmap item 3, with OAuth 2.1 and an external provider at no
 charge (0.13.0) — local stdio stays free and complete, and whoever
 authenticates over HTTP uses the same tools — and the pre-2023
@@ -335,8 +333,7 @@ python -m venv .venv
 .venv/bin/preco-na-bomba-mcp         # MCP server over stdio
 ```
 
-Tools: thirty-one on main (thirty published up to 0.20.0; the family
-trip cost is not yet released) — the six MVP tools, history
+Tools: thirty-one (published in 0.21.0) — the six MVP tools, history
 and combined tools
 (`historico_preco`, `variacao_semana`, `dossie_posto`, `raio_x_cidade`,
 `preco_governo_vs_bomba`, published in 0.2.0), the comparison tools
@@ -354,7 +351,7 @@ weekly summary (`resumo_semanal_da_familia`, published in 0.18.0) and
 the local fuel diary (`registrar_abastecimento`,
 `listar_abastecimentos`, `remover_abastecimento`,
 `diario_do_meu_carro`, published in 0.19.0) and the family trip cost
-(`custo_da_viagem_familia`, on main, unreleased) — plus five
+(`custo_da_viagem_familia`, published in 0.21.0) — plus five
 ready-made prompts. The weekly
 card is a short text (up to 600 characters, a
 tested limit) ready to paste into WhatsApp or social media: product,

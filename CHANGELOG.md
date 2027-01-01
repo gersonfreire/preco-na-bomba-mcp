@@ -6,6 +6,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.21.0] - 2027-01-01
+
 ### Adicionado
 
 - Custo da viagem da família entre duas cidades
@@ -22,9 +24,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   declarados. Cartão compartilhável de até 600 caracteres e
   exportação Markdown/CSV com fonte e parcialidade, sem recomendação
   de posto, combustível ou rota; GLP fora, com recusa explicada.
-  Testes sem internet em `tests/test_custo_viagem_familia.py`. Total
-  na main: 31 ferramentas e 5 roteiros; a versão publicada continua a
-  0.20.0, com 30 ferramentas.
+  Testes sem internet em `tests/test_custo_viagem_familia.py`. Total:
+  31 ferramentas e 5 roteiros.
 
 ## [0.20.0] - 2026-12-31
 
@@ -505,7 +506,8 @@ seguem [versionamento semântico](https://semver.org/lang/pt-BR/).
   municípios do IBGE dentro, base gerada contra a fonte real e as seis
   ferramentas respondendo via stdio.
 
-[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.20.0...HEAD
+[Não lançado]: https://github.com/gersonfreire/preco-na-bomba-mcp/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.21.0
 [0.20.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.20.0
 [0.19.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.19.0
 [0.18.0]: https://github.com/gersonfreire/preco-na-bomba-mcp/releases/tag/v0.18.0

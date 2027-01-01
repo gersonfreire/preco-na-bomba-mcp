@@ -48,10 +48,9 @@ publicado na 0.17.0 (30/12/2026), o item 23 (issue #13,
 meu carro, ferramentas 27ª a 30ª) foi publicado na 0.19.0
 (31/12/2026) e o item 25 (issue #21, demonstração hospedada somente
 leitura) foi publicado na 0.20.0 (31/12/2026), com a hospedagem em si
-pendente de teto de custo aprovado. O item 26 (issue #20,
-`custo_da_viagem_familia`, 31ª ferramenta) foi implementado na main,
-ainda sem release, aguardando a release semanal; a fila de
-implementação segue vazia.
+pendente de teto de custo aprovado, e o item 26 (issue #20,
+`custo_da_viagem_familia`, 31ª ferramenta) foi publicado na 0.21.0
+(01/01/2027); a fila de implementação segue vazia.
 
 ## Itens, em ordem
 
@@ -448,9 +447,9 @@ implementação segue vazia.
     rota; GLP fora, com recusa explicada. Pronto quando: conta
     confere à mão nos cenários padrão e informado, parcial e fora da
     amostra declarados, cartão dentro do limite e testes sem
-    internet. *(Implementado na main, ainda sem release:
-    `custo_da_viagem_familia`, 31ª ferramenta; a versão publicada
-    continua a 0.20.0, com trinta ferramentas e cinco roteiros.
+    internet. *(Concluído na 0.21.0, 01/01/2027:
+    `custo_da_viagem_familia`, 31ª ferramenta; total de trinta e uma
+    ferramentas e cinco roteiros.
     Priorizado sobre a issue #22, cuja cesta carro + botijão já é
     atendida em grande parte pela `cesta_mensal` existente, e sobre a
     hospedagem da #21, que aguarda decisão de teto de custo,
@@ -558,3 +557,12 @@ implementação segue vazia.
   chamada. Nenhuma demonstração está hospedada: falta aprovar teto
   financeiro mensal rígido, escolher provedor e domínio. Total: trinta
   ferramentas e cinco roteiros.
+- **0.21.0 (01/01/2027)**: item 26 publicado — custo da viagem da
+  família entre duas cidades (issue #20, `custo_da_viagem_familia`,
+  31ª ferramenta): litros estimados (m³ no GNV) da distância e do
+  consumo informados ou do cenário padrão declarado (300 km, sem
+  calcular rota), custeados pela mediana e pelo menor preço
+  pesquisado de cada cidade na mesma semana ANP, diferença destino −
+  origem só com os dois lados na amostra, cartão de até 600
+  caracteres e pedágio, tempo e preço no caminho fora da conta.
+  Total: trinta e uma ferramentas e cinco roteiros.
